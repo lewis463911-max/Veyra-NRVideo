@@ -971,6 +971,12 @@ public:
     Q_INVOKABLE QVariantMap captureAutoAdapt(int game) const;
     // Writes the plan's format, colour (range back to automatic) and content rate in one go.
     Q_INVOKABLE bool applyCaptureAutoAdapt(const QString& key, int colorSpace, int contentRate);
+    // Elgato 4K Pro (veyra/source/Elgato4KPro.h): {detected, name, tenBit, applied, tips[]}
+    // for the selected capture device.
+    Q_INVOKABLE QVariantMap elgato4KPro() const;
+    // Clean-up node tuned for the card (chroma, deband, sharpen, black level) and a
+    // single capture buffer. Returns false when the selected device is not a 4K Pro.
+    Q_INVOKABLE bool applyElgato4KProQuality();
     Q_INVOKABLE bool setScreenOption(const QString& key, const QVariant& value);
     Q_INVOKABLE bool startScreenCapture(bool cropPreview = false);
     Q_INVOKABLE bool applyScreenCrop(int left, int top, int right, int bottom);

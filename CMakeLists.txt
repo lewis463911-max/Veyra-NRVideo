@@ -200,6 +200,13 @@ target_include_directories(veyra_range_guard_tests PRIVATE ${CMAKE_CURRENT_SOURC
 target_compile_options(veyra_range_guard_tests PRIVATE /utf-8)
 add_test(NAME veyra_range_guard COMMAND veyra_range_guard_tests)
 
+# Elgato 4K Pro tuning: device-name match and clean-up values, header-only.
+add_executable(veyra_elgato_4kpro_tests tests/unit/Elgato4KProTests.cpp)
+target_compile_features(veyra_elgato_4kpro_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_elgato_4kpro_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(veyra_elgato_4kpro_tests PRIVATE /utf-8)
+add_test(NAME veyra_elgato_4kpro COMMAND veyra_elgato_4kpro_tests)
+
 add_executable(veyra_dovi_enhanced_curve_tests tests/unit/DoviEnhancedCurveTests.cpp)
 target_compile_features(veyra_dovi_enhanced_curve_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_dovi_enhanced_curve_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

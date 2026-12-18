@@ -1639,6 +1639,20 @@
    "tr": "10 dk"
   },
   {
+   "zh": "10-bit HDR 格式：开启锐利色彩边缘、轻度自适应锐化和自动黑位校正；10-bit 不会出现色带，所以不去色带。不加帧缓冲，GPU 开销约 0.5–0.7 ms（4K）。",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "10-bit HDR 格式：開啟銳利色彩邊緣、輕度自適應銳化和自動黑位校正；10-bit 不會出現色帶，所以不去色帶。不加幀緩衝，GPU 開銷約 0.5–0.7 ms（4K）。",
+   "en": "10-bit HDR format: turns on sharp colour edges, light adaptive sharpening and auto black level. 10-bit does not band, so deband stays off. No frame is buffered; GPU cost is about 0.5–0.7 ms at 4K.",
+   "ja": "10-bit HDR 形式：鮮明な色エッジ、弱いアダプティブシャープ、自動黒レベル補正をオンにします。10-bit ではバンディングが出ないため、バンディング除去はオフです。フレームバッファは増えず、GPU 負荷は 4K で約 0.5–0.7 ms です。",
+   "ko": "10-bit HDR 형식: 선명한 색 경계, 약한 적응형 샤프닝, 자동 블랙 레벨 보정을 켭니다. 10-bit는 밴딩이 생기지 않으므로 디밴딩은 끕니다. 프레임 버퍼를 늘리지 않으며 GPU 비용은 4K에서 약 0.5–0.7 ms입니다.",
+   "es": "Formato HDR de 10 bits: activa bordes de color nítidos, nitidez adaptativa suave y nivel de negro automático. 10 bits no produce bandas, así que el antibandas queda desactivado. No añade búfer de fotogramas; coste de GPU de unos 0,5–0,7 ms en 4K.",
+   "fr": "Format HDR 10 bits : active les contours de couleur nets, une netteté adaptative légère et le niveau de noir automatique. Le 10 bits ne crée pas de bandes, le débandage reste désactivé. Aucune image en tampon ; coût GPU d'environ 0,5–0,7 ms en 4K.",
+   "de": "10-Bit-HDR-Format: schaltet scharfe Farbkanten, leichtes adaptives Schärfen und automatischen Schwarzwert ein. 10 Bit erzeugt kein Banding, daher bleibt Debanding aus. Kein zusätzlicher Frame-Puffer; GPU-Kosten etwa 0,5–0,7 ms bei 4K.",
+   "pt-BR": "Formato HDR de 10 bits: ativa bordas de cor nítidas, nitidez adaptativa leve e nível de preto automático. 10 bits não gera faixas, então o antibanding fica desligado. Sem buffer de quadros extra; custo de GPU de cerca de 0,5–0,7 ms em 4K.",
+   "ru": "10-битный HDR: включает чёткие цветовые границы, лёгкую адаптивную резкость и автоматический уровень чёрного. В 10 битах нет бандинга, поэтому дебандинг выключен. Кадры не буферизуются; нагрузка на GPU около 0,5–0,7 мс в 4K.",
+   "tr": "10-bit HDR biçimi: keskin renk kenarları, hafif uyarlanabilir keskinleştirme ve otomatik siyah seviyesi açılır. 10-bit bantlanma yapmaz, bu yüzden bant giderme kapalı kalır. Kare arabelleği eklenmez; GPU maliyeti 4K'da yaklaşık 0,5–0,7 ms."
+  },
+  {
    "zh": "10-bit HDR（优先 Y210/P210 4:2:2 高规格）。颜色直接设为 HDR · PQ，避免画面发灰",
    "src": "src/ui/bridge/Capture.cpp",
    "zh-TW": "10-bit HDR（優先 Y210/P210 4:2:2 高規格）。顏色直接設為 HDR · PQ，避免畫面發灰",
@@ -2351,6 +2365,20 @@
    "pt-BR": "Código de pareamento de 8 dígitos",
    "ru": "8-значный код сопряжения",
    "tr": "8 haneli eşleştirme kodu"
+  },
+  {
+   "zh": "8-bit 格式：开启锐利色彩边缘、轻度去色带、轻度自适应锐化和自动黑位校正。不加帧缓冲，GPU 开销约 0.5–0.7 ms（4K）。",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "8-bit 格式：開啟銳利色彩邊緣、輕度去色帶、輕度自適應銳化和自動黑位校正。不加幀緩衝，GPU 開銷約 0.5–0.7 ms（4K）。",
+   "en": "8-bit format: turns on sharp colour edges, light deband, light adaptive sharpening and auto black level. No frame is buffered; GPU cost is about 0.5–0.7 ms at 4K.",
+   "ja": "8-bit 形式：鮮明な色エッジ、弱いバンディング除去、弱いアダプティブシャープ、自動黒レベル補正をオンにします。フレームバッファは増えず、GPU 負荷は 4K で約 0.5–0.7 ms です。",
+   "ko": "8-bit 형식: 선명한 색 경계, 약한 디밴딩, 약한 적응형 샤프닝, 자동 블랙 레벨 보정을 켭니다. 프레임 버퍼를 늘리지 않으며 GPU 비용은 4K에서 약 0.5–0.7 ms입니다.",
+   "es": "Formato de 8 bits: activa bordes de color nítidos, antibandas suave, nitidez adaptativa suave y nivel de negro automático. No añade búfer de fotogramas; coste de GPU de unos 0,5–0,7 ms en 4K.",
+   "fr": "Format 8 bits : active les contours de couleur nets, un débandage léger, une netteté adaptative légère et le niveau de noir automatique. Aucune image en tampon ; coût GPU d'environ 0,5–0,7 ms en 4K.",
+   "de": "8-Bit-Format: schaltet scharfe Farbkanten, leichtes Debanding, leichtes adaptives Schärfen und automatischen Schwarzwert ein. Kein zusätzlicher Frame-Puffer; GPU-Kosten etwa 0,5–0,7 ms bei 4K.",
+   "pt-BR": "Formato de 8 bits: ativa bordas de cor nítidas, antibanding leve, nitidez adaptativa leve e nível de preto automático. Sem buffer de quadros extra; custo de GPU de cerca de 0,5–0,7 ms em 4K.",
+   "ru": "8-битный формат: включает чёткие цветовые границы, лёгкий дебандинг, лёгкую адаптивную резкость и автоматический уровень чёрного. Кадры не буферизуются; нагрузка на GPU около 0,5–0,7 мс в 4K.",
+   "tr": "8-bit biçim: keskin renk kenarları, hafif bant giderme, hafif uyarlanabilir keskinleştirme ve otomatik siyah seviyesi açılır. Kare arabelleği eklenmez; GPU maliyeti 4K'da yaklaşık 0,5–0,7 ms."
   },
   {
    "zh": "864p（推荐甜点）",
@@ -3599,6 +3627,20 @@
    "tr": "Dolby Vision yapılandırması eksik"
   },
   {
+   "zh": "Elgato 4K Pro 画质设置",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "Elgato 4K Pro 畫質設定",
+   "en": "Elgato 4K Pro quality settings",
+   "ja": "Elgato 4K Pro 画質設定",
+   "ko": "Elgato 4K Pro 화질 설정",
+   "es": "Ajustes de calidad de Elgato 4K Pro",
+   "fr": "Réglages de qualité Elgato 4K Pro",
+   "de": "Elgato 4K Pro Qualitätseinstellungen",
+   "pt-BR": "Configurações de qualidade do Elgato 4K Pro",
+   "ru": "Настройки качества Elgato 4K Pro",
+   "tr": "Elgato 4K Pro kalite ayarları"
+  },
+  {
    "zh": "Elgato HDR 输出模式设置失败，请关闭其他采集程序后重新连接，并检查日志中的 capture-elgato。",
    "src": "src/source/CaptureCardSource.cpp",
    "zh-TW": "Elgato HDR 輸出模式設定失敗，請關閉其他擷取程式後重新連接，並檢查日誌中的 capture-elgato。",
@@ -4269,6 +4311,20 @@
    "pt-BR": "Dispositivo de captura HDMI",
    "ru": "Устройство захвата HDMI",
    "tr": "HDMI yakalama cihazı"
+  },
+  {
+   "zh": "HDR 10-bit 只在 2160p60 采集；1440p120/144 和 1080p240 是 8-bit SDR。主机开 4K60 HDR 时选「HDR 画面」，120 Hz 游戏选「高刷新率」。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "HDR 10-bit 只在 2160p60 擷取；1440p120/144 和 1080p240 是 8-bit SDR。主機開 4K60 HDR 時選「HDR 畫面」，120 Hz 遊戲選「高更新率」。",
+   "en": "10-bit HDR is captured at 2160p60 only; 1440p120/144 and 1080p240 are 8-bit SDR. Pick \"HDR picture\" when the console outputs 4K60 HDR, and \"High refresh rate\" for 120 Hz games.",
+   "ja": "10-bit HDR のキャプチャは 2160p60 のみで、1440p120/144 と 1080p240 は 8-bit SDR です。本体が 4K60 HDR なら「HDR 画面」、120 Hz のゲームなら「高リフレッシュレート」を選んでください。",
+   "ko": "10-bit HDR 캡처는 2160p60에서만 됩니다. 1440p120/144와 1080p240은 8-bit SDR입니다. 콘솔이 4K60 HDR이면 'HDR 화면', 120 Hz 게임이면 '고주사율'을 고르세요.",
+   "es": "El HDR de 10 bits solo se captura a 2160p60; 1440p120/144 y 1080p240 son SDR de 8 bits. Elige \"Imagen HDR\" cuando la consola emita 4K60 HDR y \"Alta frecuencia\" para juegos a 120 Hz.",
+   "fr": "Le HDR 10 bits n'est capturé qu'en 2160p60 ; 1440p120/144 et 1080p240 sont en SDR 8 bits. Choisissez « Image HDR » quand la console sort du 4K60 HDR, et « Haute fréquence » pour les jeux à 120 Hz.",
+   "de": "10-Bit-HDR wird nur in 2160p60 aufgenommen; 1440p120/144 und 1080p240 sind 8-Bit-SDR. Bei 4K60 HDR von der Konsole „HDR-Bild“ wählen, bei 120-Hz-Spielen „Hohe Bildwiederholrate“.",
+   "pt-BR": "HDR de 10 bits só é capturado em 2160p60; 1440p120/144 e 1080p240 são SDR de 8 bits. Escolha \"Imagem HDR\" quando o console sair em 4K60 HDR e \"Alta taxa de atualização\" para jogos a 120 Hz.",
+   "ru": "10-битный HDR захватывается только в 2160p60; 1440p120/144 и 1080p240 — 8-битный SDR. Выберите «HDR-изображение», если консоль выводит 4K60 HDR, и «Высокая частота» для игр на 120 Гц.",
+   "tr": "10-bit HDR yalnızca 2160p60'ta yakalanır; 1440p120/144 ve 1080p240 8-bit SDR'dir. Konsol 4K60 HDR verirken \"HDR görüntü\", 120 Hz oyunlarda \"Yüksek yenileme hızı\" seçin."
   },
   {
    "zh": "HDR 10bit 不支持此系统编码路径（仅 8bit NV12）",
@@ -12293,6 +12349,20 @@
    "tr": "Sunucuya şu an ulaşılamıyor (çevrimdışı, uykuda ya da adresi değişmiş). Açıp Yenile'ye tıklayın."
   },
   {
+   "zh": "主机的 RGB 范围设为「自动」或「有限」，HDMI 输出关掉 DSC；自动黑位校正会兜底范围设错的画面。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "主機的 RGB 範圍設為「自動」或「有限」，HDMI 輸出關掉 DSC；自動黑位校正會兜底範圍設錯的畫面。",
+   "en": "Set the console's RGB range to Automatic or Limited and turn off DSC on its HDMI output; auto black level catches a picture whose range is set wrong.",
+   "ja": "本体の RGB レンジは「自動」または「リミテッド」に設定し、HDMI 出力の DSC をオフにしてください。レンジ設定が誤っている映像は自動黒レベル補正が補います。",
+   "ko": "콘솔의 RGB 범위를 '자동' 또는 '제한'으로 설정하고 HDMI 출력의 DSC를 끄세요. 범위가 잘못 설정된 화면은 자동 블랙 레벨 보정이 잡아 줍니다.",
+   "es": "Configura el rango RGB de la consola en Automático o Limitado y desactiva DSC en su salida HDMI; el nivel de negro automático corrige una imagen con el rango mal configurado.",
+   "fr": "Réglez la plage RVB de la console sur Automatique ou Limitée et désactivez le DSC sur sa sortie HDMI ; le niveau de noir automatique rattrape une image dont la plage est mal réglée.",
+   "de": "RGB-Bereich der Konsole auf Automatisch oder Begrenzt stellen und DSC am HDMI-Ausgang ausschalten; der automatische Schwarzwert fängt ein Bild mit falsch eingestelltem Bereich ab.",
+   "pt-BR": "Defina a faixa RGB do console como Automática ou Limitada e desligue o DSC na saída HDMI; o nível de preto automático corrige uma imagem com a faixa configurada errada.",
+   "ru": "Установите на консоли диапазон RGB «Авто» или «Ограниченный» и отключите DSC на выходе HDMI; автоматический уровень чёрного исправит картинку с неверным диапазоном.",
+   "tr": "Konsolun RGB aralığını Otomatik veya Sınırlı yapın ve HDMI çıkışında DSC'yi kapatın; aralığı yanlış ayarlanmış görüntüyü otomatik siyah seviyesi düzeltir."
+  },
+  {
    "zh": "主机的回应无法识别（不是 Sunshine / GameStream 主机？）。",
    "src": "src/ui/MoonlightModel.cpp",
    "zh-TW": "主機的回應無法識別（不是 Sunshine / GameStream 主機？）。",
@@ -13443,6 +13513,20 @@
   {
    "zh": "低延迟",
    "src": "include/veyra/source/CaptureFormatRank.h",
+   "zh-TW": "低延遲",
+   "en": "low latency",
+   "ja": "低遅延",
+   "ko": "저지연",
+   "es": "baja latencia",
+   "fr": "faible latence",
+   "de": "niedrige Latenz",
+   "pt-BR": "baixa latência",
+   "ru": "низкая задержка",
+   "tr": "düşük gecikme"
+  },
+  {
+   "zh": "低延迟",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
    "zh-TW": "低延遲",
    "en": "low latency",
    "ja": "低遅延",
@@ -27680,6 +27764,20 @@
    "tr": "Uygulandı"
   },
   {
+   "zh": "已应用 4K Pro 画质设置：锐利色彩边缘、去色带、自适应锐化、自动黑位校正，采集缓冲改为 1 帧（下次连接生效）",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "已套用 4K Pro 畫質設定：銳利色彩邊緣、去色帶、自適應銳化、自動黑位校正，擷取緩衝改為 1 幀（下次連線生效）",
+   "en": "4K Pro quality settings applied: sharp colour edges, deband, adaptive sharpening and auto black level; capture buffer set to 1 frame (takes effect on the next connect)",
+   "ja": "4K Pro 画質設定を適用しました：鮮明な色エッジ、バンディング除去、アダプティブシャープ、自動黒レベル補正。キャプチャバッファは 1 フレームになります（次回接続時に有効）",
+   "ko": "4K Pro 화질 설정을 적용했습니다: 선명한 색 경계, 디밴딩, 적응형 샤프닝, 자동 블랙 레벨 보정. 캡처 버퍼는 1프레임으로 바뀝니다(다음 연결부터 적용)",
+   "es": "Ajustes de calidad de 4K Pro aplicados: bordes de color nítidos, antibandas, nitidez adaptativa y nivel de negro automático; búfer de captura de 1 fotograma (se aplica en la próxima conexión)",
+   "fr": "Réglages de qualité 4K Pro appliqués : contours de couleur nets, débandage, netteté adaptative et niveau de noir automatique ; tampon de capture réglé sur 1 image (effectif à la prochaine connexion)",
+   "de": "4K-Pro-Qualitätseinstellungen angewendet: scharfe Farbkanten, Debanding, adaptives Schärfen und automatischer Schwarzwert; Aufnahmepuffer auf 1 Frame (gilt ab der nächsten Verbindung)",
+   "pt-BR": "Configurações de qualidade do 4K Pro aplicadas: bordas de cor nítidas, antibanding, nitidez adaptativa e nível de preto automático; buffer de captura de 1 quadro (vale na próxima conexão)",
+   "ru": "Настройки качества 4K Pro применены: чёткие цветовые границы, дебандинг, адаптивная резкость и автоматический уровень чёрного; буфер захвата — 1 кадр (со следующего подключения)",
+   "tr": "4K Pro kalite ayarları uygulandı: keskin renk kenarları, bant giderme, uyarlanabilir keskinleştirme ve otomatik siyah seviyesi; yakalama arabelleği 1 kare (bir sonraki bağlantıda geçerli)"
+  },
+  {
    "zh": "已应用一键适配方案（已开启本机音频监听），点击“连接并开始”即可",
    "src": "src/ui/bridge/Capture.cpp",
    "zh-TW": "已應用一鍵適配方案（已開啟本機音訊監聽），點擊“連接並開始”即可",
@@ -29180,6 +29278,20 @@
   {
    "zh": "应用",
    "src": "qml/AutoTuneDialog.qml",
+   "zh-TW": "套用",
+   "en": "Apply",
+   "ja": "適用",
+   "ko": "적용",
+   "es": "Aplicar",
+   "fr": "Appliquer",
+   "de": "Übernehmen",
+   "pt-BR": "Aplicar",
+   "ru": "Применить",
+   "tr": "Uygula"
+  },
+  {
+   "zh": "应用",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
    "zh-TW": "套用",
    "en": "Apply",
    "ja": "適用",
@@ -31276,6 +31388,20 @@
    "pt-BR": "Versão ativa: %1 · Automático prioriza a versão mais alta suportada pelo driver; você também pode fixar FSR 3.1 ou FSR 4 manualmente (requer suporte de hardware/driver)",
    "ru": "Активная версия: %1 · Авто выбирает новейшую версию, поддерживаемую драйвером; также можно вручную зафиксировать FSR 3.1 или FSR 4 (требуется поддержка оборудования/драйвера)",
    "tr": "Etkin sürüm: %1 · Otomatik, sürücünün desteklediği en yüksek sürümü tercih eder; ayrıca FSR 3.1 veya FSR 4 manuel olarak kilitlenebilir (donanım/sürücü desteği gerekir)"
+  },
+  {
+   "zh": "当前选择的采集卡不是 Elgato 4K Pro",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "目前選擇的擷取卡不是 Elgato 4K Pro",
+   "en": "The selected capture card is not an Elgato 4K Pro",
+   "ja": "選択中のキャプチャーカードは Elgato 4K Pro ではありません",
+   "ko": "선택한 캡처 카드는 Elgato 4K Pro가 아닙니다",
+   "es": "La capturadora seleccionada no es una Elgato 4K Pro",
+   "fr": "La carte d'acquisition sélectionnée n'est pas une Elgato 4K Pro",
+   "de": "Die gewählte Capture-Karte ist keine Elgato 4K Pro",
+   "pt-BR": "A placa de captura selecionada não é uma Elgato 4K Pro",
+   "ru": "Выбранная карта захвата — не Elgato 4K Pro",
+   "tr": "Seçili yakalama kartı Elgato 4K Pro değil"
   },
   {
    "zh": "当前配置无法单独修改",
@@ -35507,6 +35633,20 @@
    "tr": "Geçersiz ekleme noktası"
   },
   {
+   "zh": "插在至少 x4 通道的 PCIe 插槽：2160p60 HDR 接近 PCIe 2.0 x4 的带宽上限，通道不足会掉帧。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "插在至少 x4 通道的 PCIe 插槽：2160p60 HDR 接近 PCIe 2.0 x4 的頻寬上限，通道不足會掉幀。",
+   "en": "Use a PCIe slot with at least x4 lanes: 2160p60 HDR is close to the bandwidth limit of PCIe 2.0 x4, and fewer lanes drop frames.",
+   "ja": "x4 レーン以上の PCIe スロットに挿してください。2160p60 HDR は PCIe 2.0 x4 の帯域上限に近く、レーンが足りないとフレームが落ちます。",
+   "ko": "x4 레인 이상인 PCIe 슬롯에 꽂으세요. 2160p60 HDR은 PCIe 2.0 x4 대역폭 한계에 가까워 레인이 부족하면 프레임이 떨어집니다.",
+   "es": "Usa una ranura PCIe de al menos x4 carriles: 2160p60 HDR está cerca del límite de ancho de banda de PCIe 2.0 x4 y con menos carriles se pierden fotogramas.",
+   "fr": "Utilisez un emplacement PCIe d'au moins x4 lignes : le 2160p60 HDR est proche de la limite de bande passante du PCIe 2.0 x4, et avec moins de lignes des images sont perdues.",
+   "de": "Einen PCIe-Steckplatz mit mindestens x4 Lanes verwenden: 2160p60 HDR liegt nahe an der Bandbreitengrenze von PCIe 2.0 x4, mit weniger Lanes gehen Frames verloren.",
+   "pt-BR": "Use um slot PCIe com pelo menos x4 linhas: 2160p60 HDR fica perto do limite de banda do PCIe 2.0 x4, e com menos linhas há perda de quadros.",
+   "ru": "Используйте слот PCIe минимум с x4 линиями: 2160p60 HDR близок к пределу пропускной способности PCIe 2.0 x4, при меньшем числе линий кадры теряются.",
+   "tr": "En az x4 hatlı bir PCIe yuvası kullanın: 2160p60 HDR, PCIe 2.0 x4 bant genişliği sınırına yakındır; daha az hatla kare düşer."
+  },
+  {
    "zh": "搜索列表中的文件名或频道…",
    "src": "qml/PlaylistWindow.qml",
    "zh-TW": "搜索列表中的檔名或頻道…",
@@ -39467,6 +39607,20 @@
    "pt-BR": "O ecrã foi desligado; escolha novamente o alvo",
    "ru": "Дисплей был отключен; снова выберите цель",
    "tr": "Ekranın bağlantısı kesildi; hedefi yeniden seçin"
+  },
+  {
+   "zh": "显示器接在卡的直通口（最高 4K240 / VRR / HDR），直通画面不经过采集，不影响 Veyra 里的画质。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "顯示器接在卡的直通口（最高 4K240 / VRR / HDR），直通畫面不經過擷取，不影響 Veyra 裡的畫質。",
+   "en": "Connect your monitor to the card's pass-through port (up to 4K240 / VRR / HDR); pass-through does not go through capture and does not affect quality in Veyra.",
+   "ja": "モニターはカードのパススルー端子（最大 4K240 / VRR / HDR）に接続します。パススルー映像はキャプチャを通らないため、Veyra の画質には影響しません。",
+   "ko": "모니터는 카드의 패스스루 포트(최대 4K240 / VRR / HDR)에 연결하세요. 패스스루 화면은 캡처를 거치지 않으므로 Veyra 화질에 영향을 주지 않습니다.",
+   "es": "Conecta el monitor al puerto de paso de la tarjeta (hasta 4K240 / VRR / HDR); el paso no pasa por la captura y no afecta a la calidad en Veyra.",
+   "fr": "Branchez l'écran sur le port passthrough de la carte (jusqu'à 4K240 / VRR / HDR) ; le passthrough ne passe pas par la capture et n'affecte pas la qualité dans Veyra.",
+   "de": "Monitor an den Passthrough-Anschluss der Karte anschließen (bis 4K240 / VRR / HDR); Passthrough läuft nicht über die Aufnahme und beeinflusst die Qualität in Veyra nicht.",
+   "pt-BR": "Conecte o monitor à porta de passagem da placa (até 4K240 / VRR / HDR); a passagem não passa pela captura e não afeta a qualidade no Veyra.",
+   "ru": "Подключите монитор к сквозному порту карты (до 4K240 / VRR / HDR); сквозной сигнал не проходит через захват и не влияет на качество в Veyra.",
+   "tr": "Monitörü kartın geçiş bağlantı noktasına bağlayın (4K240 / VRR / HDR'ye kadar); geçiş görüntüsü yakalamadan geçmez ve Veyra'daki kaliteyi etkilemez."
   },
   {
    "zh": "显示器的可变刷新正在跟随 Veyra",

@@ -30,3 +30,15 @@ alone costs one pass. These are estimates; the per-stage GPU timer
 - `veyra_preset_library_tests` (808 checks), `veyra_effect_chain_tests` (689 checks) and the new `veyra_range_guard_tests` (13 checks) pass in a Linux build with a small Win32 shim. The Windows build is checked by the fork's GitHub Actions.
 - A NumPy model of `VideoCleanup.hlsl` was used to tune the defaults: deband halves the largest 1-code step and leaves ±6-code texture essentially untouched (mean change 0.014 code); deblock cuts block-boundary steps from 1.6 to 0.7 codes with interior steps unchanged; sharpen at 0.25 / 0.5 / 1.0 raises fine-texture contrast by 1.11× / 1.28× / 2.1× with a hard-edge overshoot of about 3 / 6 / 20 codes.
 - Not verified: real GPU timing, and the picture on real capture hardware. No frame-pacing module (DisplayLockedPacing, PresentSink, EngineController prepareAhead, VfgBackend) and no frame-generation path was changed.
+
+## Elgato 4K Pro card (2026-12-18)
+
+When the selected capture device is an Elgato 4K Pro (`include/veyra/source/Elgato4KPro.h`,
+name match that excludes the 4K60 Pro / MK.2 / 4K X / 4K S), the 一键适配 panel shows a
+"Elgato 4K Pro 画质设置" card. Its button turns on the clean-up node with values for an
+uncompressed HDMI source: denoise and deblock off, sharp colour edges on, deband 0.15 in
+8-bit (0 for P010/P210/Y210), sharpen 0.25, auto black level on. It also sets the
+capture buffer to Minimum (1 buffer, next connect). The card lists the vendor limits
+(10-bit HDR only at 2160p60; 1440p144 / 1080p240 are SDR), console RGB range / DSC
+advice, pass-through and the PCIe lane note. Checks: `veyra_elgato_4kpro` (21 checks,
+built and run with g++ on Linux); the bridge and QML rely on the Windows CI build.
