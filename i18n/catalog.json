@@ -18384,6 +18384,20 @@
    "tr": "Karartma Güvenlik Üst Sınırı (EV)"
   },
   {
+   "zh": "原分辨率对比度自适应锐化，细节越弱补得越多",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "原解析度對比度自適應銳化，細節越弱補得越多",
+   "en": "Contrast-adaptive sharpening at the native size; weak detail gains the most",
+   "ja": "元の解像度でのコントラスト適応シャープ。弱いディテールほど強く補います",
+   "ko": "원래 해상도에서 대비 적응형 샤프닝, 약한 디테일일수록 더 보강합니다",
+   "es": "Nitidez adaptativa al contraste a resolución nativa; el detalle débil gana más",
+   "fr": "Netteté adaptative au contraste à la taille d'origine ; les détails faibles en profitent le plus",
+   "de": "Kontrastadaptive Schärfung in nativer Größe; schwache Details gewinnen am meisten",
+   "pt-BR": "Nitidez adaptativa ao contraste na resolução nativa; detalhes fracos ganham mais",
+   "ru": "Контрастно-адаптивная резкость в исходном разрешении; слабые детали усиливаются сильнее",
+   "tr": "Doğal boyutta kontrast uyarlamalı keskinleştirme; zayıf ayrıntılar en çok kazanır"
+  },
+  {
    "zh": "原厂均衡",
    "src": "qml/NrTuningWindow.qml",
    "zh-TW": "原廠均衡",
@@ -18748,6 +18762,20 @@
    "tr": "Ön ayarları Pro modunda yönet…"
   },
   {
+   "zh": "去块",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去塊",
+   "en": "Deblock",
+   "ja": "ブロック除去",
+   "ko": "블록 제거",
+   "es": "Desbloqueo",
+   "fr": "Déblocage",
+   "de": "Entblockung",
+   "pt-BR": "Desbloqueio",
+   "ru": "Удаление блоков",
+   "tr": "Blok giderme"
+  },
+  {
    "zh": "去朦胧",
    "src": "src/ui/bridge/Colour.cpp",
    "zh-TW": "去朦朧",
@@ -18774,6 +18802,20 @@
    "pt-BR": "Desfoque",
    "ru": "Деблюр",
    "tr": "Bulanıklık Giderme"
+  },
+  {
+   "zh": "去色带",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去色帶",
+   "en": "Deband",
+   "ja": "バンディング除去",
+   "ko": "밴딩 제거",
+   "es": "Eliminar bandas",
+   "fr": "Débandage",
+   "de": "Entbanding",
+   "pt-BR": "Remover faixas",
+   "ru": "Удаление полос",
+   "tr": "Bant giderme"
   },
   {
    "zh": "去重关闭",
@@ -29038,6 +29080,20 @@
    "tr": "Normalde gizli; imleç pencerenin üstüne değince aşağı iner"
   },
   {
+   "zh": "平滑天空、雾气和暗部渐变中的色带",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "平滑天空、霧氣和暗部漸層中的色帶",
+   "en": "Smooths banding in skies, fog and dark gradients",
+   "ja": "空や霧、暗部のグラデーションに出る縞を滑らかにします",
+   "ko": "하늘, 안개, 어두운 그라데이션의 밴딩을 부드럽게 합니다",
+   "es": "Suaviza las bandas en cielos, niebla y degradados oscuros",
+   "fr": "Lisse les bandes dans les ciels, le brouillard et les dégradés sombres",
+   "de": "Glättet Farbstufen in Himmel, Nebel und dunklen Verläufen",
+   "pt-BR": "Suaviza faixas em céus, névoa e gradientes escuros",
+   "ru": "Сглаживает полосы на небе, в тумане и тёмных градиентах",
+   "tr": "Gökyüzü, sis ve koyu geçişlerdeki bantlanmayı yumuşatır"
+  },
+  {
    "zh": "平滑时间",
    "src": "qml/ControllerFeelPage.qml",
    "zh-TW": "平滑時間",
@@ -34539,6 +34595,20 @@
    "pt-BR": "Pressione uma tecla ou um botão do mouse. Esc cancela, Backspace limpa.",
    "ru": "Нажмите клавишу или кнопку мыши. Esc отменяет, Backspace очищает.",
    "tr": "Bir tuşa ya da fare düğmesine basın. Esc iptal eder, Backspace temizler."
+  },
+  {
+   "zh": "按亮度重建 4:2:0 / 4:2:2 色度，减少红字和细线的颜色溢出",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "依亮度重建 4:2:0 / 4:2:2 色度，減少紅字和細線的顏色溢出",
+   "en": "Rebuilds 4:2:0 / 4:2:2 colour from luma so red text and thin lines stop bleeding",
+   "ja": "輝度に沿って 4:2:0 / 4:2:2 の色を再構成し、赤い文字や細線の色にじみを減らします",
+   "ko": "휘도를 따라 4:2:0 / 4:2:2 색을 재구성해 빨간 글자와 가는 선의 색 번짐을 줄입니다",
+   "es": "Reconstruye el color 4:2:0 / 4:2:2 a partir de la luminancia para que el texto rojo y las líneas finas no se corran",
+   "fr": "Reconstruit la couleur 4:2:0 / 4:2:2 d'après la luminance pour que le texte rouge et les lignes fines ne bavent plus",
+   "de": "Rekonstruiert 4:2:0-/4:2:2-Farbe anhand der Helligkeit, damit roter Text und dünne Linien nicht ausbluten",
+   "pt-BR": "Reconstrói a cor 4:2:0 / 4:2:2 a partir da luminância para que texto vermelho e linhas finas não vazem",
+   "ru": "Восстанавливает цвет 4:2:0 / 4:2:2 по яркости, чтобы красный текст и тонкие линии не расплывались",
+   "tr": "4:2:0 / 4:2:2 rengi parlaklığa göre yeniden kurar; kırmızı yazı ve ince çizgilerde renk taşmasını azaltır"
   },
   {
    "zh": "按住 V 查看原画",
@@ -42017,6 +42087,20 @@
    "tr": "Ultra"
   },
   {
+   "zh": "柔化串流画面平坦区域的 8×8 压缩方块",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "柔化串流畫面平坦區域的 8×8 壓縮方塊",
+   "en": "Softens 8×8 compression blocks in flat areas of streamed video",
+   "ja": "配信映像の平坦な部分にある 8×8 の圧縮ブロックを和らげます",
+   "ko": "스트리밍 화면의 평탄한 부분에 생기는 8×8 압축 블록을 부드럽게 합니다",
+   "es": "Suaviza los bloques de compresión de 8×8 en zonas planas del vídeo en streaming",
+   "fr": "Adoucit les blocs de compression 8×8 dans les zones unies des flux vidéo",
+   "de": "Glättet 8×8-Kompressionsblöcke in flachen Bereichen von Streams",
+   "pt-BR": "Suaviza blocos de compressão 8×8 em áreas planas de vídeo transmitido",
+   "ru": "Смягчает блоки сжатия 8×8 на ровных участках потокового видео",
+   "tr": "Yayın görüntüsünün düz alanlarındaki 8×8 sıkıştırma bloklarını yumuşatır"
+  },
+  {
    "zh": "柔和 / 轻影调",
    "src": "qml/NrTuningWindow.qml",
    "zh-TW": "柔和 / 輕影調",
@@ -48177,6 +48261,20 @@
    "tr": "Görüntü durdu; test iptal edildi ve ayarlarınız geri yüklendi"
   },
   {
+   "zh": "画面净化：只处理当前帧，不增加帧延迟。",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "畫面淨化：只處理目前影格，不增加影格延遲。",
+   "en": "Clean-up: works on the current frame only and adds no frame of delay.",
+   "ja": "クリーンアップ：現在のフレームのみ処理し、フレーム遅延を増やしません。",
+   "ko": "화면 정리: 현재 프레임만 처리하며 프레임 지연을 늘리지 않습니다.",
+   "es": "Limpieza: solo procesa el fotograma actual y no añade retraso de fotogramas.",
+   "fr": "Nettoyage : traite uniquement l'image courante, sans image de retard.",
+   "de": "Bereinigung: bearbeitet nur das aktuelle Bild und fügt keine Bildverzögerung hinzu.",
+   "pt-BR": "Limpeza: processa apenas o quadro atual e não adiciona atraso de quadros.",
+   "ru": "Очистка: обрабатывает только текущий кадр и не добавляет задержку кадров.",
+   "tr": "Temizleme: yalnızca geçerli kareyi işler, kare gecikmesi eklemez."
+  },
+  {
    "zh": "画面变化不大时借用上一帧 AI 增强结果并按运动对齐叠加，大幅降低显卡压力。60fps 以上或 4K 掉帧时推荐开启；高速甩镜头若觉有残影可关闭。导出和暂停单帧始终逐帧完整处理。",
    "src": "qml/ProPage.qml",
    "zh-TW": "畫面變化不大時借用上一幀 AI 增強結果並按運動對齊疊加，大幅降低顯卡壓力。60fps 以上或 4K 掉幀時推薦開啟；高速甩鏡頭若覺有殘影可關閉。匯出和暫停單幀始終逐幀完整處理。",
@@ -53595,6 +53693,20 @@
    "tr": "Otomatik gizle"
   },
   {
+   "zh": "自动黑位校正",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "自動黑位校正",
+   "en": "Auto black level",
+   "ja": "黒レベル自動補正",
+   "ko": "자동 블랙 레벨",
+   "es": "Nivel de negro automático",
+   "fr": "Niveau de noir automatique",
+   "de": "Automatischer Schwarzwert",
+   "pt-BR": "Nível de preto automático",
+   "ru": "Автоуровень чёрного",
+   "tr": "Otomatik siyah seviyesi"
+  },
+  {
    "zh": "自动（优先 PCM，必要时位流解码）",
    "src": "include/veyra/engine/EnhancementSettings.h",
    "zh-TW": "自動（優先 PCM，必要時位流解碼）",
@@ -54027,6 +54139,20 @@
    "pt-BR": "Ultrawide adaptativo",
    "ru": "Адаптивный сверхширокий режим",
    "tr": "Uyarlamalı ultra geniş"
+  },
+  {
+   "zh": "自适应锐化",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "自適應銳化",
+   "en": "Adaptive sharpen",
+   "ja": "適応シャープ",
+   "ko": "적응형 샤프닝",
+   "es": "Nitidez adaptativa",
+   "fr": "Netteté adaptative",
+   "de": "Adaptive Schärfung",
+   "pt-BR": "Nitidez adaptativa",
+   "ru": "Адаптивная резкость",
+   "tr": "Uyarlamalı keskinleştirme"
   },
   {
    "zh": "至少选择一项内容",
@@ -63591,6 +63717,20 @@
    "tr": "Yakalama kartı seçimi"
   },
   {
+   "zh": "采集卡报错全/有限范围时自动纠正，避免黑色死黑或发灰",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "擷取卡回報錯誤的完整/有限範圍時自動修正，避免黑色死黑或發灰",
+   "en": "Corrects a capture that reports the wrong full/limited range, so blacks are neither crushed nor grey",
+   "ja": "キャプチャがフル/リミテッド範囲を誤って報告したときに自動補正し、黒つぶれや黒浮きを防ぎます",
+   "ko": "캡처 장치가 전체/제한 범위를 잘못 알릴 때 자동으로 바로잡아 검은색이 뭉개지거나 회색으로 뜨지 않게 합니다",
+   "es": "Corrige una captura que informa mal el rango completo/limitado, para que los negros no se aplasten ni se vean grises",
+   "fr": "Corrige une capture qui signale la mauvaise plage complète/limitée : les noirs ne sont ni bouchés ni gris",
+   "de": "Korrigiert eine Aufnahme, die den falschen vollen/begrenzten Bereich meldet, damit Schwarz weder absäuft noch grau wirkt",
+   "pt-BR": "Corrige uma captura que informa a faixa completa/limitada errada, para que os pretos não fiquem esmagados nem acinzentados",
+   "ru": "Исправляет захват, сообщающий неверный полный/ограниченный диапазон, чтобы чёрный не проваливался и не был серым",
+   "tr": "Yanlış tam/sınırlı aralık bildiren yakalamayı düzeltir; siyahlar ne ezilir ne de gri görünür"
+  },
+  {
    "zh": "采集卡时钟与系统时钟漂移",
    "src": "src/ui/PerfDiagnostics.cpp",
    "zh-TW": "擷取卡時鐘與系統時鐘漂移",
@@ -64625,6 +64765,20 @@
    "pt-BR": "Estrutura nítida / Tom forte",
    "ru": "Резкая структура / сильный контраст",
    "tr": "Keskin Yapı / Güçlü Ton"
+  },
+  {
+   "zh": "锐利色彩边缘",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "銳利色彩邊緣",
+   "en": "Sharp colour edges",
+   "ja": "くっきりした色の輪郭",
+   "ko": "선명한 색 경계",
+   "es": "Bordes de color nítidos",
+   "fr": "Contours de couleur nets",
+   "de": "Scharfe Farbkanten",
+   "pt-BR": "Bordas de cor nítidas",
+   "ru": "Чёткие цветовые края",
+   "tr": "Keskin renk kenarları"
   },
   {
    "zh": "错误",

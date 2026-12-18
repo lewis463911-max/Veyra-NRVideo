@@ -553,10 +553,16 @@ bool EnhanceGraph::createNodeColorResources(){
 bool EnhanceGraph::createVideoDenoise(uint32_t width,uint32_t height){
     auto* device=context_.device();
     videoDenoiseOutput_=makeTexture(device,width,height,DXGI_FORMAT_R16G16B16A16_FLOAT,true);
-    std::vector<uint8_t> shader;
-    const bool ready=videoDenoiseOutput_&&videoDenoisePass_.loadShader("VideoDenoise.dxil",shader)&&
-        videoDenoisePass_.create(device,shader,2,1,1);
-    if(ready)veyra::log::info("video-denoise",std::format("bilateral mean {}x{} hdr={}",width,height,desc_.hdrWorking()));
+    // Clean-up strengths are live edits, so the scratch exists for the whole
+    // life of the node: a slider moving off zero never needs a rebuild.
+    videoCleanupScratch_=makeTexture(device,width,height,DXGI_FORMAT_R16G16B16A16_FLOAT,true);
+    std::vector<uint8_t> shader,cleanup;
+    // Denoise heap: 0 SRV input, 1 UAV output, 2 UAV scratch.
+    // Clean-up heap: 0 SRV input, 1 SRV scratch, 2 UAV output.
+    const bool ready=videoDenoiseOutput_&&videoCleanupScratch_&&videoDenoisePass_.loadShader("VideoDenoise.dxil",shader)&&
+        videoDenoisePass_.create(device,shader,3,1,1)&&videoCleanupPass_.loadShader("VideoCleanup.dxil",cleanup)&&
+        videoCleanupPass_.create(device,cleanup,3,1,1);
+    if(ready)veyra::log::info("video-denoise",std::format("bilateral mean + clean-up {}x{} hdr={}",width,height,desc_.hdrWorking()));
     else veyra::log::error("video-denoise",std::format("could not create GPU pass {}x{}",width,height));
     return ready;
 }
@@ -750,6 +756,10 @@ void EnhanceGraph::bindSlotPassInput(const SlotPass& pass,ID3D12Resource* input)
         videoDenoiseInput_=input;
         stager_.stageSrv(input,nullptr,videoDenoisePass_.heap.Get(),0);
         makeUav(context_.device(),pass.output,DXGI_FORMAT_R16G16B16A16_FLOAT,cpuHandleOf(videoDenoisePass_,1));
+        makeUav(context_.device(),videoCleanupScratch_.Get(),DXGI_FORMAT_R16G16B16A16_FLOAT,cpuHandleOf(videoDenoisePass_,2));
+        stager_.stageSrv(input,nullptr,videoCleanupPass_.heap.Get(),0);
+        stager_.stageSrv(videoCleanupScratch_.Get(),nullptr,videoCleanupPass_.heap.Get(),1);
+        makeUav(context_.device(),pass.output,DXGI_FORMAT_R16G16B16A16_FLOAT,cpuHandleOf(videoCleanupPass_,2));
     }
 }
 
@@ -781,14 +791,34 @@ bool EnhanceGraph::dispatchSlotPasses(ID3D12GraphicsCommandList* list,const std:
             gpuTimer_.mark(list,diagnostics::beautyNodeStage(pass.parameter),true);
         }else if(pass.type==engine::EffectType::VideoDenoise){
             gpuTimer_.mark(list,GpuStage::VideoDenoise);
+            const auto& controls=desc_.videoDenoise;
+            const bool cleanup=controls.cleanupActive();
+            // Zero denoise with any clean-up skips the bilateral pass; with
+            // nothing on, the bilateral pass keeps its identity copy.
+            const bool denoise=controls.denoiseActive()||!cleanup;
             tracker_.queueTransition(list,videoDenoiseInput_,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             tracker_.queueTransition(list,pass.output,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            if(denoise&&cleanup)tracker_.queueTransition(list,videoCleanupScratch_.Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             tracker_.flushBarriers(list);
-            const float constants[8]={uintBits(pass.width),uintBits(pass.height),desc_.videoDenoise.luma,
-                desc_.videoDenoise.chroma,desc_.hdrWorking()?1.0f:0.0f};
-            videoDenoisePass_.bind(list,constants,gpuHandleOf(videoDenoisePass_,0).ptr,gpuHandleOf(videoDenoisePass_,1).ptr);
-            list->Dispatch((pass.width+15)/16,(pass.height+15)/16,1);
-            tracker_.uavBarrier(list,pass.output);
+            if(denoise){
+                ID3D12Resource* target=cleanup?videoCleanupScratch_.Get():pass.output;
+                const float constants[8]={uintBits(pass.width),uintBits(pass.height),controls.luma,
+                    controls.chroma,desc_.hdrWorking()?1.0f:0.0f};
+                videoDenoisePass_.bind(list,constants,gpuHandleOf(videoDenoisePass_,0).ptr,gpuHandleOf(videoDenoisePass_,cleanup?2:1).ptr);
+                list->Dispatch((pass.width+15)/16,(pass.height+15)/16,1);
+                tracker_.uavBarrier(list,target);
+            }
+            if(cleanup){
+                if(denoise){
+                    tracker_.queueTransition(list,videoCleanupScratch_.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+                    tracker_.flushBarriers(list);
+                }
+                const float constants[8]={uintBits(pass.width),uintBits(pass.height),controls.deblock,controls.deband,
+                    controls.sharpen,desc_.hdrWorking()?1.0f:0.0f,0,0};
+                videoCleanupPass_.bind(list,constants,gpuHandleOf(videoCleanupPass_,denoise?1:0).ptr,gpuHandleOf(videoCleanupPass_,2).ptr);
+                list->Dispatch((pass.width+15)/16,(pass.height+15)/16,1);
+                tracker_.uavBarrier(list,pass.output);
+            }
             gpuTimer_.mark(list,GpuStage::VideoDenoise,true);
         }
         if(log)veyra::log::info("node-dispatch",std::format("recorded {} {} step={} parameter={} resource={}",where,engine::effectTypeName(pass.type),pass.step,pass.parameter,pass.resource));
@@ -1124,8 +1154,9 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         spatialBytes(desc_.finalSrQuality(), {srInW_, srInH_}, {srOutW_, srOutH_}) +
         (desc_.dualSr && desc_.firstSrEnlarges() ?
             spatialBytes(desc_.videoSrQuality, {srcW_, srcH_}, {desc_.firstSrWidth, desc_.firstSrHeight}) : 0);
-    // Video denoise: one RGBA16F output at the source extent (createVideoDenoise).
-    const uint64_t videoDenoiseBytes=desc_.videoDenoiseEnabled?uint64_t(srcW_)*srcH_*8u:0;
+    // Video denoise: one RGBA16F output plus the clean-up scratch at the source
+    // extent (createVideoDenoise).
+    const uint64_t videoDenoiseBytes=desc_.videoDenoiseEnabled?uint64_t(srcW_)*srcH_*16u:0;
     const uint64_t rifeBytes=fgEnabled_&&rifeEnabled()&&!desc_.ngxCoreOnly?
         gfx::RifeDmlBackend::estimatedVramBytes(workW_,workH_,desc_.fgMultiplier):0;
     const uint64_t borderGuardBytes=(fgEnabled_&&!presentSinkFg()&&desc_.fgBorderGuard&&!desc_.stillImage&&!desc_.noFeatures)?
@@ -4368,7 +4399,15 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         veyra::log::error("graph", std::format("frame contract rejected: expected={}x{} actual={}x{} format={}", srcW_, srcH_, frame->width, frame->height, frame->format));
         return false;
     }
-    const auto resolved=captureWarmup?ColorDescription{}:resolveFrameColor(*frame,color?*color:ColorDescription{});
+    auto resolved=captureWarmup?ColorDescription{}:resolveFrameColor(*frame,color?*color:ColorDescription{});
+    // Black-level guard: decode with the range the samples showed on earlier
+    // frames when it contradicts the declared one. SDR only; never in warm-up.
+    const bool rangeGuarded=desc_.autoRange()&&!captureWarmup&&!resolved.isHdrPath()&&!resolved.scRgb;
+    const bool declaredLimited=resolved.range!=ColorRange::Full;
+    if(rangeGuarded&&rangeGuard_.verdict()!=RangeGuard::Verdict::Declared){
+        resolved.range=rangeGuard_.verdict()==RangeGuard::Verdict::Full?ColorRange::Full:ColorRange::Limited;
+        resolved.fullRangeChroma=false;resolved.rangeAssumed=false;
+    }
     lastSourceColor_=resolved;
     if(resolved.isHdrPath()&&!desc_.hdrOutput&&!toneMapPeakNits_){
         const auto peak=hdrToneMapPeak(resolved);toneMapPeakNits_=peak.nits;
@@ -4480,6 +4519,13 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     auto analyzeLuma = [&](std::vector<uint8_t>& sample) {
         auto& hist=lumaHistogram_;std::fill(hist.begin(),hist.end(),0.0);double sad=0;
         for(auto v:sample)hist[v]+=1.0/sample.size();
+        if(rangeGuarded){
+            const auto before=rangeGuard_.verdict();
+            const auto verdict=rangeGuard_.observe(hist,declaredLimited);
+            if(verdict!=before)veyra::log::info("range-guard",std::format("declared={} samples show {} range; decoding as {} from the next frame (frame={})",
+                declaredLimited?"limited":"full",verdict==RangeGuard::Verdict::Full?"full":"limited",
+                verdict==RangeGuard::Verdict::Full?"full":"limited",realFrameIndex_));
+        }
         if(previousLuma_.size()==sample.size())for(size_t i=0;i<sample.size();++i)sad+=std::abs(int(sample[i])-int(previousLuma_[i]))/(255.0*sample.size());
         cadence_.observe(ptsMs,sad,previousLuma_.size()==sample.size());
         out.measuredContentRate=cadence_.confirmedRate(desc_.contentRate);
@@ -4750,12 +4796,13 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if(desc_.packedInput){
             c[8]=desc_.hdrWorking()?1.f:0.f;c[9]=toneMapPeakNits_;c[10]=203.f;
             // 4/5 = UYVY/YVYU, 8 = Y210. Location 0 keeps the co-sited filter.
+            // Bit 8 asks UYVY/YVYU for luma-guided chroma (not Y210).
             if(desc_.packedInput==4||desc_.packedInput==5||desc_.packedInput==8)
-                c[11]=uintBits(unsigned(resolved.chromaLocation));
+                c[11]=uintBits(unsigned(resolved.chromaLocation)|(desc_.packedInput!=8&&desc_.guidedChroma()?0x100u:0u));
             if(desc_.packedInput==8&&resolved.range==ColorRange::Limited&&resolved.fullRangeChroma)c[4]=2.f;
         }else if(desc_.yuy2Input){
             // Yuy2ToLinear.hlsl reads the chroma site from the slot after primaries2020.
-            c[7]=uintBits(unsigned(resolved.chromaLocation));
+            c[7]=uintBits(unsigned(resolved.chromaLocation)|(desc_.guidedChroma()?0x100u:0u));
         }
         if(grade)packColorGradeConstants(colorTables_,c+(desc_.packedInput?12:8));
         if(resolved.scRgb){c[4]=desc_.hdrWorking()?1.f:2.f;c[5]=toneMapPeakNits_;}
@@ -4767,7 +4814,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             resolved.matrix==YuvMatrix::BT2020NCL?2.0f:resolved.matrix==YuvMatrix::BT601?0.0f:1.0f,
             resolved.transfer==TransferFunction::HLG?5.0f:resolved.transfer==TransferFunction::PQ?4.0f:float(workingTransferCode(resolved)), (nv12Texture?(nv12Texture->GetDesc().Format==DXGI_FORMAT_P010?1.0f:0.0f):(desc_.captureBitDepth==16?2.0f:desc_.wideYuvInput()?1.0f:0.0f)),
             uintBits(srcW_), uintBits(srcH_), uintBits((desc_.hdrWorking()?1u:0u)|(resolved.primaries==ColorPrimaries::BT2020?2u:0u)),
-            uintBits(resolved.reconstructChroma?std::max(1u,unsigned(resolved.chromaLocation)):0u),toneMapPeakNits_,203.0f,0,0 };
+            uintBits((resolved.reconstructChroma?std::max(1u,unsigned(resolved.chromaLocation)):0u)|(desc_.guidedChroma()?0x100u:0u)),toneMapPeakNits_,203.0f,0,0 };
         if(grade)packColorGradeConstants(colorTables_,constants+12);
         // Dolby Vision profile 5: written on every frame because the enable flag
         // lives inside the block, so switching source content back to ordinary
@@ -7444,6 +7491,7 @@ void EnhanceGraph::shutdown()
     sourcePostPasses_.clear();preSrPasses_.clear();preNrPasses_.clear();tailPasses_.clear();
     for(auto& passes:interNrPasses_)passes.clear();
     videoDenoisePass_={};videoDenoiseOutput_.Reset();videoDenoiseInput_=nullptr;
+    videoCleanupPass_={};videoCleanupScratch_.Reset();rangeGuard_={};
     for(auto& pass:antiAliasPasses_)pass.reset();
     antiAliasOutputs_={};
     dlaa_={};antiAliasNotice_.clear();frameFlowValid_=false;

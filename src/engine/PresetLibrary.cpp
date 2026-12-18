@@ -37,6 +37,11 @@ constexpr int kVfgOptionsPresetVersion = 36;
 constexpr int kVfgOptionsSessionVersion = 31;
 constexpr int kTuningPresetVersion = 37;
 constexpr int kSrOptionsSessionVersion = 32;
+// v38 / session v33 store the video clean-up controls of a VideoDenoise node
+// (sharp chroma, deblock, deband, sharpen, black-level guard) after its
+// luma/chroma strengths.
+constexpr int kVideoCleanupPresetVersion = 38;
+constexpr int kVideoCleanupSessionVersion = 33;
 
 bool hasSrOptions(const ChainGlobalSettings& g) {
     return g.vsrStrength != 100 || g.nisSharpness != 25;
@@ -301,6 +306,16 @@ static bool hasExclusionModes(const EffectChain& chain) {
     });
 }
 
+static bool hasVideoCleanup(const EffectChain& chain) {
+    return std::any_of(chain.nodes.begin(), chain.nodes.begin() + chain.nodeCount, [](const auto& node) {
+        return node.type == EffectType::VideoDenoise && node.videoDenoise.usesCleanup();
+    });
+}
+
+static bool configurationHasVideoCleanup(const ChainConfiguration& config) {
+    return hasVideoCleanup(config.chain) || (config.editor && hasVideoCleanup(config.editor->nodes));
+}
+
 static bool hasVideoDenoise(const ChainConfiguration& config) {
     return config.chain.firstOf(EffectType::VideoDenoise) ||
         (config.editor && config.editor->nodes.firstOf(EffectType::VideoDenoise));
@@ -341,6 +356,12 @@ static std::filesystem::path vfgOptionsSidecar(const std::filesystem::path& base
 
 static std::filesystem::path tuningSidecar(const std::filesystem::path& base) {
     return std::filesystem::path(base).concat(L".cfg");
+}
+
+// Library v38 / session v33 (video clean-up controls). Newest sidecar: once a
+// file lives here it stays here, so an older build keeps reading its .cfg.
+static std::filesystem::path videoCleanupSidecar(const std::filesystem::path& base) {
+    return std::filesystem::path(base).concat(L".vclean");
 }
 
 // Shorter than .compact. Leave even a compact pre-tier file readable on rollback.
@@ -478,6 +499,7 @@ bool PresetLibrary::load() {
     if(const auto tiers=nrTierSidecar(base_);std::filesystem::exists(tiers))path_=tiers;
     if(const auto vfg=vfgOptionsSidecar(base_);std::filesystem::exists(vfg))path_=vfg;
     if(const auto cfg=tuningSidecar(base_);std::filesystem::exists(cfg))path_=cfg;
+    if(const auto vc=videoCleanupSidecar(base_);std::filesystem::exists(vc))path_=vc;
     if (!std::filesystem::exists(path_)) return true;
     std::error_code ec;
     const auto size = std::filesystem::file_size(path_, ec);
@@ -572,10 +594,11 @@ bool PresetLibrary::save() {
     // v22 (「自动」倍率标记, local) gets its own file; v21 is upstream's output-controls.
     // Stay on the newest sidecar even after removing its last preset.
     const auto fsrSrVerPath = fsrSrVerSidecar(base_);
+    const bool cleanupFile=path_==videoCleanupSidecar(base_)||data.starts_with("VEYRA_PRESET_LIBRARY 38\n");
     const bool tuningFile=path_==tuningSidecar(base_)||data.starts_with("VEYRA_PRESET_LIBRARY 37\n");
     const bool vfgFile=path_==vfgOptionsSidecar(base_)||data.starts_with("VEYRA_PRESET_LIBRARY 36\n");
     const bool tierFile=path_==nrTierSidecar(base_)||data.starts_with("VEYRA_PRESET_LIBRARY 35\n");
-    const bool compactFile=tuningFile||vfgFile||tierFile||path_==compactSidecar(base_);
+    const bool compactFile=cleanupFile||tuningFile||vfgFile||tierFile||path_==compactSidecar(base_);
     const bool hdrSidecar=path_==hdrProtectionSidecar(base_);
     const bool fsrSrVerSidecarActive=hdrSidecar||path_==fsrSrVerPath;
     const bool amdVfgSidecar=fsrSrVerSidecarActive||path_==amdVfgPath_;
@@ -643,7 +666,7 @@ bool PresetLibrary::save() {
     }
     } // .auto-fg / .output-controls own subsequent edits.
     }
-    auto destination=tuningFile?tuningSidecar(base_):vfgFile?vfgOptionsSidecar(base_):tierFile?nrTierSidecar(base_):path_;
+    auto destination=cleanupFile?videoCleanupSidecar(base_):tuningFile?tuningSidecar(base_):vfgFile?vfgOptionsSidecar(base_):tierFile?nrTierSidecar(base_):path_;
     if(!compactFile){
         if(upgradeHdr)destination=hdrProtectionSidecar(base_);
         else if(upgradeFsrSrVer)destination=fsrSrVerPath;
@@ -1242,6 +1265,9 @@ std::string PresetLibrary::encodeEntries(const std::vector<PresetEntry>& entries
         return e.chain.firstOf(EffectType::VideoDenoise) ||
             (e.nodeConfiguration && hasVideoDenoise(*e.nodeConfiguration));
     });
+    const bool cleanup=std::any_of(entries_.begin(),entries_.end(),[](const auto& e){
+        return hasVideoCleanup(e.chain) || (e.nodeConfiguration && configurationHasVideoCleanup(*e.nodeConfiguration));
+    });
     const bool xessSr=std::any_of(entries_.begin(),entries_.end(),[](const auto& e){
         return (e.globals&&hasXessSr(*e.globals))||(e.nodeConfiguration&&configurationHasXessSr(*e.nodeConfiguration));
     });
@@ -1282,7 +1308,7 @@ std::string PresetLibrary::encodeEntries(const std::vector<PresetEntry>& entries
         return e.tuning || (e.globals && hasSrOptions(*e.globals)) ||
                (e.nodeConfiguration && configurationHasSrOptions(*e.nodeConfiguration));
     });
-    const int version=std::max(minimumVersion, extended?kTuningPresetVersion:vfgOptions?kVfgOptionsPresetVersion:
+    const int version=std::max(minimumVersion, cleanup?kVideoCleanupPresetVersion:extended?kTuningPresetVersion:vfgOptions?kVfgOptionsPresetVersion:
         nrTier?kNrTierPresetVersion:hdrProtection?kHdrProtectionPresetVersion:fsrSrVer?kFsrSrVersionPresetVersion:amdVfg?kAmdVfgPresetVersion:nrEditing?kNrEditingPresetVersion:smart?29:rcas?28:xessSr?27:denoise?26:(individualModes||originalHalfRate||rife)?25:outputControls?21:dlaa?20:anySr?19:videoAi?18:dual?17:srStage?16:beauty?15:effects?14:nrModel?13:dlss?12:tuning?11:flow?10:correctionExtended?9:correction?8:vfg?7:rendering?6:globals?5:editor?4:layerSizes?3:multi?2:1);
     o << "VEYRA_PRESET_LIBRARY " << version << '\n' << std::quoted(utf8(defaultName_)) << ' ' << entries_.size() << '\n';
     for (const auto& e : entries_) {
@@ -1329,6 +1355,10 @@ std::string PresetLibrary::encodeEntries(const std::vector<PresetEntry>& entries
             if(n.type==EffectType::NrStabilizer)o<<n.holdStrength<<' '<<n.holdTolerance<<' ';
             if (version>=26 && n.type == EffectType::VideoDenoise)
                 o << n.videoDenoise.luma << ' ' << n.videoDenoise.chroma << ' ';
+            if (version>=kVideoCleanupPresetVersion && n.type == EffectType::VideoDenoise)
+                o << (n.videoDenoise.sharpChroma ? 1 : 0) << ' ' << n.videoDenoise.deblock << ' '
+                  << n.videoDenoise.deband << ' ' << n.videoDenoise.sharpen << ' '
+                  << (n.videoDenoise.autoRange ? 1 : 0) << ' ';
             if (version>=15 && n.type == EffectType::Beauty) {
                 writeBeauty(o, n.beauty);
                 o << ' ';
@@ -1383,7 +1413,7 @@ bool PresetLibrary::parse(const std::string& data, std::vector<PresetEntry>& out
     size_t count = 0;
     // v23 adds region modes and the standalone v24 adds cadence value 6.
     // v25 combines both layouts and adds RIFE as a provider.
-    const int allowedVersion=maxVersion>0?std::min(maxVersion,kTuningPresetVersion):kTuningPresetVersion;
+    const int allowedVersion=maxVersion>0?std::min(maxVersion,kVideoCleanupPresetVersion):kVideoCleanupPresetVersion;
     if (!(in >> magic >> version) || magic != "VEYRA_PRESET_LIBRARY" || version < 1 || version > allowedVersion) {
         error = L"预设库格式或版本不支持"; return false;
     }
@@ -1504,6 +1534,15 @@ bool PresetLibrary::parse(const std::string& data, std::vector<PresetEntry>& out
             if (node.type == EffectType::VideoDenoise &&
                 (!(in >> node.videoDenoise.luma >> node.videoDenoise.chroma) || !node.videoDenoise.valid())) {
                 error = L"预设库视频降噪参数损坏"; return false;
+            }
+            if (version >= kVideoCleanupPresetVersion && node.type == EffectType::VideoDenoise) {
+                int sharpChroma = 0, autoRange = 0;
+                if (!(in >> sharpChroma >> node.videoDenoise.deblock >> node.videoDenoise.deband >> node.videoDenoise.sharpen >> autoRange) ||
+                    sharpChroma < 0 || sharpChroma > 1 || autoRange < 0 || autoRange > 1 || !node.videoDenoise.valid()) {
+                    error = L"预设库视频净化参数损坏"; return false;
+                }
+                node.videoDenoise.sharpChroma = sharpChroma != 0;
+                node.videoDenoise.autoRange = autoRange != 0;
             }
             if (version >= 15 && node.type == EffectType::Beauty && !readBeauty(in, node.beauty)) {
                 error = L"预设库节点美颜参数损坏"; return false;
@@ -1655,6 +1694,7 @@ std::string ChainSessionStore::encode(const ChainSession& session, bool forceNrE
         return usesRife(c)||(c.editor&&c.editor->globals&&usesRife(*c.editor->globals));
     });
     const bool denoise=std::any_of(session.configurations.begin(),session.configurations.end(),hasVideoDenoise);
+    const bool cleanup=std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasVideoCleanup);
     const bool xessSr=std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasXessSr);
     const bool rcas=std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasRcas);
     const bool smart=std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasSmartSr);
@@ -1671,7 +1711,7 @@ std::string ChainSessionStore::encode(const ChainSession& session, bool forceNrE
     const bool nrTier=std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasNrTier);
     const bool srOptions=force.sr||std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasSrOptions);
     const bool vfgOptions=force.vfg||std::any_of(session.configurations.begin(),session.configurations.end(),configurationHasVfgOptions);
-    const int version = srOptions?kSrOptionsSessionVersion:vfgOptions?kVfgOptionsSessionVersion:
+    const int version = cleanup?kVideoCleanupSessionVersion:srOptions?kSrOptionsSessionVersion:vfgOptions?kVfgOptionsSessionVersion:
         nrTier?kNrTierSessionVersion:hdrProtection?kHdrProtectionSessionVersion:fsrSrVer?kFsrSrVersionSessionVersion:amdVfg?kAmdVfgSessionVersion:nrEditing?kNrEditingSessionVersion:smart?24:rcas?23:xessSr?22:denoise?21:(individualModes||session.originalHalfRate||rife)?20:outputControls?16:dlaa?15:anySr?14:videoAi?13:dual?12:srStage?11:beauty?10:effects?9:nrModel?8:dlss?7:tuning?6:vfg?5:rendering?4:editor ? (editor->globals ? 3 : 2) : 1;
     out << "VEYRA_CHAIN_SESSION " << version << '\n' << int(session.active) << ' ' << session.initialized[0] << ' ' << session.initialized[1];
     if(version>=4)out<<' '<<bool(editor);
@@ -1685,7 +1725,7 @@ std::string ChainSessionStore::encode(const ChainSession& session, bool forceNrE
             << int(c.nrPolicy) << ' ' << c.selectedNr << ' ' << c.selectedColour;
         if(version>=4)writeRendering(out,c,version>=5,version>=6,version>=7,version>=11,version>=12,version>=23,version>=24,version>=kNrEditingSessionVersion,version>=kAmdVfgSessionVersion,version>=kFsrSrVersionSessionVersion);
         if(version>=kVfgOptionsSessionVersion)writeVfgOptions(out,c);
-        if(srOptions)writeSrOptions(out,c);
+        if(version>=kSrOptionsSessionVersion)writeSrOptions(out,c);
         out<<'\n';
         PresetEntry entry;
         entry.name = i == 0 ? L"list" : L"node";
@@ -1706,7 +1746,7 @@ std::string ChainSessionStore::encode(const ChainSession& session, bool forceNrE
                 << int(g.flow) << ' ' << int(g.opticalFlowBackend) << ' ' << g.amdFlowHalfResolution << ' '
                 << int(g.nrPolicy);if(version>=4)writeRendering(out,g,version>=5,version>=6,version>=7,version>=11,version>=12,version>=23,version>=24,version>=kNrEditingSessionVersion,version>=kAmdVfgSessionVersion,version>=kFsrSrVersionSessionVersion);
             if(version>=kVfgOptionsSessionVersion)writeVfgOptions(out,g);
-            if(srOptions)writeSrOptions(out,g);
+            if(version>=kSrOptionsSessionVersion)writeSrOptions(out,g);
             out<<'\n';
         }
         out << graph.nextId << ' ' << graph.inputNext << ' ' << document.nodes.nodeCount << '\n';
@@ -1733,14 +1773,14 @@ bool ChainSessionStore::decode(const std::string& data, ChainSession& session, S
     std::istringstream in(data); in.imbue(std::locale::classic());
     std::string magic, body; int version = 0, active = 0, list = 0, node = 0;
     if (!(in >> magic >> version >> active >> list >> node) || magic != "VEYRA_CHAIN_SESSION" ||
-        (version < 1 || version > kSrOptionsSessionVersion) || active < 0 || active > 1 || list != 1 || node < 0 || node > 1) return false;
+        (version < 1 || version > kVideoCleanupSessionVersion) || active < 0 || active > 1 || list != 1 || node < 0 || node > 1) return false;
     int hasEditor=version>=2?1:0;
     if(version>=4&&(!(in>>hasEditor)||hasEditor<0||hasEditor>1))return false;
     ChainSession parsed; parsed.active = ChainMode(active); parsed.initialized = {true, node != 0};
     int original=version==19;
     if(version>=20&&(!(in>>original)||original<0||original>1))return false;
     parsed.originalHalfRate=original!=0;
-    const int presetVersion=version>=kNrTierSessionVersion?kNrTierPresetVersion:version>=kHdrProtectionSessionVersion?kHdrProtectionPresetVersion:version>=kFsrSrVersionSessionVersion?kFsrSrVersionPresetVersion:version>=kAmdVfgSessionVersion?kAmdVfgPresetVersion:version>=kNrEditingSessionVersion?kNrEditingPresetVersion:version==25?30:version>=24?29:version>=23?28:version>=22?27:version>=21?26:version>=20?25:version==18?23:version>=17?22:
+    const int presetVersion=version>=kVideoCleanupSessionVersion?kVideoCleanupPresetVersion:version>=kNrTierSessionVersion?kNrTierPresetVersion:version>=kHdrProtectionSessionVersion?kHdrProtectionPresetVersion:version>=kFsrSrVersionSessionVersion?kFsrSrVersionPresetVersion:version>=kAmdVfgSessionVersion?kAmdVfgPresetVersion:version>=kNrEditingSessionVersion?kNrEditingPresetVersion:version==25?30:version>=24?29:version>=23?28:version>=22?27:version>=21?26:version>=20?25:version==18?23:version>=17?22:
         version>=16?21:version>=15?20:version>=13?18:version>=10?15:version>=9?14:version>=8?13:11;
     for (auto& c : parsed.configurations) {
         int target, backend, flow, optical, half, policy;
@@ -1919,6 +1959,7 @@ bool ChainSessionStore::load(ChainSession& session, StoredOptions* stored) {
     if(const auto tiers=nrTierSidecar(base_);std::filesystem::exists(tiers,ec))path_=tiers;
     if(const auto vfg=vfgOptionsSidecar(base_);std::filesystem::exists(vfg,ec))path_=vfg;
     if(const auto cfg=tuningSidecar(base_);std::filesystem::exists(cfg,ec))path_=cfg;
+    if(const auto vc=videoCleanupSidecar(base_);std::filesystem::exists(vc,ec))path_=vc;
     const bool exists = std::filesystem::exists(path_, ec);
     if (!exists && !ec) return true;
     const auto size = std::filesystem::file_size(path_, ec);
@@ -1942,14 +1983,16 @@ bool ChainSessionStore::save(const ChainSession& session) {
     if (!session.valid()) { error_ = L"模式会话包含无效链或参数，未保存"; return false; }
     const auto fsrSrVerPath = fsrSrVerSidecar(base_);
     const auto data = encode(session,path_==legacyNrStackPath_||path_==nrEditingPath_||path_==amdVfgPath_||path_==fsrSrVerPath,
-        path_==hdrProtectionSidecar(base_),{path_==vfgOptionsSidecar(base_),path_==tuningSidecar(base_)});
+        path_==hdrProtectionSidecar(base_),{path_==vfgOptionsSidecar(base_)||path_==videoCleanupSidecar(base_),
+            path_==tuningSidecar(base_)||path_==videoCleanupSidecar(base_)});
     ChainSession checked;
     if (!decode(data, checked)) { error_ = L"模式会话编码校验失败，未保存"; return false; }
     // Keep older session files available for rollback.
+    const bool cleanupFile=path_==videoCleanupSidecar(base_)||data.starts_with("VEYRA_CHAIN_SESSION 33\n");
     const bool tuningFile=data.starts_with("VEYRA_CHAIN_SESSION 32\n");
     const bool vfgFile=data.starts_with("VEYRA_CHAIN_SESSION 31\n");
     const bool tierFile=path_==nrTierSidecar(base_)||data.starts_with("VEYRA_CHAIN_SESSION 30\n");
-    const bool compactFile=tuningFile||vfgFile||tierFile||path_==compactSidecar(base_);
+    const bool compactFile=cleanupFile||tuningFile||vfgFile||tierFile||path_==compactSidecar(base_);
     const bool hdrSidecar=path_==hdrProtectionSidecar(base_);
     const bool fsrSrVerSidecarActive=hdrSidecar||path_==fsrSrVerPath;
     const bool amdVfgSidecar=fsrSrVerSidecarActive||path_==amdVfgPath_;
@@ -2021,7 +2064,7 @@ bool ChainSessionStore::save(const ChainSession& session) {
     } // Keep upgraded sessions in their own sidecar after disabling/removing controls.
     }
 
-    auto destination=tuningFile?tuningSidecar(base_):vfgFile?vfgOptionsSidecar(base_):tierFile?nrTierSidecar(base_):path_;
+    auto destination=cleanupFile?videoCleanupSidecar(base_):tuningFile?tuningSidecar(base_):vfgFile?vfgOptionsSidecar(base_):tierFile?nrTierSidecar(base_):path_;
     if(!compactFile){
         if(upgradeHdr)destination=hdrProtectionSidecar(base_);
         else if(upgradeFsrSrVer)destination=fsrSrVerPath;

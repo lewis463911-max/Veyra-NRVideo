@@ -192,6 +192,14 @@ target_compile_features(veyra_content_peak_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_content_peak_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(veyra_content_peak_tests PRIVATE /utf-8)
 
+# Black-level guard (video clean-up node): header-only decisions on the 8-bit
+# luma histogram the graph already samples, so it is checkable offline.
+add_executable(veyra_range_guard_tests tests/unit/RangeGuardTests.cpp)
+target_compile_features(veyra_range_guard_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_range_guard_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(veyra_range_guard_tests PRIVATE /utf-8)
+add_test(NAME veyra_range_guard COMMAND veyra_range_guard_tests)
+
 add_executable(veyra_dovi_enhanced_curve_tests tests/unit/DoviEnhancedCurveTests.cpp)
 target_compile_features(veyra_dovi_enhanced_curve_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_dovi_enhanced_curve_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -751,6 +759,8 @@ add_dependencies(veyra_pipeline veyra_shader_color_grade veyra_shader_color_deta
 # source are separate .dxil variants.
 veyra_add_compute_shader(veyra_shader_video_denoise VideoDenoise)
 add_dependencies(veyra_pipeline veyra_shader_video_denoise)
+veyra_add_compute_shader(veyra_shader_video_cleanup VideoCleanup)
+add_dependencies(veyra_pipeline veyra_shader_video_cleanup)
 veyra_add_compute_shader(veyra_shader_aa_luma AaLuma)
 veyra_add_compute_shader_variant(veyra_shader_aa_fxaa3 AaFxaa AaFxaa3 FXAA_PRESET=3)
 veyra_add_compute_shader_variant(veyra_shader_aa_fxaa4 AaFxaa AaFxaa4 FXAA_PRESET=4)

@@ -2179,6 +2179,17 @@ int main() {
         auto edit=on;edit.videoDenoise.luma=.37f;edit.videoDenoise.chroma=.85f;
         check(!requiresGraphRebuild(on,edit)&&on.sameVideoConfiguration(edit),
               "video denoise: strengths are live uniforms");
+        auto cleanup=on;cleanup.videoDenoise.sharpChroma=true;cleanup.videoDenoise.deblock=.3f;
+        cleanup.videoDenoise.deband=.6f;cleanup.videoDenoise.sharpen=.9f;
+        check(!requiresGraphRebuild(on,cleanup)&&on.sameVideoConfiguration(cleanup),
+              "video clean-up: sharp chroma, deblock, deband and sharpen are live uniforms");
+        fromChain(toChain(cleanup),restored);
+        check(restored.videoDenoise==cleanup.videoDenoise,"video clean-up: controls round trip through the list chain");
+        cleanup.videoDenoise.sharpen=1.5f;
+        check(!cleanup.validate().empty()&&!validateChain(toChain(cleanup)).accepted,
+              "video clean-up: sharpen range is enforced");
+        cleanup.videoDenoise.sharpen=.9f;cleanup.videoDenoise.deband=-.1f;
+        check(!cleanup.validate().empty(),"video clean-up: deband range is enforced");
         edit.videoDenoiseEnabled=false;
         check(requiresGraphRebuild(on,edit),"video denoise: toggle adds/removes GPU resources");
         edit.videoDenoise.chroma=-.01f;

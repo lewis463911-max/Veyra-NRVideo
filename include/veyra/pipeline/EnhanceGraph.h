@@ -3,6 +3,7 @@
 #include <atomic>
 #include <optional>
 #include "veyra/engine/BackendRecovery.h"
+#include "veyra/pipeline/RangeGuard.h"
 #include "veyra/pipeline/ColorGradeTables.h"
 #include "veyra/pipeline/ColorGradeInstance.h"
 #include "veyra/pipeline/AntiAliasPass.h"
@@ -134,6 +135,11 @@ struct EnhanceGraphDesc {
     engine::VideoHdrSettings videoHdr;
     bool videoDenoiseEnabled = false;
     engine::VideoDenoiseSettings videoDenoise;
+    // Luma-guided chroma reconstruction in the ingest shaders (bit 8 of the
+    // chroma-location constant). Lives in the video clean-up node's settings.
+    bool guidedChroma() const { return videoDenoiseEnabled && videoDenoise.sharpChroma; }
+    // Black-level guard (RangeGuard.h), also a clean-up node setting.
+    bool autoRange() const { return videoDenoiseEnabled && videoDenoise.autoRange && !stillImage; }
     // Custom: static HDR output tuning (see HdrOutputTuning.h). Both blocks are
     // live: the curve reaches the present blit, the metadata the display.
     engine::HdrCurveSettings hdrCurve;
@@ -1323,6 +1329,13 @@ private:
     ComputePass videoDenoisePass_;
     ComPtr<ID3D12Resource> videoDenoiseOutput_;
     ID3D12Resource* videoDenoiseInput_=nullptr;
+    // Deblock / deband / sharpen (VideoCleanup.hlsl), after the bilateral
+    // denoise in the same node. With both stages on, the denoise writes the
+    // scratch texture and the clean-up reads it; with one on, it alone runs.
+    ComputePass videoCleanupPass_;
+    ComPtr<ID3D12Resource> videoCleanupScratch_;
+    // One-way per graph: a new source or format rebuilds the graph.
+    RangeGuard rangeGuard_;
     bool createVideoDenoise(uint32_t width,uint32_t height);
     // Indexed by anti-aliasing parameter ordinal, like the node Color instances.
     std::array<std::unique_ptr<AntiAliasPass>,engine::kMaxAntiAliasInstances> antiAliasPasses_{};

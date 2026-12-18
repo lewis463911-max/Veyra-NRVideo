@@ -1266,7 +1266,9 @@ QVariantMap QmlPlayerBridge::videoDenoiseParams() const {
     const auto* node=impl_->chain.firstOf(engine::EffectType::VideoDenoise);
     const auto defaults=engine::VideoDenoiseSettings{};
     const auto& values=node?node->videoDenoise:defaults;
-    return {{"luma",values.luma},{"chroma",values.chroma}};
+    return {{"luma",values.luma},{"chroma",values.chroma},{"sharpChroma",values.sharpChroma?1.0:0.0},
+            {"deblock",values.deblock},{"deband",values.deband},{"sharpen",values.sharpen},
+            {"autoRange",values.autoRange?1.0:0.0}};
 }
 
 bool QmlPlayerBridge::setVideoDenoiseStrength(const QString& channel,double value) {
@@ -1276,6 +1278,11 @@ bool QmlPlayerBridge::setVideoDenoiseStrength(const QString& channel,double valu
     const auto before=controls;
     if(channel==QLatin1String("luma"))controls.luma=float(value);
     else if(channel==QLatin1String("chroma"))controls.chroma=float(value);
+    else if(channel==QLatin1String("sharpChroma"))controls.sharpChroma=value>=0.5;
+    else if(channel==QLatin1String("deblock"))controls.deblock=float(value);
+    else if(channel==QLatin1String("deband"))controls.deband=float(value);
+    else if(channel==QLatin1String("sharpen"))controls.sharpen=float(value);
+    else if(channel==QLatin1String("autoRange"))controls.autoRange=value>=0.5;
     else return false;
     if(controls==before)return true;
     const bool wasValid=chainValid();
