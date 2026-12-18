@@ -67679,6 +67679,20 @@
    "tr": "Ön ayar kitaplığında geçersiz bir kare üretimi altyapısı var."
   },
   {
+   "zh": "预设库视频净化参数损坏",
+   "src": "src/engine/PresetLibrary.cpp",
+   "zh-TW": "預設庫的影片淨化參數已損毀",
+   "en": "Video clean-up settings in the preset library are corrupt",
+   "ja": "プリセットライブラリの映像クリーンアップ設定が破損しています",
+   "ko": "프리셋 라이브러리의 영상 정리 설정이 손상되었습니다",
+   "es": "Los ajustes de limpieza de vídeo de la biblioteca están dañados",
+   "fr": "Les paramètres de nettoyage vidéo de la bibliothèque sont corrompus",
+   "de": "Die Einstellungen zur Videobereinigung in der Vorgabenbibliothek sind beschädigt",
+   "pt-BR": "As configurações de limpeza de vídeo na biblioteca de predefinições estão corrompidas",
+   "ru": "Параметры очистки видео в библиотеке пресетов повреждены",
+   "tr": "Ön ayar kitaplığındaki video temizleme ayarları bozuk"
+  },
+  {
    "zh": "预设库视频降噪参数损坏",
    "src": "src/engine/PresetLibrary.cpp",
    "zh-TW": "預設庫的影片降噪參數已損毀",
