@@ -24,6 +24,17 @@ namespace veyra::engine {
 //     generated frame within kMissWindow pause promotion for 2/4/8/16 s.
 // A paused or unfit pair stays at the user's 2X. The multiplier and the setting are
 // never changed; this only declines the optional extra frame.
+//
+// Second field log (2026-12-19 22:01, build 8b8ad4c, NR 1440p): the processing loop
+// slipped one capture field (read age ~1 ms -> ~22 ms) for 26 s. Every third pair then
+// looked stretched and was promoted; the promoted groups themselves were shown in
+// full, but the 2X groups right after them lost ~6 generated frames a second, so the
+// guard above never fired. Hence:
+//   - a pair read more than kPromptRead100ns after its capture callback is not
+//     promoted: the stretch may be our own late read, and a third frame adds load to
+//     a pipeline that is already behind;
+//   - a group processed within kFollowWindow of a promoted group that loses a
+//     generated frame counts as a miss of that promotion.
 class FgSmoothPromotionGuard {
 public:
     static constexpr int64_t kSecond=10000000;
@@ -33,6 +44,21 @@ public:
     static constexpr unsigned kMaxBackoffShift=3;   // 2, 4, 8, 16 s
     static constexpr unsigned kCleanToClear=8;      // clean promoted groups in a row clear the backoff
     static constexpr std::size_t kSamples=16;
+    static constexpr int64_t kPromptRead100ns=80000;   // 8 ms: half a 60 Hz field
+    static constexpr int64_t kFollowWindow=700000;     // 70 ms: the next two 30 fps pairs
+
+    static constexpr bool promptRead(int64_t readAge100ns){return readAge100ns<=kPromptRead100ns;}
+    // A promoted group was submitted; processStart is its processing start.
+    void notePromoted(int64_t processStart){lastPromoted_=std::max(lastPromoted_,processStart);}
+    // A group that was not promoted finished presenting. Its lost generated frames
+    // count against promotion when it was processed right after a promoted group.
+    bool observeFollowing(int64_t now,int64_t processStart,unsigned droppedGenerated){
+        if(droppedGenerated==0||lastPromoted_<=0)return false;
+        if(processStart<lastPromoted_||processStart-lastPromoted_>kFollowWindow)return false;
+        ++followingMisses_;
+        return observeOutcome(now,droppedGenerated);
+    }
+    uint64_t followingMisses()const{return followingMisses_;}
 
     // A promoted group finished on the GPU. fgMs is the whole FG batch (both generated
     // frames), firstFgMs the first generated frame. Warmup or reset groups are not passed.
@@ -98,9 +124,9 @@ private:
     }
     std::array<Sample,kSamples> samples_{};
     std::size_t next_=0;
-    int64_t pausedUntil_=0,lastMiss_=0,lastPause_=0;
+    int64_t pausedUntil_=0,lastMiss_=0,lastPause_=0,lastPromoted_=0;
     unsigned backoffShift_=0,cleanStreak_=0;
-    uint64_t lateGroups_=0,pauses_=0;
+    uint64_t lateGroups_=0,pauses_=0,followingMisses_=0;
 };
 
 // Whether a promoted pair's two generated frames fit, using costs no lower than the

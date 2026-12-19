@@ -2238,7 +2238,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             const auto sliceGuard=CudaSliceGuard::fromEnvironment();
             uint64_t sliceHoldCount=0,slicePrepareSkips=0;
             int64_t nextSliceLog=0;
-            uint64_t fgSmoothPromoted3x=0,fgSmoothFallback2x=0,fgSmoothUnfit=0,fgSmoothPausedPairs=0;
+            uint64_t fgSmoothPromoted3x=0,fgSmoothFallback2x=0,fgSmoothUnfit=0,fgSmoothPausedPairs=0,fgSmoothLateRead=0;
             int64_t nextFgSmoothLog=0;
             // 补帧丝滑: measured cost and outcome of promoted 3X groups (FgSmoothPromotion.h).
             FgSmoothPromotionGuard fgSmoothGuard;
@@ -5041,7 +5041,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     liveInterval<=nominalPhaseInterval*7/4;
                 const bool smoothPaused=smoothPromotable&&fgSmoothGuard.paused(host100ns());
                 if(smoothPaused)++fgSmoothPausedPairs;
-                const bool smoothPromoted3x=smoothPromotable&&!smoothPaused;
+                // Read age of this pair: callback to the start of processing (~1 ms when the
+                // loop keeps up). A late read can itself make the pair look stretched.
+                const int64_t smoothReadAge=std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100-captureArrival;
+                const bool smoothLateRead=smoothPromotable&&!smoothPaused&&!FgSmoothPromotionGuard::promptRead(smoothReadAge);
+                if(smoothLateRead)++fgSmoothLateRead;
+                const bool smoothPromoted3x=smoothPromotable&&!smoothPaused&&!smoothLateRead;
                 const unsigned pairFgMultiplier=smoothPromoted3x?3u:previewFgMultiplier;
                 lastNominalPhaseInterval100ns=nominalPhaseInterval;
                 if(isLiveStream&&!rereadCached){
@@ -5936,8 +5941,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const auto smoothNow=host100ns();
                     if(smoothNow>=nextFgSmoothLog){
                         nextFgSmoothLog=smoothNow+100000000;
-                        veyra::log::info("fg-smooth",std::format("promoted3x={} fallback2x={} unfit={} pausedPairs={} lateGroups={} pauses={} measuredGroupFgMs={:.2f} phaseOffsetMs={:.2f} safeCapMs={:.2f}",
-                            fgSmoothPromoted3x,fgSmoothFallback2x,fgSmoothUnfit,fgSmoothPausedPairs,fgSmoothGuard.lateGroups(),fgSmoothGuard.pauses(),
+                        veyra::log::info("fg-smooth",std::format("promoted3x={} fallback2x={} unfit={} pausedPairs={} lateRead={} lateGroups={} followingMisses={} pauses={} measuredGroupFgMs={:.2f} phaseOffsetMs={:.2f} safeCapMs={:.2f}",
+                            fgSmoothPromoted3x,fgSmoothFallback2x,fgSmoothUnfit,fgSmoothPausedPairs,fgSmoothLateRead,fgSmoothGuard.lateGroups(),fgSmoothGuard.followingMisses(),fgSmoothGuard.pauses(),
                             fgSmoothGuard.fgCost(smoothNow).value_or(-1.0),double(smoothPhaseOffset)/10000.0,double(schedulerSafeCap)/10000.0));
                     }
                 }
@@ -6090,6 +6095,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     watch->nominalInterval=nominalPhaseInterval;
                     watch->stretchedPair=stretchedPair;
                     watch->smoothPromoted3x=smoothPromoted3x;
+                    if(smoothPromoted3x&&out.fgEvaluated==2u&&!out.fgReduced)
+                        fgSmoothGuard.notePromoted(std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100);
                     watch->fgSkipExcused=capturePairSkipExcused;
                     // Readiness is already late by contentLag on the beat itself.
                     // Train for that late pair even when the current B arrived on time.
@@ -6772,9 +6779,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         liveStats.submitted+=s.count;liveStats.expired+=s.dropped;
                         // 补帧丝滑: did the promoted group show both generated frames? Cancelled
                         // jobs (reset, settings change) say nothing about the budget.
-                        if(watch->smoothPromoted3x&&batch.fgEvaluated==2u&&!batch.fgReduced&&s.handled>=batch.batch.count){
+                        const bool promotedOutcome=watch->smoothPromoted3x&&batch.fgEvaluated==2u&&!batch.fgReduced;
+                        if(s.handled>=batch.batch.count&&(promotedOutcome||s.dropped>0)){
                             const auto outcomeNow=host100ns();
-                            if(fgSmoothGuard.observeOutcome(outcomeNow,unsigned(s.dropped)))
+                            const auto outcomeStart=std::chrono::duration_cast<std::chrono::nanoseconds>(watch->processStart.time_since_epoch()).count()/100;
+                            if(promotedOutcome?fgSmoothGuard.observeOutcome(outcomeNow,unsigned(s.dropped)):
+                               fgSmoothGuard.observeFollowing(outcomeNow,outcomeStart,unsigned(s.dropped)))
                                 veyra::log::info("fg-smooth-guard",std::format("revision={} pausedMs={} lateGroups={} pauses={} measuredGroupFgMs={:.2f} measuredFirstFgMs={:.2f} chosenFgMs={:.2f} (promoted 3X groups kept missing their slots; stretched pairs stay at the set 2X until the pause ends)",
                                     batch.batch.identity.settingsRevision,fgSmoothGuard.lastPause()/10000,fgSmoothGuard.lateGroups(),fgSmoothGuard.pauses(),
                                     fgSmoothGuard.fgCost(outcomeNow).value_or(-1.0),fgSmoothGuard.firstFgCost(outcomeNow).value_or(-1.0),vfgChosenFgMs));

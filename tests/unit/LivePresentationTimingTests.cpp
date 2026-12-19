@@ -2902,6 +2902,44 @@ int main(){
         g.reset();
         check(!g.paused(t+2*ms)&&g.pauses()==0&&!g.fgCost(t),"fgSmooth guard: reset clears pauses and costs (settings change)");
 
+        // Second field log (22:01): read age ~22 ms, promoted groups shown in full, the
+        // 2X groups right after them lost frames.
+        check(FgSmoothPromotionGuard::promptRead(10000)&&FgSmoothPromotionGuard::promptRead(80000)&&
+              !FgSmoothPromotionGuard::promptRead(80001)&&!FgSmoothPromotionGuard::promptRead(226940),
+              "fgSmooth guard: a pair read 22 ms after its callback is not promoted, 1 ms is");
+        {
+            FgSmoothPromotionGuard f;
+            int64_t now=300*sec;
+            check(!f.observeFollowing(now,now-50*ms,2)&&f.followingMisses()==0,"fgSmooth guard: lost frames with no promotion before them are not counted");
+            f.notePromoted(now);
+            check(!f.observeFollowing(now+60*ms,now+33*ms,0)&&f.followingMisses()==0,"fgSmooth guard: a clean group after a promotion is not a miss");
+            check(!f.observeFollowing(now+60*ms,now+33*ms,1)&&f.followingMisses()==1&&f.lateGroups()==1,
+                  "fgSmooth guard: a group right after a promotion that loses a frame is a miss");
+            check(!f.observeFollowing(now+200*ms,now+80*ms,1)&&f.followingMisses()==1,"fgSmooth guard: a group 80 ms after the promotion is not blamed on it");
+            check(!f.observeFollowing(now+200*ms,now-10*ms,1)&&f.followingMisses()==1,"fgSmooth guard: a group processed before the promotion is not blamed on it");
+            f.notePromoted(now+100*ms);
+            check(f.observeFollowing(now+160*ms,now+133*ms,1)&&f.paused(now+160*ms)&&f.lastPause()==2*sec,
+                  "fgSmooth guard: two such misses within 2 s pause promotion");
+            f.notePromoted(now+50*ms);  // older submission never moves the mark back
+            check(!f.observeFollowing(now+3*sec,now+140*ms,1),"fgSmooth guard: promotion mark only moves forward");
+        }
+        {
+            // 22:01 pattern: promoted every third pair (30 pairs/s), each promoted group
+            // clean, the following group losing a frame. Promoted groups in 60 s:
+            FgSmoothPromotionGuard f;
+            unsigned promotedGroups=0;
+            for(int64_t pair=0;pair<1800;++pair){
+                const int64_t start=400*sec+pair*333333;
+                if(pair%3==0){
+                    if(f.paused(start))continue;
+                    ++promotedGroups;f.notePromoted(start);
+                    f.observeOutcome(start+50*ms,0);
+                }else if(pair%3==1){
+                    f.observeFollowing(start+50*ms,start,1);
+                }
+            }
+            check(promotedGroups<=40,"fgSmooth guard: the 22:01 pattern pauses promotion instead of 600 promotions a minute");
+        }
         // The field pattern: ~10 promoted groups/s, most third frames late. Count how many
         // promoted groups run in 60 s before vs. with the guard.
         FgSmoothPromotionGuard field;
