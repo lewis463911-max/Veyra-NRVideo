@@ -11,6 +11,7 @@
 #include "veyra/pipeline/EnhanceGraph.h"
 #include "veyra/diagnostics/DiagnosticTrace.h"
 #include "veyra/diagnostics/FrameTrace.h"
+#include "veyra/pipeline/FlowAdaptPolicy.h"
 #include "veyra/pipeline/Lanczos2Reduce.h"
 #include "veyra/engine/ProtectionCodec.h"
 #include "BorderGuard.h"
@@ -1918,6 +1919,16 @@ bool EnhanceGraph::initNvof()
     return true;
 }
 
+ID3D12Resource* EnhanceGraph::flowAdaptSource() const
+{
+    return refinedSharedFlow_&&fgFlowFilled_?(fgFlowSubpixel_?fgFlowSubpixel_.Get():fgFlowFilled_.Get()):flowTex_.Get();
+}
+
+ID3D12Resource* EnhanceGraph::fgFlowAdaptSource() const
+{
+    return fgFlowSubpixel_?fgFlowSubpixel_.Get():fgFlowFilled_.Get();
+}
+
 Extent EnhanceGraph::firstSrMotionExtent() const
 {
     if(!srEnabled_)return {};
@@ -3760,7 +3771,7 @@ bool EnhanceGraph::createViews()
         makeUav(context_.device(),protectionOutput,DXGI_FORMAT_R16G16B16A16_FLOAT,cpu(stackProtectionPass_,3));
     }
     // NR/SR motion from the refined + filled flow when available.
-    stagedSrv(refinedSharedFlow_&&fgFlowFilled_?(fgFlowSubpixel_?fgFlowSubpixel_.Get():fgFlowFilled_.Get()):flowTex_.Get(),DXGI_FORMAT_R16G16_FLOAT,flowAdaptPass_,0);
+    stagedSrv(flowAdaptSource(),DXGI_FORMAT_R16G16_FLOAT,flowAdaptPass_,0);
     makeUav(context_.device(),nrFlow_.Get(),DXGI_FORMAT_R16G16_FLOAT,cpu(flowAdaptPass_,1));
     if(amdNrMotion_){
         stagedSrv(nrInstances_.front()->motion(),DXGI_FORMAT_R16G16_FLOAT,amdMotionMedianPass_,0);
@@ -3817,7 +3828,7 @@ bool EnhanceGraph::createViews()
                 makeUav(context_.device(),fgFlowSubpixel_.Get(),DXGI_FORMAT_R16G16_FLOAT,cpu(flowSubpixelPass_,sBase+3));
             }
         }
-        stagedSrv(fgFlowSubpixel_?fgFlowSubpixel_.Get():fgFlowFilled_.Get(),DXGI_FORMAT_R16G16_FLOAT,fgFlowAdaptPass_,0);
+        stagedSrv(fgFlowAdaptSource(),DXGI_FORMAT_R16G16_FLOAT,fgFlowAdaptPass_,0);
         makeUav(context_.device(),fgBaseFlow_.Get(),DXGI_FORMAT_R16G16_FLOAT,cpu(fgFlowAdaptPass_,1));
     }
     const DXGI_FORMAT videoSrFmt = hdrVideoSrPq10_ ? DXGI_FORMAT_R10G10B10A2_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -5539,7 +5550,31 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     cpuTrace.mark("flowFinish");
     if(previewCheckpoint&&!reset)previewCheckpoint();
     if(haveFlow && !pendingBorderGuardNvof){
+        // At equal extents FlowAdapt writes its input texel for texel (FlowAdaptPolicy.h).
+        // One CopyResource replaces that full-frame scale dispatch. Only from the
+        // shader-resource state the dispatch reads its input in, and only when both
+        // textures are exactly the written region; anything else keeps the dispatch.
+        auto copyFlow=[&](ID3D12Resource* source,ID3D12Resource* output,uint32_t w,uint32_t h)->bool{
+            if(!source||!output||source==output||!flowAdaptIsCopy(nvofW_,nvofH_,w,h))return false;
+            const D3D12_RESOURCE_STATES sourceState=tracker_.get(source);
+            if(sourceState!=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE)return false;
+            const D3D12_RESOURCE_DESC in=source->GetDesc(),out=output->GetDesc();
+            if(in.Dimension!=D3D12_RESOURCE_DIMENSION_TEXTURE2D||out.Dimension!=D3D12_RESOURCE_DIMENSION_TEXTURE2D||
+               in.SampleDesc.Count!=1||out.SampleDesc.Count!=1)return false;
+            if(!flowCopyCompatible({in.Width,in.Height,uint32_t(in.Format),in.MipLevels,in.DepthOrArraySize},
+                                   {out.Width,out.Height,uint32_t(out.Format),out.MipLevels,out.DepthOrArraySize},w,h))return false;
+            tracker_.queueTransition(list,source,D3D12_RESOURCE_STATE_COPY_SOURCE);
+            tracker_.queueTransition(list,output,D3D12_RESOURCE_STATE_COPY_DEST);
+            tracker_.flushBarriers(list);
+            list->CopyResource(output,source);
+            tracker_.queueTransition(list,source,sourceState);
+            tracker_.queueTransition(list,output,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            tracker_.flushBarriers(list);
+            return true;
+        };
+        ID3D12Resource* const adaptSource=flowAdaptSource();
         auto adapt=[&](ID3D12Resource* output,uint32_t w,uint32_t h,uint32_t descriptor){
+            if(copyFlow(adaptSource,output,w,h))return;
             tracker_.transition(list,output,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             const float c[8]={uintBits(nvofW_),uintBits(nvofH_),uintBits(w),uintBits(h),0,0,0,0};
             flowAdaptPass_.bind(list,c,gpuHandleOf(flowAdaptPass_,0).ptr,gpuHandleOf(flowAdaptPass_,descriptor).ptr);
@@ -5558,7 +5593,9 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             const auto& d=dlaa_[i];
             if(d.adaptedMotion&&!d.copy)adapt(d.adaptedMotion.Get(),d.width,d.height,dlaaFlowSet(i));
         }
-        if(flowRefine_){
+        // Refined FG motion: the same FlowAdapt shader reading the filled field. A
+        // work extent equal to the flow grid copies it; an upscale still scales.
+        if(flowRefine_&&!copyFlow(fgFlowAdaptSource(),fgBaseFlow_.Get(),workW_,workH_)){
             tracker_.transition(list,fgBaseFlow_.Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             const float c[8]={uintBits(nvofW_),uintBits(nvofH_),uintBits(workW_),uintBits(workH_),0,0,0,0};
             fgFlowAdaptPass_.bind(list,c,gpuHandleOf(fgFlowAdaptPass_,0).ptr,gpuHandleOf(fgFlowAdaptPass_,1).ptr);

@@ -1100,6 +1100,10 @@ private:
     bool prepareNvofGrid();
     bool initNvof();
     bool createFgMotionResources();
+    // Slot 0 of flowAdaptPass_ (NR/SR/DLAA motion) and of fgFlowAdaptPass_ (refined
+    // FG motion). The views and the same-size flow copy both read these.
+    ID3D12Resource* flowAdaptSource() const;
+    ID3D12Resource* fgFlowAdaptSource() const;
     Extent firstSrMotionExtent() const;
     bool initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel);
     bool initFsrSr();
