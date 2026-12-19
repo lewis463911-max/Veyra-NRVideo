@@ -2263,6 +2263,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             bool testReplayDropPending=false;
             int64_t nextFgAdmissionLog=0,nextFgRejectionLog=0;
             uint64_t fgAdmittedPairs=0,fgRejectedPairs=0,fgReducedPairs=0;int64_t nextFgReducedLog=0;
+            // 保持补帧倍数 (fgMedianHeadroom): pairs admitted on the median group that the p95
+            // check would have stepped down or skipped, for the fg-median-headroom log line.
+            uint64_t medianHeadroomPairs=0;int64_t nextMedianHeadroomLog=0;
             std::atomic<uint64_t> historyResets=0,presentationDrains=0,presentationCompletedReal=0,presentationSkippedGenerated=0,presentationCancelledJobs=0;
             std::atomic<uint64_t> presentationGeneration{0};
             std::unique_ptr<LiveGpuScheduler> liveScheduler;
@@ -5301,7 +5304,26 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 }
                             }
                         }else{
-                            admitted=!stretchedHold&&!held&&!fullTierCooling&&sustainable&&fgBudget.admitBy(deadline,earliest);
+                            // 保持补帧倍数 (fgMedianHeadroom, off by default; CodyKoInABox 4fed5707, #496):
+                            // keep the requested multiplier when the median group fits 85% of the
+                            // full-tier interval and this deadline, where the p95 rule (the maximum
+                            // below 20 samples) would step 3X/4X down or skip a 2X pair after one
+                            // hitch. Cooldowns, holds and history resets keep the p95 rule; the
+                            // learned phase floor above is unchanged. Off: admitPair() is the
+                            // original sustainable&&admitBy(deadline,earliest), side effects included.
+                            const bool medianHeadroom=options.settings.fgMedianHeadroom&&!stretchedHold&&!held&&!fullTierCooling&&
+                                !warmingHistory&&!historyReset&&pairFgMultiplier>=2&&
+                                fgBudget.hasMultiFrameHeadroom(now,fullTierInterval(nominalPhaseInterval),deadline,elapsed,presentP95,captureQueuedGpuMs);
+                            admitted=!stretchedHold&&!held&&!fullTierCooling&&fgBudget.admitPair(deadline,earliest,sustainable,medianHeadroom);
+                            if(medianHeadroom&&!(sustainable&&deadline>=earliest)){
+                                ++medianHeadroomPairs;
+                                if(now>=nextMedianHeadroomLog){
+                                    nextMedianHeadroomLog=now+10000000;
+                                    veyra::log::info("fg-median-headroom",std::format("timeline=capture-pair revision={} backend={} requested={}X keptPairs={} p95PredictedMs={:.3f} intervalMs={:.3f} remainingMs={:.3f} (保持补帧倍数: admitted on the median group; session total)",
+                                        options.settings.revision,frameGenerationBackendName(options.settings.frameGenerationBackend),pairFgMultiplier,medianHeadroomPairs,
+                                        fgBudget.predicted(now,false).value_or(-1),double(fullTierInterval(nominalPhaseInterval))/10000,double(deadline-now)/10000));
+                                }
+                            }
                         }
                         if(observePhase&&!admitted&&!dryRun&&!fullTierCooling&&!precedingHalfRatePair)pairLatency.observe(now,neededPhase);
                         if(admitted&&!warmingHistory&&!historyReset){
@@ -5524,10 +5546,19 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         }
                         const bool fullTierCooling=lowerTier&&!warmingHistory&&!historyReset&&(now<fullTierCooldownUntil||fullTierProbeDisabled);
                         const bool fileSustainable=!lowerTier||warmingHistory||fgBudget.sustainableForInterval(now,nominalInterval,blit,queuedGpuMs);
-                        const auto originalAdmission=fgBudget.admitFile(now,firstDeadline,deadline,outputInterval,elapsed,blit,first,warmingHistory,queuedGpuMs,options.settings.fgStrictAdmission);
-                        const bool overloadProbe=originalAdmission&&!retainedFits&&!fullTierCooling&&fileSustainable&&vfgOverload.allowProbe(now);
+                        // 保持补帧倍数 (fgMedianHeadroom, off by default; CodyKoInABox 4fed5707, #496): as
+                        // on live capture, a strict first-output miss or a p95 hitch keeps the requested
+                        // multiplier while the median group fits 85% of the source interval and the last
+                        // deadline. Severe retained overload (retainedFits) and cooldowns stay in force.
+                        // Off: admitFile and the overload probe run exactly as before.
+                        const bool medianHeadroom=options.settings.fgMedianHeadroom&&retainedFits&&!fullTierCooling&&
+                            !warmingHistory&&!historyReset&&previewFgMultiplier>=2&&
+                            fgBudget.hasMultiFrameHeadroom(now,nominalInterval,deadline,elapsed,blit,queuedGpuMs);
+                        const auto originalAdmission=medianHeadroom?fgBudget.admitBy(deadline,deadline):
+                            fgBudget.admitFile(now,firstDeadline,deadline,outputInterval,elapsed,blit,first,warmingHistory,queuedGpuMs,options.settings.fgStrictAdmission);
+                        const bool overloadProbe=!medianHeadroom&&originalAdmission&&!retainedFits&&!fullTierCooling&&fileSustainable&&vfgOverload.allowProbe(now);
                         if(overloadProbe)veyra::log::info("vfg-overload-probe",std::format("source={} requested={} probeIntervalMs=30000 (one full group using original admission; no deadline extension)",batch.identity.sourceFrameId,options.fgMultiplier));
-                        const auto admitted=!fullTierCooling&&fileSustainable&&originalAdmission&&(retainedFits||overloadProbe);
+                        const auto admitted=!fullTierCooling&&(medianHeadroom||fileSustainable)&&originalAdmission&&(retainedFits||overloadProbe);
                         if(admitted&&!warmingHistory&&!historyReset){
                             fullTierStepDownStreak=0;
                             if(lowerTier&&fullTierBackoffShift>0){

@@ -532,6 +532,18 @@ void QmlPlayerBridge::setFgTightGrace(bool value) {
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "tight late-frame grace not saved");
     emit settingsChanged();
 }
+// 保持补帧倍数 (from CodyKoInABox/Veyra-CodyKoInABox 4fed5707): FG admission per pair, like
+// fgAdaptive; a shell preference, not part of presets.
+bool QmlPlayerBridge::fgMedianHeadroom() const { return settings().fgMedianHeadroom; }
+void QmlPlayerBridge::setFgMedianHeadroom(bool value) {
+    auto s = settings();
+    if (s.fgMedianHeadroom == value) return;
+    s.fgMedianHeadroom = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受保持补帧倍数，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("fgMedianHeadroom")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "median FG headroom not saved");
+    emit settingsChanged();
+}
 bool QmlPlayerBridge::hudAllEffects() const { return settings().hudAllEffects; }
 void QmlPlayerBridge::setHudAllEffects(bool value) {
     auto s = settings();

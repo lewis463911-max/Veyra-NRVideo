@@ -14407,6 +14407,20 @@
    "tr": "Görüntüyü koru = çözücünün onardığı görüntüyü göster, böylece hareket devam eder; yalnızca ağ videosu ve MPEG-TS için geçerlidir"
   },
   {
+   "zh": "保持补帧倍数",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "保持補幀倍數",
+   "en": "Keep FG Multiplier",
+   "ja": "補間倍率を維持",
+   "ko": "보간 배율 유지",
+   "es": "Mantener multiplicador de FG",
+   "fr": "Conserver le multiplicateur FG",
+   "de": "FG-Multiplikator beibehalten",
+   "pt-BR": "Manter multiplicador de FG",
+   "ru": "Сохранять множитель FG",
+   "tr": "FG Çarpanını Koru"
+  },
+  {
    "zh": "保留全部",
    "src": "qml/ExportPage.qml",
    "zh-TW": "保留全部",
@@ -30254,6 +30268,20 @@
    "pt-BR": "O motor não aceitou VFG regulação automática; a configuração anterior é mantida",
    "ru": "Двигатель не принял VFG автоматического регулирования; предыдущая настройка сохранена",
    "tr": "Motor VFG otomatik ayarlamayı kabul etmedi; önceki ayar korundu"
+  },
+  {
+   "zh": "引擎未接受保持补帧倍数，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受保持補幀倍數，原設定保留",
+   "en": "The engine did not accept keeping the FG multiplier; the previous setting is kept",
+   "ja": "エンジンが補間倍率の維持を受け付けなかったため、元の設定のままです",
+   "ko": "엔진이 보간 배율 유지를 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó mantener el multiplicador de FG; se mantiene el ajuste anterior",
+   "fr": "Le moteur n'a pas accepté de conserver le multiplicateur FG ; le réglage précédent est conservé",
+   "de": "Die Engine hat das Beibehalten des FG-Multiplikators nicht übernommen; die vorherige Einstellung bleibt",
+   "pt-BR": "O mecanismo não aceitou manter o multiplicador de FG; a configuração anterior foi mantida",
+   "ru": "Движок не принял сохранение множителя FG; прежняя настройка сохранена",
+   "tr": "Motor FG çarpanını korumayı kabul etmedi; önceki ayar korundu"
   },
   {
    "zh": "引擎未接受光流配置，原设置保留",
@@ -69847,6 +69875,20 @@
    "pt-BR": "Desativado por padrão. Só se aplica à remoção de duplicados da placa de captura com \"Detectar FPS automaticamente\"; \"60→30\" não é afetado: um quadro gerado atrasado espera no máximo mais 10 ms, sem prazo extra pelo atraso do retorno de captura, para que a fila de exibição não fique para trás e aumente a latência; em troca, às vezes um quadro gerado atrasado a mais é descartado. Não se aplica ao XeSS FG.",
    "ru": "По умолчанию выкл. Действует только при удалении повторов с карты захвата в режиме «Автоопределение FPS»; «60→30» не затрагивается: опоздавший сгенерированный кадр ждёт не более 10 мс сверх срока, без продления на опоздание обратного вызова захвата, чтобы очередь показа не отставала надолго и задержка не росла; цена — иногда отбрасывается на один опоздавший сгенерированный кадр больше. Не применяется к XeSS FG.",
    "tr": "Varsayılan olarak kapalı. Yalnızca yakalama kartında \"Kare Hızını Otomatik Algıla\" ile yineleme kaldırmada geçerlidir; \"60→30\" etkilenmez: geciken üretilmiş kare en fazla 10 ms daha bekler, yakalama geri çağrısının gecikmesi kadar ek süre verilmez; böylece gösterim kuyruğu uzun süre geride kalıp gecikmeyi artırmaz. Bedeli, ara sıra geciken bir üretilmiş karenin daha atılmasıdır. XeSS FG için geçerli değildir."
+  },
+  {
+   "zh": "默认关闭。偶尔一次卡顿不再让补帧降档或跳过：只要最近补帧耗时的中位数不超过源帧间隔的 85% 且赶得上本帧对的时限，就保持所选倍数（2X/3X/4X）；持续过载仍会照常降档。不影响「补帧丝滑」的临时 3X。XeSS 补帧不适用。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。偶爾一次卡頓不再讓補幀降檔或跳過：只要最近補幀耗時的中位數不超過來源幀間隔的 85% 且趕得上本幀對的時限，就保持所選倍數（2X/3X/4X）；持續過載仍會照常降檔。不影響「補幀絲滑」的臨時 3X。XeSS 補幀不適用。",
+   "en": "Off by default. A single hitch no longer makes frame generation step down or skip a pair: as long as the median recent frame-generation cost stays within 85% of the source frame interval and still meets this pair's deadline, the selected multiplier (2X/3X/4X) is kept; sustained overload still steps down as usual. Does not affect the temporary 3X of \"Smooth Frame Generation\". Not applicable to XeSS FG.",
+   "ja": "既定ではオフ。一度だけの引っかかりで補間の段階を下げたりペアを飛ばしたりしなくなります：最近の補間処理時間の中央値がソースのフレーム間隔の 85% 以内で、このペアの期限に間に合う限り、選んだ倍率（2X/3X/4X）を維持します。継続的な過負荷では従来どおり段階を下げます。「フレーム補間スムージング」の一時的な 3X には影響しません。XeSS 補間には適用されません。",
+   "ko": "기본 꺼짐. 한 번의 끊김으로 보간 단계를 낮추거나 프레임 쌍을 건너뛰지 않습니다. 최근 보간 처리 시간의 중앙값이 원본 프레임 간격의 85% 이내이고 이번 프레임 쌍의 기한을 맞출 수 있으면 선택한 배율(2X/3X/4X)을 유지하며, 지속적인 과부하에서는 평소처럼 단계를 낮춥니다. '프레임 보간 부드럽게'의 임시 3X에는 영향을 주지 않습니다. XeSS 보간에는 적용되지 않습니다.",
+   "es": "Desactivado por defecto. Un tirón aislado ya no hace que la generación de fotogramas baje de nivel u omita un par: mientras la mediana reciente del coste de generación quede dentro del 85% del intervalo de origen y cumpla el plazo de este par, se mantiene el multiplicador elegido (2X/3X/4X); una sobrecarga sostenida sigue bajando de nivel como siempre. No afecta al 3X temporal de «Suavizado de generación de fotogramas». No se aplica a XeSS FG.",
+   "fr": "Désactivé par défaut. Un à-coup isolé ne fait plus descendre la génération d'images d'un cran ni sauter une paire : tant que la médiane récente du coût de génération reste sous 85 % de l'intervalle source et tient l'échéance de cette paire, le multiplicateur choisi (2X/3X/4X) est conservé ; une surcharge durable fait toujours descendre d'un cran. N'affecte pas le 3X temporaire du « Lissage de génération d'images ». Ne s'applique pas à XeSS FG.",
+   "de": "Standardmäßig aus. Ein einzelner Hänger lässt die Frame-Generation nicht mehr herunterstufen oder ein Paar auslassen: Solange der Median der jüngsten Generierungskosten innerhalb von 85 % des Quell-Frameintervalls bleibt und die Frist dieses Paars erreicht, bleibt der gewählte Multiplikator (2X/3X/4X); anhaltende Überlast stuft weiterhin wie gewohnt herunter. Beeinflusst nicht das vorübergehende 3X von „Glatte Frame-Generierung“. Gilt nicht für XeSS-FG.",
+   "pt-BR": "Desativado por padrão. Um engasgo isolado não faz mais a geração de quadros baixar de nível nem pular um par: enquanto a mediana recente do custo de geração ficar dentro de 85% do intervalo de origem e cumprir o prazo deste par, o multiplicador escolhido (2X/3X/4X) é mantido; sobrecarga contínua ainda baixa de nível normalmente. Não afeta o 3X temporário da \"Suavização de geração de quadros\". Não se aplica ao XeSS FG.",
+   "ru": "По умолчанию выкл. Единичный рывок больше не заставляет генерацию кадров снижать уровень или пропускать пару: пока медиана недавних затрат на генерацию укладывается в 85% исходного интервала кадра и успевает к сроку этой пары, выбранный множитель (2X/3X/4X) сохраняется; при постоянной перегрузке уровень по-прежнему снижается. Не влияет на временный 3X режима «Плавная генерация кадров». Не применяется к XeSS FG.",
+   "tr": "Varsayılan olarak kapalı. Tek bir takılma artık kare üretiminin kademe düşürmesine veya bir çifti atlamasına yol açmaz: son üretim maliyetinin medyanı kaynak kare aralığının yüzde 85'i içinde kaldığı ve bu çiftin süresine yetiştiği sürece seçilen çarpan (2X/3X/4X) korunur; sürekli aşırı yükte yine her zamanki gibi kademe düşürülür. \"Akıcı Kare Üretimi\"nin geçici 3X'ini etkilemez. XeSS FG için geçerli değildir."
   },
   {
    "zh": "默认关闭。开启使用 DeckLink 原生接口，关闭使用 DirectShow。需安装 Desktop Video 驱动；切换后重新选择设备和格式并连接，不写入驱动永久配置。",

@@ -2074,6 +2074,19 @@ VPage {
                         onToggled: v => { veyra.fgTightGrace = v }
                     }
                 }
+                // From CodyKoInABox/Veyra-CodyKoInABox 4fed5707. Default off.
+                VRow {
+                    objectName: "node-fg-median-headroom"
+                    enabled: veyra.fgBackendName !== "xess"
+                    opacity: enabled ? 1 : 0.45
+                    label: qsTr("保持补帧倍数")
+                    hint: qsTr("默认关闭。偶尔一次卡顿不再让补帧降档或跳过：只要最近补帧耗时的中位数不超过源帧间隔的 85% 且赶得上本帧对的时限，就保持所选倍数（2X/3X/4X）；持续过载仍会照常降档。不影响「补帧丝滑」的临时 3X。XeSS 补帧不适用。")
+                    VSwitch {
+                        objectName: "node-fg-median-headroom-switch"
+                        checked: veyra.fgMedianHeadroom === true
+                        onToggled: v => { veyra.fgMedianHeadroom = v }
+                    }
+                }
                 VRow {
                     label: qsTr("画面边缘修补")
                     enabled: veyra.fgBackendName !== "xess"

@@ -47,7 +47,18 @@ class FgRecoveryBudget {
         size_t count=0;
         for(const auto& sample:values)if(sample.time>=now-age)current[count++]=sample.ms;
         if(!count)return {};
+        // Under 20 samples this is the maximum: one hitch then reads as the steady
+        // group cost (#496). hasMultiFrameHeadroom() uses the median instead.
         const auto index=(count*95+99)/100-1;
+        std::nth_element(current.begin(),current.begin()+index,current.begin()+count);
+        return current[index];
+    }
+    static std::optional<double> median(const std::deque<Sample>& values,int64_t now,int64_t age){
+        std::array<double,kMaxSamples> current;
+        size_t count=0;
+        for(const auto& sample:values)if(sample.time>=now-age)current[count++]=sample.ms;
+        if(!count)return {};
+        const auto index=count/2;
         std::nth_element(current.begin(),current.begin()+index,current.begin()+count);
         return current[index];
     }
@@ -188,6 +199,25 @@ public:
     bool canAdmit(int64_t now,int64_t deadline,double elapsed,double present,bool warmingHistory=false,double queuedMs=0)const{
         return deadline-now>=requiredDeadlineLead(now,elapsed,present,warmingHistory,queuedMs);
     }
+    // 保持补帧倍数 (EnhancementSettings::fgMedianHeadroom, opt-in; from CodyKoInABox/
+    // Veyra-CodyKoInABox 4fed5707, #496). p95(base)+p95(fg) is the safety check and, below
+    // 20 samples, the maximum: one slow group then fails admission (3X/4X step down to 2X,
+    // 2X skips the pair) while the median group still fits the source interval and this
+    // pair's own deadline. True only in that case. A median above 85% of the interval, a
+    // deadline the median cannot reach (with the usual 10 ms grace), queued GPU work that
+    // eats the interval, or no FG sample keeps the p95 rule, so a real overload still steps
+    // down or skips. Callers pass the same queued work and present cost as the p95 check.
+    bool hasMultiFrameHeadroom(int64_t now,int64_t interval,int64_t deadline,double elapsed,double present,double queuedMs=0)const{
+        const auto base=median(base_,now,10000000);
+        const auto fg=median(fg_,now,20000000);
+        if(!base||!fg||*fg<=0||interval<=0)return false;
+        const double queued=std::isfinite(queuedMs)?std::max(0.0,queuedMs):0.0;
+        const double blit=std::isfinite(present)?std::max(0.0,present):0.0;
+        if(queued+*base+*fg+blit>double(interval)/10000.0*0.85)return false;
+        const double progress=std::clamp(std::isfinite(elapsed)?elapsed:0.0,0.0,queued+*base);
+        const double need=std::max(0.0,queued+*base+*fg-progress)+blit;
+        return double(deadline-now)/10000.0+10.0>=need;
+    }
     // B3: whether the full-group FG cost estimate still has samples (its window is
     // 2 s). While LiveFgRejectionHold holds, pairs are not run, so it ages out and
     // admission would see the base cost alone. A held pair is a dry run only while
@@ -198,6 +228,13 @@ public:
     }
     bool admitBy(int64_t deadline,int64_t earliestDeadline){
         return recordAdmission(deadline>=earliestDeadline);
+    }
+    // Live capture-pair full-tier admission. medianHeadroom is 保持补帧倍数 (fgMedianHeadroom on
+    // and hasMultiFrameHeadroom() true): it stands in for the p95 sustainability gate and the
+    // p95 deadline lead, and the pair is admitted against its own deadline. With
+    // medianHeadroom=false this is exactly sustainable&&admitBy(deadline,earliestDeadline).
+    bool admitPair(int64_t deadline,int64_t earliestDeadline,bool sustainable,bool medianHeadroom){
+        return (medianHeadroom||sustainable)&&admitBy(deadline,medianHeadroom?deadline:earliestDeadline);
     }
     // strictFirstOutput=false reproduces the 1.4.0 rule: only the whole group
     // against its last deadline. true additionally requires the first output to

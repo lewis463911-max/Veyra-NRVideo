@@ -682,6 +682,13 @@ struct EnhancementSettings {
     // after the content anchor. Changes nothing under 60→30 or without dedup. Read by the
     // engine loop each pair, like fgAdaptive; a global control kept in shell preferences.
     bool fgTightGrace=false;
+    // UI "保持补帧倍数" (from CodyKoInABox/Veyra-CodyKoInABox 4fed5707, #496): live capture
+    // pairs and file playback keep the requested multiplier (2X/3X/4X) when the median group
+    // still fits 85% of the source interval and this pair's deadline, where the p95 check
+    // (the maximum below 20 samples) would step 3X/4X down or skip a 2X pair after one hitch
+    // (FgRecoveryBudget::hasMultiFrameHeadroom). Not the fgSmooth 3X promotion. Read by the
+    // engine loop each pair, like fgAdaptive; a global control kept in shell preferences.
+    bool fgMedianHeadroom=false;
     // UI "HUD 自动锁定" (pipeline/HudLock.h, from PushFPS): a per-pixel HUD mask found every
     // frame. The selected scope restores either generated frames or every output.
     bool hudLock=false;
@@ -827,6 +834,7 @@ struct EnhancementSettings {
         if(!(multiplier>2))active.fgAdaptive=defaults.fgAdaptive;
         if(!(multiplier>1))active.pacingRepair=defaults.pacingRepair;
         if(!(multiplier>1))active.fgTightGrace=defaults.fgTightGrace;
+        if(!(multiplier>1))active.fgMedianHeadroom=defaults.fgMedianHeadroom;
         // With the default scope, XeSS generates the frames inside its own presenter.
         if(!hudAllEffects&&!(multiplier>1&&frameGenerationBackend!=FrameGenerationBackend::XeSS)){
             active.hudLock=defaults.hudLock;
@@ -859,7 +867,7 @@ struct EnhancementSettings {
         active.captureFlipVertical=target.captureFlipVertical;active.exportBitrateMbps=target.exportBitrateMbps;
         // Read by the engine loop each pair; no graph update or NR history reset.
         active.fgAdaptive=target.fgAdaptive;active.pacingRepair=target.pacingRepair;
-        active.fgTightGrace=target.fgTightGrace;
+        active.fgTightGrace=target.fgTightGrace;active.fgMedianHeadroom=target.fgMedianHeadroom;
         if(isCaptureHalfRate(active.content)&&isCaptureHalfRate(target.content))active.content=target.content;
         return active==target;
     }
@@ -879,6 +887,8 @@ struct EnhancementSettings {
         video.pacingRepair=target.pacingRepair;
         // 补帧精确时限: the late-frame grace is chosen per pair as well.
         video.fgTightGrace=target.fgTightGrace;
+        // 保持补帧倍数: FG admission, decided per pair.
+        video.fgMedianHeadroom=target.fgMedianHeadroom;
         // Half-rate variants use the same graph and differ only at sample admission.
         if(isCaptureHalfRate(video.content)&&isCaptureHalfRate(target.content))video.content=target.content;
         // Colour grade: parameters are uniform-only (never a rebuild), but the

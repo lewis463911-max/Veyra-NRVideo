@@ -743,5 +743,74 @@ int main(){
         }
         check(recovered&&!hold.held(),"#481 LiveFgRejectionHold recovers automatically once GPU cost returns to budget");
     }
+    {// 保持补帧倍数 (fgMedianHeadroom; CodyKoInABox/Veyra-CodyKoInABox 4fed5707, #496): p95 (the max,
+     // under 20 samples) must not drop 3X/4X or skip 2X when the median group still fits.
+        veyra::engine::FgRecoveryBudget budget;
+        constexpr int64_t t0=80000000,interval=333333;
+        for(int i=0;i<10;++i){
+            const bool spike=i==4;
+            // Steady group is 20 ms, about 60% of a 30 fps interval. The hitch is 50 ms.
+            const double fg=spike?30.0:14.0,base=spike?20.0:6.0;
+            budget.complete(base+fg,true,false,t0+i*interval,fg);
+        }
+        const int64_t at=t0+9*interval;
+        check(budget.predicted(at)&&*budget.predicted(at)>40,"#496 one hitch makes the p95 3x/4x group look unsustainable");
+        check(!budget.canAdmit(at,at+200000,0,1),"#496 p95 admission still refuses that hitch");
+        check(budget.hasMultiFrameHeadroom(at,interval,at+200000,0,1,0),"#496 median ~20 ms on a 33 ms interval keeps 3x/4x");
+        check(!budget.hasMultiFrameHeadroom(at,interval,at+50000,0,1,0),"#496 headroom does not admit a deadline the median group cannot reach");
+        check(!budget.hasMultiFrameHeadroom(at,interval,at+200000,0,1,20),"#496 queued GPU work consumes the source-interval headroom");
+        veyra::engine::FgRecoveryBudget overloaded;
+        for(int i=0;i<10;++i)overloaded.complete(40,true,false,t0+i*interval,32);
+        check(!overloaded.hasMultiFrameHeadroom(at,interval,at+200000,0,1,0),"#496 a median group over 85% of the interval keeps the overload protection");
+        check(!overloaded.canAdmit(at,at+200000,0,1),"#496 the same overload still fails the p95 deadline check");
+        veyra::engine::FgRecoveryBudget unknown;
+        unknown.complete(6,false,false,at);
+        check(!unknown.hasMultiFrameHeadroom(at,interval,at+300000,0,0,0),"#496 base cost without an FG sample cannot invent 3x/4x headroom");
+        // The historical p95 rule still limits admission after one 100 ms sample.
+        // Median headroom does not: that sample is a hitch, not the steady 3x/4x cost.
+        veyra::engine::FgRecoveryBudget hitch;
+        for(int i=0;i<12;++i)hitch.complete(6.5,true,false,40000000+i*166667,1.5);
+        hitch.complete(100,true,false,42200000,90);
+        check(!hitch.admit(42200000,42366667,0,1),"#496 one overload sample still limits p95 admission");
+        check(hitch.hasMultiFrameHeadroom(42200000,333333,42400000,0,1,0),"#496 that same hitch leaves median 3x/4x headroom");
+
+        // This branch: the capture-pair admission (admitPair) with the opt-in off and on.
+        // 2X like 4K VFG High at 30 fps content (60->30): base 12 ms + one interpolation 9 ms,
+        // two 30 ms hitches in the last second (p95 of 30 samples is then the second largest).
+        const auto twoHitches=[&]{
+            veyra::engine::FgRecoveryBudget b;
+            for(int i=0;i<30;++i){const bool spike=i==10||i==20;b.complete(spike?42.0:21.0,true,false,t0+i*interval,spike?20.0:9.0);}
+            return b;
+        };
+        const int64_t now=t0+29*interval,deadline=now+150000; // 15 ms left for the pair
+        auto off=twoHitches(),on=twoHitches();
+        const auto earliest=now+off.requiredDeadlineLead(now,0,1);
+        check(deadline<earliest,"2X: two hitches in a second push the p95 deadline lead past this pair");
+        const bool sustainable2x=true; // 2X has no lower tier: no sustainability gate (EngineController)
+        check(!off.admitPair(deadline,earliest,sustainable2x,false)&&off.limited(),"fgMedianHeadroom off: the 2X pair is skipped exactly as before");
+        const bool headroom=on.hasMultiFrameHeadroom(now,interval,deadline,0,1,0);
+        check(headroom&&on.admitPair(deadline,earliest,sustainable2x,headroom)&&!on.limited(),"fgMedianHeadroom on: the median 21 ms group keeps 2X");
+        // Off is the original expression for every input, side effects included.
+        bool same=true;
+        for(const bool sus:{false,true})for(const int64_t lead:{-50000,0,50000}){
+            auto a=twoHitches(),b=twoHitches();
+            const bool viaPair=a.admitPair(deadline,deadline+lead,sus,false);
+            const bool original=sus&&b.admitBy(deadline,deadline+lead);
+            same=same&&viaPair==original&&a.limited()==b.limited()&&a.recovering()==b.recovering();
+        }
+        check(same,"admitPair(..., medianHeadroom=false) == sustainable&&admitBy(deadline,earliest)");
+        // hasMultiFrameHeadroom is const: asking it changes no admission state.
+        auto asked=twoHitches(),fresh=twoHitches();
+        for(int i=0;i<5;++i)(void)asked.hasMultiFrameHeadroom(now,interval,deadline,0,1,0);
+        check(asked.admit(now,deadline,0,1)==fresh.admit(now,deadline,0,1)&&asked.limited()==fresh.limited(),"asking for median headroom leaves the p95 admission unchanged");
+        // 3X/4X full tier: the p95 sustainability gate fails on the hitch, the median keeps it.
+        veyra::engine::FgRecoveryBudget mfg;
+        for(int i=0;i<10;++i){const bool spike=i==4;mfg.complete(spike?50.0:20.0,true,false,t0+i*interval,spike?30.0:14.0);}
+        const int64_t mNow=t0+9*interval;
+        const bool mSustainable=mfg.sustainableForInterval(mNow,interval,1,0);
+        const auto mEarliest=mNow+mfg.requiredDeadlineLead(mNow,0,1);
+        check(!mSustainable&&!mfg.admitPair(mNow+200000,mEarliest,mSustainable,false),"fgMedianHeadroom off: one hitch steps 3X/4X down (p95 gate)");
+        check(mfg.admitPair(mNow+200000,mEarliest,mSustainable,mfg.hasMultiFrameHeadroom(mNow,interval,mNow+200000,0,1,0)),"fgMedianHeadroom on: the requested 3X/4X is kept");
+    }
     return failures?1:0;
 }

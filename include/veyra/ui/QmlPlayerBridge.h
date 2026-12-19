@@ -591,6 +591,9 @@ class QmlPlayerBridge : public QObject {
     // 补帧精确时限: EnhancementSettings::fgTightGrace (from isaac-cheng-if/Veyra-NRVideo
     // 7b809182), read by the engine loop each pair; a shell preference, not part of presets.
     Q_PROPERTY(bool fgTightGrace READ fgTightGrace WRITE setFgTightGrace NOTIFY settingsChanged)
+    // 保持补帧倍数: EnhancementSettings::fgMedianHeadroom (from CodyKoInABox/Veyra-CodyKoInABox
+    // 4fed5707), read by the engine loop each pair; a shell preference, not part of presets.
+    Q_PROPERTY(bool fgMedianHeadroom READ fgMedianHeadroom WRITE setFgMedianHeadroom NOTIFY settingsChanged)
     Q_PROPERTY(bool hudAllEffects READ hudAllEffects WRITE setHudAllEffects NOTIFY settingsChanged)
     Q_PROPERTY(bool hudLock READ hudLock WRITE setHudLock NOTIFY settingsChanged)
     Q_PROPERTY(int hudProtect READ hudProtect WRITE setHudProtect NOTIFY settingsChanged)
@@ -1457,6 +1460,8 @@ public:
     void setPacingRepair(bool value);
     bool fgTightGrace() const;
     void setFgTightGrace(bool value);
+    bool fgMedianHeadroom() const;
+    void setFgMedianHeadroom(bool value);
     bool hudAllEffects() const;
     void setHudAllEffects(bool value);
     bool hudLock() const;
