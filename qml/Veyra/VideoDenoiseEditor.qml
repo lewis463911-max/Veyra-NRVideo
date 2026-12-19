@@ -20,7 +20,7 @@ ColumnLayout {
     component StrengthRow: VRow {
         id: row
         required property string channel
-        required property real fallback
+        property real fallback: 0
         readonly property real strength: editor.params[channel] ?? fallback
         value: Math.round(strength * 100) + "%"
         VSlider {
@@ -40,4 +40,36 @@ ColumnLayout {
 
     StrengthRow { channel: "luma"; label: qsTr("亮度降噪"); fallback: 0.20 }
     StrengthRow { channel: "chroma"; label: qsTr("彩噪抑制"); fallback: 0.60 }
+
+    // Single-frame clean-up: no frame of delay, GPU time only. All off by default.
+    Text {
+        Layout.fillWidth: true
+        Layout.topMargin: 6
+        text: qsTr("画面净化：只处理当前帧，不增加帧延迟。")
+        color: Theme.t3
+        font.family: Theme.fontUi
+        font.pixelSize: 11
+        wrapMode: Text.WordWrap
+    }
+    VRow {
+        label: qsTr("锐利色彩边缘")
+        hint: qsTr("按亮度重建 4:2:0 / 4:2:2 色度，减少红字和细线的颜色溢出")
+        VSwitch {
+            objectName: editor.namePrefix + "-sharpChroma"
+            checked: (editor.params.sharpChroma ?? 0) >= 0.5
+            onToggled: checked => editor.edited("sharpChroma", checked ? 1 : 0)
+        }
+    }
+    VRow {
+        label: qsTr("自动黑位校正")
+        hint: qsTr("采集卡报错全/有限范围时自动纠正，避免黑色死黑或发灰")
+        VSwitch {
+            objectName: editor.namePrefix + "-autoRange"
+            checked: (editor.params.autoRange ?? 0) >= 0.5
+            onToggled: checked => editor.edited("autoRange", checked ? 1 : 0)
+        }
+    }
+    StrengthRow { channel: "deblock"; label: qsTr("去块"); hint: qsTr("柔化串流画面平坦区域的 8×8 压缩方块") }
+    StrengthRow { channel: "deband"; label: qsTr("去色带"); hint: qsTr("平滑天空、雾气和暗部渐变中的色带") }
+    StrengthRow { channel: "sharpen"; label: qsTr("自适应锐化"); hint: qsTr("原分辨率对比度自适应锐化，细节越弱补得越多") }
 }

@@ -1555,6 +1555,20 @@
    "tr": "0 bu katmanı baypas eder, 1 tam etkiyi uygular"
   },
   {
+   "zh": "0% 只裁切不拉伸，100% 只拉伸不裁切。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "0% 只裁切不拉伸，100% 只拉伸不裁切。",
+   "en": "0% crops only, 100% stretches only.",
+   "ja": "0% は切り取りのみ、100% は伸縮のみです。",
+   "ko": "0%는 자르기만, 100%는 늘리기만 합니다.",
+   "es": "0 % solo recorta, 100 % solo estira.",
+   "fr": "0 % recadre seulement, 100 % étire seulement.",
+   "de": "0 % nur beschneiden, 100 % nur dehnen.",
+   "pt-BR": "0% apenas corta, 100% apenas estica.",
+   "ru": "0% — только обрезка, 100% — только растяжение.",
+   "tr": "0% yalnızca kırpar, 100% yalnızca gerer."
+  },
+  {
    "zh": "1 分钟",
    "src": "qml/NetworkSourceDialog.qml",
    "zh-TW": "1 分鐘",
@@ -1637,6 +1651,20 @@
    "pt-BR": "10 min",
    "ru": "10 мин",
    "tr": "10 dk"
+  },
+  {
+   "zh": "10-bit HDR 格式：开启锐利色彩边缘、轻度自适应锐化和自动黑位校正；10-bit 不会出现色带，所以不去色带。不加帧缓冲，GPU 开销约 0.5–0.7 ms（4K）。",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "10-bit HDR 格式：開啟銳利色彩邊緣、輕度自適應銳化和自動黑位校正；10-bit 不會出現色帶，所以不去色帶。不加幀緩衝，GPU 開銷約 0.5–0.7 ms（4K）。",
+   "en": "10-bit HDR format: turns on sharp colour edges, light adaptive sharpening and auto black level. 10-bit does not band, so deband stays off. No frame is buffered; GPU cost is about 0.5–0.7 ms at 4K.",
+   "ja": "10-bit HDR 形式：鮮明な色エッジ、弱いアダプティブシャープ、自動黒レベル補正をオンにします。10-bit ではバンディングが出ないため、バンディング除去はオフです。フレームバッファは増えず、GPU 負荷は 4K で約 0.5–0.7 ms です。",
+   "ko": "10-bit HDR 형식: 선명한 색 경계, 약한 적응형 샤프닝, 자동 블랙 레벨 보정을 켭니다. 10-bit는 밴딩이 생기지 않으므로 디밴딩은 끕니다. 프레임 버퍼를 늘리지 않으며 GPU 비용은 4K에서 약 0.5–0.7 ms입니다.",
+   "es": "Formato HDR de 10 bits: activa bordes de color nítidos, nitidez adaptativa suave y nivel de negro automático. 10 bits no produce bandas, así que el antibandas queda desactivado. No añade búfer de fotogramas; coste de GPU de unos 0,5–0,7 ms en 4K.",
+   "fr": "Format HDR 10 bits : active les contours de couleur nets, une netteté adaptative légère et le niveau de noir automatique. Le 10 bits ne crée pas de bandes, le débandage reste désactivé. Aucune image en tampon ; coût GPU d'environ 0,5–0,7 ms en 4K.",
+   "de": "10-Bit-HDR-Format: schaltet scharfe Farbkanten, leichtes adaptives Schärfen und automatischen Schwarzwert ein. 10 Bit erzeugt kein Banding, daher bleibt Debanding aus. Kein zusätzlicher Frame-Puffer; GPU-Kosten etwa 0,5–0,7 ms bei 4K.",
+   "pt-BR": "Formato HDR de 10 bits: ativa bordas de cor nítidas, nitidez adaptativa leve e nível de preto automático. 10 bits não gera faixas, então o antibanding fica desligado. Sem buffer de quadros extra; custo de GPU de cerca de 0,5–0,7 ms em 4K.",
+   "ru": "10-битный HDR: включает чёткие цветовые границы, лёгкую адаптивную резкость и автоматический уровень чёрного. В 10 битах нет бандинга, поэтому дебандинг выключен. Кадры не буферизуются; нагрузка на GPU около 0,5–0,7 мс в 4K.",
+   "tr": "10-bit HDR biçimi: keskin renk kenarları, hafif uyarlanabilir keskinleştirme ve otomatik siyah seviyesi açılır. 10-bit bantlanma yapmaz, bu yüzden bant giderme kapalı kalır. Kare arabelleği eklenmez; GPU maliyeti 4K'da yaklaşık 0,5–0,7 ms."
   },
   {
    "zh": "10-bit HDR（优先 Y210/P210 4:2:2 高规格）。颜色直接设为 HDR · PQ，避免画面发灰",
@@ -1763,6 +1791,20 @@
    "pt-BR": "Desfoque IA 1:1 ativo (restauração de nitidez na mesma resolução)",
    "ru": "ИИ-деблюр 1:1 активен (восстановление чёткости в том же разрешении)",
    "tr": "1:1 AI Bulanıklık Giderme etkin (aynı çözünürlükte netlik onarımı)"
+  },
+  {
+   "zh": "1:1 中心宽度",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "1:1 中心寬度",
+   "en": "1:1 centre width",
+   "ja": "1:1 中央の幅",
+   "ko": "1:1 중앙 너비",
+   "es": "Ancho central 1:1",
+   "fr": "Largeur du centre 1:1",
+   "de": "Breite der 1:1-Mitte",
+   "pt-BR": "Largura do centro 1:1",
+   "ru": "Ширина центра 1:1",
+   "tr": "1:1 merkez genişliği"
   },
   {
    "zh": "2 分钟",
@@ -2351,6 +2393,20 @@
    "pt-BR": "Código de pareamento de 8 dígitos",
    "ru": "8-значный код сопряжения",
    "tr": "8 haneli eşleştirme kodu"
+  },
+  {
+   "zh": "8-bit 格式：开启锐利色彩边缘、轻度去色带、轻度自适应锐化和自动黑位校正。不加帧缓冲，GPU 开销约 0.5–0.7 ms（4K）。",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "8-bit 格式：開啟銳利色彩邊緣、輕度去色帶、輕度自適應銳化和自動黑位校正。不加幀緩衝，GPU 開銷約 0.5–0.7 ms（4K）。",
+   "en": "8-bit format: turns on sharp colour edges, light deband, light adaptive sharpening and auto black level. No frame is buffered; GPU cost is about 0.5–0.7 ms at 4K.",
+   "ja": "8-bit 形式：鮮明な色エッジ、弱いバンディング除去、弱いアダプティブシャープ、自動黒レベル補正をオンにします。フレームバッファは増えず、GPU 負荷は 4K で約 0.5–0.7 ms です。",
+   "ko": "8-bit 형식: 선명한 색 경계, 약한 디밴딩, 약한 적응형 샤프닝, 자동 블랙 레벨 보정을 켭니다. 프레임 버퍼를 늘리지 않으며 GPU 비용은 4K에서 약 0.5–0.7 ms입니다.",
+   "es": "Formato de 8 bits: activa bordes de color nítidos, antibandas suave, nitidez adaptativa suave y nivel de negro automático. No añade búfer de fotogramas; coste de GPU de unos 0,5–0,7 ms en 4K.",
+   "fr": "Format 8 bits : active les contours de couleur nets, un débandage léger, une netteté adaptative légère et le niveau de noir automatique. Aucune image en tampon ; coût GPU d'environ 0,5–0,7 ms en 4K.",
+   "de": "8-Bit-Format: schaltet scharfe Farbkanten, leichtes Debanding, leichtes adaptives Schärfen und automatischen Schwarzwert ein. Kein zusätzlicher Frame-Puffer; GPU-Kosten etwa 0,5–0,7 ms bei 4K.",
+   "pt-BR": "Formato de 8 bits: ativa bordas de cor nítidas, antibanding leve, nitidez adaptativa leve e nível de preto automático. Sem buffer de quadros extra; custo de GPU de cerca de 0,5–0,7 ms em 4K.",
+   "ru": "8-битный формат: включает чёткие цветовые границы, лёгкий дебандинг, лёгкую адаптивную резкость и автоматический уровень чёрного. Кадры не буферизуются; нагрузка на GPU около 0,5–0,7 мс в 4K.",
+   "tr": "8-bit biçim: keskin renk kenarları, hafif bant giderme, hafif uyarlanabilir keskinleştirme ve otomatik siyah seviyesi açılır. Kare arabelleği eklenmez; GPU maliyeti 4K'da yaklaşık 0,5–0,7 ms."
   },
   {
    "zh": "864p（推荐甜点）",
@@ -3599,6 +3655,20 @@
    "tr": "Dolby Vision yapılandırması eksik"
   },
   {
+   "zh": "Elgato 4K Pro 画质设置",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "Elgato 4K Pro 畫質設定",
+   "en": "Elgato 4K Pro quality settings",
+   "ja": "Elgato 4K Pro 画質設定",
+   "ko": "Elgato 4K Pro 화질 설정",
+   "es": "Ajustes de calidad de Elgato 4K Pro",
+   "fr": "Réglages de qualité Elgato 4K Pro",
+   "de": "Elgato 4K Pro Qualitätseinstellungen",
+   "pt-BR": "Configurações de qualidade do Elgato 4K Pro",
+   "ru": "Настройки качества Elgato 4K Pro",
+   "tr": "Elgato 4K Pro kalite ayarları"
+  },
+  {
    "zh": "Elgato HDR 输出模式设置失败，请关闭其他采集程序后重新连接，并检查日志中的 capture-elgato。",
    "src": "src/source/CaptureCardSource.cpp",
    "zh-TW": "Elgato HDR 輸出模式設定失敗，請關閉其他擷取程式後重新連接，並檢查日誌中的 capture-elgato。",
@@ -4269,6 +4339,20 @@
    "pt-BR": "Dispositivo de captura HDMI",
    "ru": "Устройство захвата HDMI",
    "tr": "HDMI yakalama cihazı"
+  },
+  {
+   "zh": "HDR 10-bit 只在 2160p60 采集；1440p120/144 和 1080p240 是 8-bit SDR。主机开 4K60 HDR 时选「HDR 画面」，120 Hz 游戏选「高刷新率」。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "HDR 10-bit 只在 2160p60 擷取；1440p120/144 和 1080p240 是 8-bit SDR。主機開 4K60 HDR 時選「HDR 畫面」，120 Hz 遊戲選「高更新率」。",
+   "en": "10-bit HDR is captured at 2160p60 only; 1440p120/144 and 1080p240 are 8-bit SDR. Pick \"HDR picture\" when the console outputs 4K60 HDR, and \"High refresh rate\" for 120 Hz games.",
+   "ja": "10-bit HDR のキャプチャは 2160p60 のみで、1440p120/144 と 1080p240 は 8-bit SDR です。本体が 4K60 HDR なら「HDR 画面」、120 Hz のゲームなら「高リフレッシュレート」を選んでください。",
+   "ko": "10-bit HDR 캡처는 2160p60에서만 됩니다. 1440p120/144와 1080p240은 8-bit SDR입니다. 콘솔이 4K60 HDR이면 'HDR 화면', 120 Hz 게임이면 '고주사율'을 고르세요.",
+   "es": "El HDR de 10 bits solo se captura a 2160p60; 1440p120/144 y 1080p240 son SDR de 8 bits. Elige \"Imagen HDR\" cuando la consola emita 4K60 HDR y \"Alta frecuencia\" para juegos a 120 Hz.",
+   "fr": "Le HDR 10 bits n'est capturé qu'en 2160p60 ; 1440p120/144 et 1080p240 sont en SDR 8 bits. Choisissez « Image HDR » quand la console sort du 4K60 HDR, et « Haute fréquence » pour les jeux à 120 Hz.",
+   "de": "10-Bit-HDR wird nur in 2160p60 aufgenommen; 1440p120/144 und 1080p240 sind 8-Bit-SDR. Bei 4K60 HDR von der Konsole „HDR-Bild“ wählen, bei 120-Hz-Spielen „Hohe Bildwiederholrate“.",
+   "pt-BR": "HDR de 10 bits só é capturado em 2160p60; 1440p120/144 e 1080p240 são SDR de 8 bits. Escolha \"Imagem HDR\" quando o console sair em 4K60 HDR e \"Alta taxa de atualização\" para jogos a 120 Hz.",
+   "ru": "10-битный HDR захватывается только в 2160p60; 1440p120/144 и 1080p240 — 8-битный SDR. Выберите «HDR-изображение», если консоль выводит 4K60 HDR, и «Высокая частота» для игр на 120 Гц.",
+   "tr": "10-bit HDR yalnızca 2160p60'ta yakalanır; 1440p120/144 ve 1080p240 8-bit SDR'dir. Konsol 4K60 HDR verirken \"HDR görüntü\", 120 Hz oyunlarda \"Yüksek yenileme hızı\" seçin."
   },
   {
    "zh": "HDR 10bit 不支持此系统编码路径（仅 8bit NV12）",
@@ -8471,6 +8555,20 @@
    "tr": "Windows HDR açık"
   },
   {
+   "zh": "Windows HDR 已开启时，「应用」会先切到这张卡的 2160p60 10-bit HDR 格式（HDR · PQ），8-bit 格式无法采集 HDR。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "Windows HDR 已開啟時，「套用」會先切到這張卡的 2160p60 10-bit HDR 格式（HDR · PQ），8-bit 格式無法擷取 HDR。",
+   "en": "With Windows HDR on, Apply first switches to this card's 2160p60 10-bit HDR format (HDR · PQ); 8-bit formats cannot capture HDR.",
+   "ja": "Windows HDR がオンのとき、「適用」はまずこのカードの 2160p60 10-bit HDR 形式（HDR · PQ）に切り替えます。8-bit 形式では HDR をキャプチャできません。",
+   "ko": "Windows HDR이 켜져 있으면 '적용'은 먼저 이 카드의 2160p60 10-bit HDR 형식(HDR · PQ)으로 바꿉니다. 8-bit 형식으로는 HDR을 캡처할 수 없습니다.",
+   "es": "Con HDR de Windows activado, Aplicar cambia primero al formato HDR de 10 bits 2160p60 de esta tarjeta (HDR · PQ); los formatos de 8 bits no pueden capturar HDR.",
+   "fr": "Avec le HDR Windows activé, Appliquer passe d'abord au format HDR 10 bits 2160p60 de cette carte (HDR · PQ) ; les formats 8 bits ne peuvent pas capturer le HDR.",
+   "de": "Bei eingeschaltetem Windows-HDR wechselt Anwenden zuerst auf das 2160p60-10-Bit-HDR-Format dieser Karte (HDR · PQ); 8-Bit-Formate können kein HDR aufnehmen.",
+   "pt-BR": "Com o HDR do Windows ligado, Aplicar muda primeiro para o formato HDR de 10 bits 2160p60 desta placa (HDR · PQ); formatos de 8 bits não capturam HDR.",
+   "ru": "При включённом HDR в Windows «Применить» сначала переключает карту на формат 2160p60 10-бит HDR (HDR · PQ); 8-битные форматы не могут захватывать HDR.",
+   "tr": "Windows HDR açıkken Uygula önce bu kartın 2160p60 10-bit HDR biçimine (HDR · PQ) geçer; 8-bit biçimler HDR yakalayamaz."
+  },
+  {
    "zh": "Windows HDR 未开启",
    "src": "src/ui/bridge/Capture.cpp",
    "zh-TW": "Windows HDR 未開啟",
@@ -11089,6 +11187,20 @@
    "tr": "Düşen %1 · Tekrar %2"
   },
   {
+   "zh": "两侧真实场景盖过光晕的程度。调低更柔和，余光里的运动更少。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "兩側真實場景蓋過光暈的程度。調低更柔和，餘光裡的運動更少。",
+   "en": "How strongly the real scenery covers the glow in the side bars. Lower is softer, with less motion in peripheral vision.",
+   "ja": "両側で実際の風景が光のにじみを覆う度合い。下げるほど柔らかくなり、周辺視野の動きが減ります。",
+   "ko": "양옆에서 실제 장면이 글로우를 덮는 정도입니다. 낮출수록 부드럽고 주변 시야의 움직임이 줄어듭니다.",
+   "es": "Cuánto cubre el escenario real el resplandor de las bandas laterales. Más bajo es más suave, con menos movimiento en la visión periférica.",
+   "fr": "Dans quelle mesure le décor réel recouvre la lueur des bandes latérales. Plus bas, c’est plus doux, avec moins de mouvement en vision périphérique.",
+   "de": "Wie stark die echte Szenerie den Schein in den Seitenbalken überdeckt. Niedriger ist weicher, mit weniger Bewegung im Augenwinkel.",
+   "pt-BR": "Quanto o cenário real cobre o brilho nas barras laterais. Mais baixo é mais suave, com menos movimento na visão periférica.",
+   "ru": "Насколько реальная сцена перекрывает подсветку по бокам. Ниже — мягче и меньше движения в периферийном зрении.",
+   "tr": "Gerçek sahnenin yan bantlardaki ışımayı ne kadar örttüğü. Düşük değer daha yumuşaktır ve çevresel görüşte daha az hareket olur."
+  },
+  {
    "zh": "两台电脑接在同一个局域网，这里会自动出现；也可以在下面手填它的 IP。首次使用需要配对。",
    "src": "qml/PcSourceDialog.qml",
    "zh-TW": "兩台電腦接在同一個區域網路，這裡會自動出現；也可以在下面手填它的 IP。首次使用需要配對。",
@@ -12293,6 +12405,20 @@
    "tr": "Sunucuya şu an ulaşılamıyor (çevrimdışı, uykuda ya da adresi değişmiş). Açıp Yenile'ye tıklayın."
   },
   {
+   "zh": "主机的 RGB 范围设为「自动」或「有限」，HDMI 输出关掉 DSC；自动黑位校正会兜底范围设错的画面。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "主機的 RGB 範圍設為「自動」或「有限」，HDMI 輸出關掉 DSC；自動黑位校正會兜底範圍設錯的畫面。",
+   "en": "Set the console's RGB range to Automatic or Limited and turn off DSC on its HDMI output; auto black level catches a picture whose range is set wrong.",
+   "ja": "本体の RGB レンジは「自動」または「リミテッド」に設定し、HDMI 出力の DSC をオフにしてください。レンジ設定が誤っている映像は自動黒レベル補正が補います。",
+   "ko": "콘솔의 RGB 범위를 '자동' 또는 '제한'으로 설정하고 HDMI 출력의 DSC를 끄세요. 범위가 잘못 설정된 화면은 자동 블랙 레벨 보정이 잡아 줍니다.",
+   "es": "Configura el rango RGB de la consola en Automático o Limitado y desactiva DSC en su salida HDMI; el nivel de negro automático corrige una imagen con el rango mal configurado.",
+   "fr": "Réglez la plage RVB de la console sur Automatique ou Limitée et désactivez le DSC sur sa sortie HDMI ; le niveau de noir automatique rattrape une image dont la plage est mal réglée.",
+   "de": "RGB-Bereich der Konsole auf Automatisch oder Begrenzt stellen und DSC am HDMI-Ausgang ausschalten; der automatische Schwarzwert fängt ein Bild mit falsch eingestelltem Bereich ab.",
+   "pt-BR": "Defina a faixa RGB do console como Automática ou Limitada e desligue o DSC na saída HDMI; o nível de preto automático corrige uma imagem com a faixa configurada errada.",
+   "ru": "Установите на консоли диапазон RGB «Авто» или «Ограниченный» и отключите DSC на выходе HDMI; автоматический уровень чёрного исправит картинку с неверным диапазоном.",
+   "tr": "Konsolun RGB aralığını Otomatik veya Sınırlı yapın ve HDMI çıkışında DSC'yi kapatın; aralığı yanlış ayarlanmış görüntüyü otomatik siyah seviyesi düzeltir."
+  },
+  {
    "zh": "主机的回应无法识别（不是 Sunshine / GameStream 主机？）。",
    "src": "src/ui/MoonlightModel.cpp",
    "zh-TW": "主機的回應無法識別（不是 Sunshine / GameStream 主機？）。",
@@ -13455,6 +13581,20 @@
    "tr": "düşük gecikme"
   },
   {
+   "zh": "低延迟",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
+   "zh-TW": "低延遲",
+   "en": "low latency",
+   "ja": "低遅延",
+   "ko": "저지연",
+   "es": "baja latencia",
+   "fr": "faible latence",
+   "de": "niedrige Latenz",
+   "pt-BR": "baixa latência",
+   "ru": "низкая задержка",
+   "tr": "düşük gecikme"
+  },
+  {
    "zh": "低延迟 NR 先行时，“增强前底图”是原图缩放，不是独立超分对照",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "低延遲 NR 先行時，“增強前底圖”是原圖縮放，不是獨立超解析對照",
@@ -14265,6 +14405,20 @@
    "pt-BR": "Manter imagem = mostrar a imagem que o decodificador remendou, então o movimento continua; só se aplica a vídeo de rede e MPEG-TS",
    "ru": "Keep picture = show the picture the decoder patched up, so motion carry on; only apply to network video and MPEG-TS",
    "tr": "Görüntüyü koru = çözücünün onardığı görüntüyü göster, böylece hareket devam eder; yalnızca ağ videosu ve MPEG-TS için geçerlidir"
+  },
+  {
+   "zh": "保持补帧倍数",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "保持補幀倍數",
+   "en": "Keep FG Multiplier",
+   "ja": "補間倍率を維持",
+   "ko": "보간 배율 유지",
+   "es": "Mantener multiplicador de FG",
+   "fr": "Conserver le multiplicateur FG",
+   "de": "FG-Multiplikator beibehalten",
+   "pt-BR": "Manter multiplicador de FG",
+   "ru": "Сохранять множитель FG",
+   "tr": "FG Çarpanını Koru"
   },
   {
    "zh": "保留全部",
@@ -16956,6 +17110,20 @@
    "tr": "Görüntü ön ayarını değiştir"
   },
   {
+   "zh": "切换画面比例：适应 / 环境光边缘 / 均衡铺满",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "切換畫面比例：適應 / 環境光邊緣 / 均衡鋪滿",
+   "en": "Cycle picture aspect: Fit / Ambient edges / Even fill",
+   "ja": "アスペクト比の切替：フィット / アンビエントエッジ / 均等フィル",
+   "ko": "화면 비율 전환: 화면에 맞춤 / 앰비언트 가장자리 / 균등 채우기",
+   "es": "Cambiar relación de aspecto: Ajustar / Bordes ambientales / Relleno uniforme",
+   "fr": "Changer le format d'image : Ajuster / Bords d’ambiance / Remplissage uniforme",
+   "de": "Bildformat wechseln: Einpassen / Ambiente-Ränder / Gleichmäßig füllen",
+   "pt-BR": "Alternar proporção: Ajustar / Bordas ambiente / Preenchimento uniforme",
+   "ru": "Переключить формат: Вписать / Фоновая подсветка краёв / Равномерное заполнение",
+   "tr": "En boy oranını değiştir: Sığdır / Ortam kenarları / Dengeli doldurma"
+  },
+  {
    "zh": "切换补帧倍率",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "切換補幀倍率",
@@ -18384,6 +18552,20 @@
    "tr": "Karartma Güvenlik Üst Sınırı (EV)"
   },
   {
+   "zh": "原分辨率对比度自适应锐化，细节越弱补得越多",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "原解析度對比度自適應銳化，細節越弱補得越多",
+   "en": "Contrast-adaptive sharpening at the native size; weak detail gains the most",
+   "ja": "元の解像度でのコントラスト適応シャープ。弱いディテールほど強く補います",
+   "ko": "원래 해상도에서 대비 적응형 샤프닝, 약한 디테일일수록 더 보강합니다",
+   "es": "Nitidez adaptativa al contraste a resolución nativa; el detalle débil gana más",
+   "fr": "Netteté adaptative au contraste à la taille d'origine ; les détails faibles en profitent le plus",
+   "de": "Kontrastadaptive Schärfung in nativer Größe; schwache Details gewinnen am meisten",
+   "pt-BR": "Nitidez adaptativa ao contraste na resolução nativa; detalhes fracos ganham mais",
+   "ru": "Контрастно-адаптивная резкость в исходном разрешении; слабые детали усиливаются сильнее",
+   "tr": "Doğal boyutta kontrast uyarlamalı keskinleştirme; zayıf ayrıntılar en çok kazanır"
+  },
+  {
    "zh": "原厂均衡",
    "src": "qml/NrTuningWindow.qml",
    "zh-TW": "原廠均衡",
@@ -18748,6 +18930,20 @@
    "tr": "Ön ayarları Pro modunda yönet…"
   },
   {
+   "zh": "去块",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去塊",
+   "en": "Deblock",
+   "ja": "ブロック除去",
+   "ko": "블록 제거",
+   "es": "Desbloqueo",
+   "fr": "Déblocage",
+   "de": "Entblockung",
+   "pt-BR": "Desbloqueio",
+   "ru": "Удаление блоков",
+   "tr": "Blok giderme"
+  },
+  {
    "zh": "去朦胧",
    "src": "src/ui/bridge/Colour.cpp",
    "zh-TW": "去朦朧",
@@ -18774,6 +18970,20 @@
    "pt-BR": "Desfoque",
    "ru": "Деблюр",
    "tr": "Bulanıklık Giderme"
+  },
+  {
+   "zh": "去色带",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去色帶",
+   "en": "Deband",
+   "ja": "バンディング除去",
+   "ko": "밴딩 제거",
+   "es": "Eliminar bandas",
+   "fr": "Débandage",
+   "de": "Entbanding",
+   "pt-BR": "Remover faixas",
+   "ru": "Удаление полос",
+   "tr": "Bant giderme"
   },
   {
    "zh": "去重关闭",
@@ -22022,6 +22232,20 @@
    "pt-BR": "Zerar EQ",
    "ru": "Сбросить EQ",
    "tr": "EQ'yu Düzle"
+  },
+  {
+   "zh": "均衡铺满",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "均衡鋪滿",
+   "en": "Even fill",
+   "ja": "均等フィル",
+   "ko": "균등 채우기",
+   "es": "Relleno uniforme",
+   "fr": "Remplissage uniforme",
+   "de": "Gleichmäßig füllen",
+   "pt-BR": "Preenchimento uniforme",
+   "ru": "Равномерное заполнение",
+   "tr": "Dengeli doldurma"
   },
   {
    "zh": "块响应强度",
@@ -25958,6 +26182,20 @@
    "tr": "%1 Hz bir ekran en fazla yaklaşık %2X gösterir"
   },
   {
+   "zh": "屏幕中间完全不拉伸的宽度。越宽，两侧拉伸越强。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "螢幕中間完全不拉伸的寬度。越寬，兩側拉伸越強。",
+   "en": "How much of the screen's middle is not stretched at all. Wider means stronger stretch on the sides.",
+   "ja": "画面中央で一切伸ばさない幅です。広いほど両側の伸びが強くなります。",
+   "ko": "화면 중앙에서 전혀 늘리지 않는 너비입니다. 넓을수록 양옆이 더 늘어납니다.",
+   "es": "Ancho del centro de la pantalla que no se estira nada. Cuanto más ancho, más se estiran los lados.",
+   "fr": "Largeur du milieu de l’écran qui n’est pas étirée du tout. Plus elle est large, plus les côtés s’étirent.",
+   "de": "Wie viel der Bildschirmmitte gar nicht gedehnt wird. Breiter heißt stärkere Dehnung an den Seiten.",
+   "pt-BR": "Quanto do meio da tela não é esticado. Quanto maior, mais as laterais se esticam.",
+   "ru": "Ширина середины экрана без растяжения. Чем шире, тем сильнее растяжение по бокам.",
+   "tr": "Ekranın ortasında hiç gerilmeyen genişlik. Ne kadar geniş olursa yanlar o kadar çok gerilir."
+  },
+  {
    "zh": "屏幕可变刷新生效中",
    "src": "src/ui/bridge/Status.cpp",
    "zh-TW": "螢幕可變更新生效中",
@@ -27638,6 +27876,20 @@
    "tr": "Uygulandı"
   },
   {
+   "zh": "已应用 4K Pro 画质设置：锐利色彩边缘、去色带、自适应锐化、自动黑位校正，采集缓冲改为 1 帧（下次连接生效）",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "已套用 4K Pro 畫質設定：銳利色彩邊緣、去色帶、自適應銳化、自動黑位校正，擷取緩衝改為 1 幀（下次連線生效）",
+   "en": "4K Pro quality settings applied: sharp colour edges, deband, adaptive sharpening and auto black level; capture buffer set to 1 frame (takes effect on the next connect)",
+   "ja": "4K Pro 画質設定を適用しました：鮮明な色エッジ、バンディング除去、アダプティブシャープ、自動黒レベル補正。キャプチャバッファは 1 フレームになります（次回接続時に有効）",
+   "ko": "4K Pro 화질 설정을 적용했습니다: 선명한 색 경계, 디밴딩, 적응형 샤프닝, 자동 블랙 레벨 보정. 캡처 버퍼는 1프레임으로 바뀝니다(다음 연결부터 적용)",
+   "es": "Ajustes de calidad de 4K Pro aplicados: bordes de color nítidos, antibandas, nitidez adaptativa y nivel de negro automático; búfer de captura de 1 fotograma (se aplica en la próxima conexión)",
+   "fr": "Réglages de qualité 4K Pro appliqués : contours de couleur nets, débandage, netteté adaptative et niveau de noir automatique ; tampon de capture réglé sur 1 image (effectif à la prochaine connexion)",
+   "de": "4K-Pro-Qualitätseinstellungen angewendet: scharfe Farbkanten, Debanding, adaptives Schärfen und automatischer Schwarzwert; Aufnahmepuffer auf 1 Frame (gilt ab der nächsten Verbindung)",
+   "pt-BR": "Configurações de qualidade do 4K Pro aplicadas: bordas de cor nítidas, antibanding, nitidez adaptativa e nível de preto automático; buffer de captura de 1 quadro (vale na próxima conexão)",
+   "ru": "Настройки качества 4K Pro применены: чёткие цветовые границы, дебандинг, адаптивная резкость и автоматический уровень чёрного; буфер захвата — 1 кадр (со следующего подключения)",
+   "tr": "4K Pro kalite ayarları uygulandı: keskin renk kenarları, bant giderme, uyarlanabilir keskinleştirme ve otomatik siyah seviyesi; yakalama arabelleği 1 kare (bir sonraki bağlantıda geçerli)"
+  },
+  {
    "zh": "已应用一键适配方案（已开启本机音频监听），点击“连接并开始”即可",
    "src": "src/ui/bridge/Capture.cpp",
    "zh-TW": "已應用一鍵適配方案（已開啟本機音訊監聽），點擊“連接並開始”即可",
@@ -29038,6 +29290,20 @@
    "tr": "Normalde gizli; imleç pencerenin üstüne değince aşağı iner"
   },
   {
+   "zh": "平滑天空、雾气和暗部渐变中的色带",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "平滑天空、霧氣和暗部漸層中的色帶",
+   "en": "Smooths banding in skies, fog and dark gradients",
+   "ja": "空や霧、暗部のグラデーションに出る縞を滑らかにします",
+   "ko": "하늘, 안개, 어두운 그라데이션의 밴딩을 부드럽게 합니다",
+   "es": "Suaviza las bandas en cielos, niebla y degradados oscuros",
+   "fr": "Lisse les bandes dans les ciels, le brouillard et les dégradés sombres",
+   "de": "Glättet Farbstufen in Himmel, Nebel und dunklen Verläufen",
+   "pt-BR": "Suaviza faixas em céus, névoa e gradientes escuros",
+   "ru": "Сглаживает полосы на небе, в тумане и тёмных градиентах",
+   "tr": "Gökyüzü, sis ve koyu geçişlerdeki bantlanmayı yumuşatır"
+  },
+  {
    "zh": "平滑时间",
    "src": "qml/ControllerFeelPage.qml",
    "zh-TW": "平滑時間",
@@ -29124,6 +29390,20 @@
   {
    "zh": "应用",
    "src": "qml/AutoTuneDialog.qml",
+   "zh-TW": "套用",
+   "en": "Apply",
+   "ja": "適用",
+   "ko": "적용",
+   "es": "Aplicar",
+   "fr": "Appliquer",
+   "de": "Übernehmen",
+   "pt-BR": "Aplicar",
+   "ru": "Применить",
+   "tr": "Uygula"
+  },
+  {
+   "zh": "应用",
+   "src": "qml/CaptureAutoAdaptPanel.qml",
    "zh-TW": "套用",
    "en": "Apply",
    "ja": "適用",
@@ -29246,6 +29526,20 @@
    "pt-BR": "Distância da parte de baixo",
    "ru": "Отступ снизу",
    "tr": "Alttan uzaklık"
+  },
+  {
+   "zh": "延展强度",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "延展強度",
+   "en": "Extension strength",
+   "ja": "延長の強さ",
+   "ko": "확장 강도",
+   "es": "Intensidad de la extensión",
+   "fr": "Intensité du prolongement",
+   "de": "Stärke der Verlängerung",
+   "pt-BR": "Intensidade da extensão",
+   "ru": "Сила продления",
+   "tr": "Uzatma gücü"
   },
   {
    "zh": "建筑/周期纹理稳流",
@@ -29976,6 +30270,20 @@
    "tr": "Motor VFG otomatik ayarlamayı kabul etmedi; önceki ayar korundu"
   },
   {
+   "zh": "引擎未接受保持补帧倍数，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受保持補幀倍數，原設定保留",
+   "en": "The engine did not accept keeping the FG multiplier; the previous setting is kept",
+   "ja": "エンジンが補間倍率の維持を受け付けなかったため、元の設定のままです",
+   "ko": "엔진이 보간 배율 유지를 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó mantener el multiplicador de FG; se mantiene el ajuste anterior",
+   "fr": "Le moteur n'a pas accepté de conserver le multiplicateur FG ; le réglage précédent est conservé",
+   "de": "Die Engine hat das Beibehalten des FG-Multiplikators nicht übernommen; die vorherige Einstellung bleibt",
+   "pt-BR": "O mecanismo não aceitou manter o multiplicador de FG; a configuração anterior foi mantida",
+   "ru": "Движок не принял сохранение множителя FG; прежняя настройка сохранена",
+   "tr": "Motor FG çarpanını korumayı kabul etmedi; önceki ayar korundu"
+  },
+  {
    "zh": "引擎未接受光流配置，原设置保留",
    "src": "src/ui/bridge/Status.cpp",
    "zh-TW": "引擎未接受光流設定，原設定保留",
@@ -30046,6 +30354,20 @@
    "tr": "Motor ekran kenarı onarımını kabul etmedi; önceki ayar korundu"
   },
   {
+   "zh": "引擎未接受画面防闪烁，原设置保留",
+   "src": "src/ui/bridge/Enhancement.cpp",
+   "zh-TW": "引擎未接受畫面防閃爍，原設定保留",
+   "en": "The engine did not accept picture anti-flicker; the previous setting is kept",
+   "ja": "エンジンが映像ちらつき防止を受け付けませんでした。以前の設定を維持します",
+   "ko": "엔진이 화면 깜빡임 방지를 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó el antiparpadeo de imagen; se mantiene la configuración anterior",
+   "fr": "Le moteur n'a pas accepté l'antiscintillement de l'image ; le réglage précédent est conservé",
+   "de": "Die Engine hat den Bild-Flimmerschutz nicht übernommen; die vorherige Einstellung bleibt erhalten",
+   "pt-BR": "O mecanismo não aceitou a anticintilação da imagem; a configuração anterior foi mantida",
+   "ru": "Движок не принял защиту изображения от мерцания; сохранена прежняя настройка",
+   "tr": "Motor görüntü titreşim önlemeyi kabul etmedi; önceki ayar korunuyor"
+  },
+  {
    "zh": "引擎未接受自适应倍率，原设置保留",
    "src": "src/ui/bridge/FrameGeneration.cpp",
    "zh-TW": "引擎未接受自適應倍率，原設定保留",
@@ -30074,6 +30396,34 @@
    "tr": "Motor akıcı kare üretimi ayarını kabul etmedi; önceki ayar korundu"
   },
   {
+   "zh": "引擎未接受补帧精确时限，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受補幀精確時限，原設定保留",
+   "en": "The engine did not accept the strict late-frame limit; the previous setting is kept",
+   "ja": "エンジンが補間フレームの厳密な期限を受け付けなかったため、元の設定のままです",
+   "ko": "엔진이 보간 프레임 엄격 기한을 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó el límite estricto de fotogramas tardíos; se mantiene el ajuste anterior",
+   "fr": "Le moteur n'a pas accepté le délai strict des images générées ; le réglage précédent est conservé",
+   "de": "Die Engine hat die strikte Frist für generierte Frames nicht übernommen; die vorherige Einstellung bleibt",
+   "pt-BR": "O mecanismo não aceitou o prazo estrito de quadros gerados; a configuração anterior foi mantida",
+   "ru": "Движок не принял строгий срок для сгенерированных кадров; прежняя настройка сохранена",
+   "tr": "Motor üretilen kareler için sıkı süreyi kabul etmedi; önceki ayar korundu"
+  },
+  {
+   "zh": "引擎未接受补帧细节匹配，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受補幀細節匹配，原設定保留",
+   "en": "The engine did not accept detail match; the previous setting is kept",
+   "ja": "エンジンがディテール合わせを受け付けませんでした。以前の設定を維持します",
+   "ko": "엔진이 디테일 맞춤을 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó igualar el detalle; se mantiene la configuración anterior",
+   "fr": "Le moteur n'a pas accepté l'harmonisation des détails ; le réglage précédent est conservé",
+   "de": "Die Engine hat den Detailangleich nicht übernommen; die vorherige Einstellung bleibt erhalten",
+   "pt-BR": "O mecanismo não aceitou igualar o detalhe; a configuração anterior foi mantida",
+   "ru": "Движок не принял выравнивание детализации; сохранена прежняя настройка",
+   "tr": "Motor ayrıntı eşlemeyi kabul etmedi; önceki ayar korunuyor"
+  },
+  {
    "zh": "引擎未接受补帧防闪烁，原设置保留",
    "src": "src/ui/bridge/FrameGeneration.cpp",
    "zh-TW": "引擎未接受補幀防閃爍，原設定保留",
@@ -30086,6 +30436,20 @@
    "pt-BR": "O mecanismo não aceitou a anticintilação; configuração anterior mantida",
    "ru": "Движок не принял защиту от мерцания; сохранена прежняя настройка",
    "tr": "Motor Kare Oluşturma Titreşim Önlemeyi kabul etmedi; önceki ayar korundu"
+  },
+  {
+   "zh": "引擎未接受补帧高光稳定，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受補幀高光穩定，原設定保留",
+   "en": "The engine did not accept the highlight stabiliser; the previous setting is kept",
+   "ja": "エンジンがハイライト安定化を受け付けませんでした。以前の設定を維持します",
+   "ko": "엔진이 하이라이트 안정화를 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó el estabilizador de luces; se mantiene la configuración anterior",
+   "fr": "Le moteur n'a pas accepté la stabilisation des hautes lumières ; le réglage précédent est conservé",
+   "de": "Die Engine hat die Spitzlicht-Stabilisierung nicht übernommen; die vorherige Einstellung bleibt erhalten",
+   "pt-BR": "O mecanismo não aceitou o estabilizador de realces; a configuração anterior foi mantida",
+   "ru": "Движок не принял стабилизацию бликов; сохранена прежняя настройка",
+   "tr": "Motor parlak bölge sabitlemeyi kabul etmedi; önceki ayar korunuyor"
   },
   {
    "zh": "引擎未接受设置，已保留原状态",
@@ -31220,6 +31584,20 @@
    "pt-BR": "Versão ativa: %1 · Automático prioriza a versão mais alta suportada pelo driver; você também pode fixar FSR 3.1 ou FSR 4 manualmente (requer suporte de hardware/driver)",
    "ru": "Активная версия: %1 · Авто выбирает новейшую версию, поддерживаемую драйвером; также можно вручную зафиксировать FSR 3.1 или FSR 4 (требуется поддержка оборудования/драйвера)",
    "tr": "Etkin sürüm: %1 · Otomatik, sürücünün desteklediği en yüksek sürümü tercih eder; ayrıca FSR 3.1 veya FSR 4 manuel olarak kilitlenebilir (donanım/sürücü desteği gerekir)"
+  },
+  {
+   "zh": "当前选择的采集卡不是 Elgato 4K Pro",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "目前選擇的擷取卡不是 Elgato 4K Pro",
+   "en": "The selected capture card is not an Elgato 4K Pro",
+   "ja": "選択中のキャプチャーカードは Elgato 4K Pro ではありません",
+   "ko": "선택한 캡처 카드는 Elgato 4K Pro가 아닙니다",
+   "es": "La capturadora seleccionada no es una Elgato 4K Pro",
+   "fr": "La carte d'acquisition sélectionnée n'est pas une Elgato 4K Pro",
+   "de": "Die gewählte Capture-Karte ist keine Elgato 4K Pro",
+   "pt-BR": "A placa de captura selecionada não é uma Elgato 4K Pro",
+   "ru": "Выбранная карта захвата — не Elgato 4K Pro",
+   "tr": "Seçili yakalama kartı Elgato 4K Pro değil"
   },
   {
    "zh": "当前配置无法单独修改",
@@ -34345,6 +34723,34 @@
    "tr": "Gölgeleri kaldır"
   },
   {
+   "zh": "拉伸比例",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "拉伸比例",
+   "en": "Stretch share",
+   "ja": "伸縮の割合",
+   "ko": "늘림 비율",
+   "es": "Proporción de estiramiento",
+   "fr": "Part d’étirement",
+   "de": "Dehnungsanteil",
+   "pt-BR": "Proporção de esticamento",
+   "ru": "Доля растяжения",
+   "tr": "Germe payı"
+  },
+  {
+   "zh": "拉伸越多的边缘越柔和、略暗，减少余光里的快速细节。中心不受影响。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "拉伸越多的邊緣越柔和、略暗，減少餘光裡的快速細節。中心不受影響。",
+   "en": "The more an edge is stretched, the softer and slightly darker it becomes, reducing fast detail in peripheral vision. The centre is untouched.",
+   "ja": "伸びが大きい端ほど柔らかく少し暗くなり、視界の端の速い細部を減らします。中央は変わりません。",
+   "ko": "많이 늘어난 가장자리일수록 부드럽고 약간 어두워져 주변 시야의 빠른 디테일을 줄입니다. 중앙은 그대로입니다.",
+   "es": "Cuanto más se estira un borde, más suave y algo más oscuro se vuelve, reduciendo el detalle rápido en la visión periférica. El centro no cambia.",
+   "fr": "Plus un bord est étiré, plus il devient doux et légèrement plus sombre, ce qui réduit les détails rapides en vision périphérique. Le centre reste intact.",
+   "de": "Je stärker ein Rand gedehnt ist, desto weicher und etwas dunkler wird er; schnelle Details im Augenwinkel nehmen ab. Die Mitte bleibt unverändert.",
+   "pt-BR": "Quanto mais uma borda é esticada, mais suave e um pouco mais escura fica, reduzindo detalhes rápidos na visão periférica. O centro não muda.",
+   "ru": "Чем сильнее растянут край, тем он мягче и немного темнее — меньше быстрых деталей на периферии. Центр не меняется.",
+   "tr": "Bir kenar ne kadar gerilirse o kadar yumuşak ve biraz daha koyu olur; çevresel görüşteki hızlı ayrıntılar azalır. Merkez etkilenmez."
+  },
+  {
    "zh": "拉伸铺满",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "拉伸鋪滿",
@@ -34539,6 +34945,20 @@
    "pt-BR": "Pressione uma tecla ou um botão do mouse. Esc cancela, Backspace limpa.",
    "ru": "Нажмите клавишу или кнопку мыши. Esc отменяет, Backspace очищает.",
    "tr": "Bir tuşa ya da fare düğmesine basın. Esc iptal eder, Backspace temizler."
+  },
+  {
+   "zh": "按亮度重建 4:2:0 / 4:2:2 色度，减少红字和细线的颜色溢出",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "依亮度重建 4:2:0 / 4:2:2 色度，減少紅字和細線的顏色溢出",
+   "en": "Rebuilds 4:2:0 / 4:2:2 colour from luma so red text and thin lines stop bleeding",
+   "ja": "輝度に沿って 4:2:0 / 4:2:2 の色を再構成し、赤い文字や細線の色にじみを減らします",
+   "ko": "휘도를 따라 4:2:0 / 4:2:2 색을 재구성해 빨간 글자와 가는 선의 색 번짐을 줄입니다",
+   "es": "Reconstruye el color 4:2:0 / 4:2:2 a partir de la luminancia para que el texto rojo y las líneas finas no se corran",
+   "fr": "Reconstruit la couleur 4:2:0 / 4:2:2 d'après la luminance pour que le texte rouge et les lignes fines ne bavent plus",
+   "de": "Rekonstruiert 4:2:0-/4:2:2-Farbe anhand der Helligkeit, damit roter Text und dünne Linien nicht ausbluten",
+   "pt-BR": "Reconstrói a cor 4:2:0 / 4:2:2 a partir da luminância para que texto vermelho e linhas finas não vazem",
+   "ru": "Восстанавливает цвет 4:2:0 / 4:2:2 по яркости, чтобы красный текст и тонкие линии не расплывались",
+   "tr": "4:2:0 / 4:2:2 rengi parlaklığa göre yeniden kurar; kırmızı yazı ve ince çizgilerde renk taşmasını azaltır"
   },
   {
    "zh": "按住 V 查看原画",
@@ -35435,6 +35855,20 @@
    "pt-BR": "Ponto de inserção inválido",
    "ru": "Недействительный пункт введения",
    "tr": "Geçersiz ekleme noktası"
+  },
+  {
+   "zh": "插在至少 x4 通道的 PCIe 插槽：2160p60 HDR 接近 PCIe 2.0 x4 的带宽上限，通道不足会掉帧。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "插在至少 x4 通道的 PCIe 插槽：2160p60 HDR 接近 PCIe 2.0 x4 的頻寬上限，通道不足會掉幀。",
+   "en": "Use a PCIe slot with at least x4 lanes: 2160p60 HDR is close to the bandwidth limit of PCIe 2.0 x4, and fewer lanes drop frames.",
+   "ja": "x4 レーン以上の PCIe スロットに挿してください。2160p60 HDR は PCIe 2.0 x4 の帯域上限に近く、レーンが足りないとフレームが落ちます。",
+   "ko": "x4 레인 이상인 PCIe 슬롯에 꽂으세요. 2160p60 HDR은 PCIe 2.0 x4 대역폭 한계에 가까워 레인이 부족하면 프레임이 떨어집니다.",
+   "es": "Usa una ranura PCIe de al menos x4 carriles: 2160p60 HDR está cerca del límite de ancho de banda de PCIe 2.0 x4 y con menos carriles se pierden fotogramas.",
+   "fr": "Utilisez un emplacement PCIe d'au moins x4 lignes : le 2160p60 HDR est proche de la limite de bande passante du PCIe 2.0 x4, et avec moins de lignes des images sont perdues.",
+   "de": "Einen PCIe-Steckplatz mit mindestens x4 Lanes verwenden: 2160p60 HDR liegt nahe an der Bandbreitengrenze von PCIe 2.0 x4, mit weniger Lanes gehen Frames verloren.",
+   "pt-BR": "Use um slot PCIe com pelo menos x4 linhas: 2160p60 HDR fica perto do limite de banda do PCIe 2.0 x4, e com menos linhas há perda de quadros.",
+   "ru": "Используйте слот PCIe минимум с x4 линиями: 2160p60 HDR близок к пределу пропускной способности PCIe 2.0 x4, при меньшем числе линий кадры теряются.",
+   "tr": "En az x4 hatlı bir PCIe yuvası kullanın: 2160p60 HDR, PCIe 2.0 x4 bant genişliği sınırına yakındır; daha az hatla kare düşer."
   },
   {
    "zh": "搜索列表中的文件名或频道…",
@@ -36415,6 +36849,20 @@
    "pt-BR": "Multiplicador geral; ajuste se o efeito da IA parecer forte ou fraco demais (padrão 1.00)",
    "ru": "Общий множитель; измените, если эффект ИИ кажется слишком сильным или слабым (по умолч. 1.00)",
    "tr": "Ana çarpan; yapay zekâ iyileştirmesi fazla güçlü veya hafif gelirse ince ayar yapın (varsayılan 1.00)"
+  },
+  {
+   "zh": "整体均匀拉宽并少量裁切上下，没有局部变形",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "整體均勻拉寬並少量裁切上下，沒有局部變形",
+   "en": "One even stretch across the whole picture plus a small top and bottom crop, with no local warping",
+   "ja": "画面全体を均一に横へ伸ばし、上下を少し切り取ります。部分的な歪みはありません",
+   "ko": "화면 전체를 균일하게 늘리고 위아래를 조금 잘라냅니다. 부분 왜곡은 없습니다",
+   "es": "Un estiramiento uniforme de toda la imagen y un pequeño recorte arriba y abajo, sin deformaciones locales",
+   "fr": "Un étirement uniforme de toute l’image et un léger recadrage en haut et en bas, sans déformation locale",
+   "de": "Gleichmäßige Dehnung des ganzen Bildes plus leichter Beschnitt oben und unten, ohne lokale Verzerrung",
+   "pt-BR": "Um esticamento uniforme em toda a imagem e um pequeno corte em cima e embaixo, sem distorção local",
+   "ru": "Равномерное растяжение всего изображения и небольшая обрезка сверху и снизу, без локальных искажений",
+   "tr": "Tüm görüntüde eşit bir germe ve üstten alttan az bir kırpma; yerel bozulma yok"
   },
   {
    "zh": "整体强度",
@@ -39399,6 +39847,20 @@
    "tr": "Ekranın bağlantısı kesildi; hedefi yeniden seçin"
   },
   {
+   "zh": "显示器接在卡的直通口（最高 4K240 / VRR / HDR），直通画面不经过采集，不影响 Veyra 里的画质。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "顯示器接在卡的直通口（最高 4K240 / VRR / HDR），直通畫面不經過擷取，不影響 Veyra 裡的畫質。",
+   "en": "Connect your monitor to the card's pass-through port (up to 4K240 / VRR / HDR); pass-through does not go through capture and does not affect quality in Veyra.",
+   "ja": "モニターはカードのパススルー端子（最大 4K240 / VRR / HDR）に接続します。パススルー映像はキャプチャを通らないため、Veyra の画質には影響しません。",
+   "ko": "모니터는 카드의 패스스루 포트(최대 4K240 / VRR / HDR)에 연결하세요. 패스스루 화면은 캡처를 거치지 않으므로 Veyra 화질에 영향을 주지 않습니다.",
+   "es": "Conecta el monitor al puerto de paso de la tarjeta (hasta 4K240 / VRR / HDR); el paso no pasa por la captura y no afecta a la calidad en Veyra.",
+   "fr": "Branchez l'écran sur le port passthrough de la carte (jusqu'à 4K240 / VRR / HDR) ; le passthrough ne passe pas par la capture et n'affecte pas la qualité dans Veyra.",
+   "de": "Monitor an den Passthrough-Anschluss der Karte anschließen (bis 4K240 / VRR / HDR); Passthrough läuft nicht über die Aufnahme und beeinflusst die Qualität in Veyra nicht.",
+   "pt-BR": "Conecte o monitor à porta de passagem da placa (até 4K240 / VRR / HDR); a passagem não passa pela captura e não afeta a qualidade no Veyra.",
+   "ru": "Подключите монитор к сквозному порту карты (до 4K240 / VRR / HDR); сквозной сигнал не проходит через захват и не влияет на качество в Veyra.",
+   "tr": "Monitörü kartın geçiş bağlantı noktasına bağlayın (4K240 / VRR / HDR'ye kadar); geçiş görüntüsü yakalamadan geçmez ve Veyra'daki kaliteyi etkilemez."
+  },
+  {
    "zh": "显示器的可变刷新正在跟随 Veyra",
    "src": "src/ui/PerfDiagnostics.cpp",
    "zh-TW": "顯示器的可變刷新正在跟隨 Veyra",
@@ -42015,6 +42477,20 @@
    "pt-BR": "Ultra",
    "ru": "Ультра",
    "tr": "Ultra"
+  },
+  {
+   "zh": "柔化串流画面平坦区域的 8×8 压缩方块",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "柔化串流畫面平坦區域的 8×8 壓縮方塊",
+   "en": "Softens 8×8 compression blocks in flat areas of streamed video",
+   "ja": "配信映像の平坦な部分にある 8×8 の圧縮ブロックを和らげます",
+   "ko": "스트리밍 화면의 평탄한 부분에 생기는 8×8 압축 블록을 부드럽게 합니다",
+   "es": "Suaviza los bloques de compresión de 8×8 en zonas planas del vídeo en streaming",
+   "fr": "Adoucit les blocs de compression 8×8 dans les zones unies des flux vidéo",
+   "de": "Glättet 8×8-Kompressionsblöcke in flachen Bereichen von Streams",
+   "pt-BR": "Suaviza blocos de compressão 8×8 em áreas planas de vídeo transmitido",
+   "ru": "Смягчает блоки сжатия 8×8 на ровных участках потокового видео",
+   "tr": "Yayın görüntüsünün düz alanlarındaki 8×8 sıkıştırma bloklarını yumuşatır"
   },
   {
    "zh": "柔和 / 轻影调",
@@ -47505,6 +47981,20 @@
    "tr": "Ortam telafisi: aydınlık odada biraz ekleyin; karanlık odada hiç kullanmayın"
   },
   {
+   "zh": "环境光边缘",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "環境光邊緣",
+   "en": "Ambient edges",
+   "ja": "アンビエントエッジ",
+   "ko": "앰비언트 가장자리",
+   "es": "Bordes ambientales",
+   "fr": "Bords d’ambiance",
+   "de": "Ambiente-Ränder",
+   "pt-BR": "Bordas ambiente",
+   "ru": "Фоновая подсветка краёв",
+   "tr": "Ortam kenarları"
+  },
+  {
    "zh": "琥珀橙",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "琥珀橙",
@@ -48149,6 +48639,20 @@
    "tr": "Görüntü kesildi; kurtarmak için anahtar kare isteniyor…"
   },
   {
+   "zh": "画面保持原比例不变形，两侧用画面边缘的柔和光晕填充",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "畫面保持原比例不變形，兩側以畫面邊緣的柔和光暈填充",
+   "en": "The picture keeps its exact shape; the sides fill with a soft glow of the picture's edges",
+   "ja": "画面は元の比率のまま歪みません。両側は画面端の柔らかな光で埋めます",
+   "ko": "화면은 원래 비율 그대로 왜곡되지 않고, 양옆은 화면 가장자리의 부드러운 빛으로 채웁니다",
+   "es": "La imagen conserva su forma exacta; los lados se rellenan con un brillo suave de sus bordes",
+   "fr": "L’image garde sa forme exacte ; les côtés sont remplis d’une lueur douce issue de ses bords",
+   "de": "Das Bild behält seine exakte Form; die Seiten füllt ein sanfter Schein der Bildränder",
+   "pt-BR": "A imagem mantém o formato exato; as laterais são preenchidas com um brilho suave das bordas",
+   "ru": "Изображение сохраняет точные пропорции; боковые поля заполняются мягким свечением его краёв",
+   "tr": "Görüntü tam oranını korur; yanlar görüntü kenarlarının yumuşak ışığıyla doldurulur"
+  },
+  {
    "zh": "画面偏灰、平淡的老片或转制片：提高对比观感。",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "畫面偏灰、平淡的老片或轉製片：提高對比觀感。",
@@ -48175,6 +48679,20 @@
    "pt-BR": "A imagem parou; o teste foi cancelado e suas configurações restauradas",
    "ru": "Картинка остановилась: тест прерван, настройки восстановлены",
    "tr": "Görüntü durdu; test iptal edildi ve ayarlarınız geri yüklendi"
+  },
+  {
+   "zh": "画面净化：只处理当前帧，不增加帧延迟。",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "畫面淨化：只處理目前影格，不增加影格延遲。",
+   "en": "Clean-up: works on the current frame only and adds no frame of delay.",
+   "ja": "クリーンアップ：現在のフレームのみ処理し、フレーム遅延を増やしません。",
+   "ko": "화면 정리: 현재 프레임만 처리하며 프레임 지연을 늘리지 않습니다.",
+   "es": "Limpieza: solo procesa el fotograma actual y no añade retraso de fotogramas.",
+   "fr": "Nettoyage : traite uniquement l'image courante, sans image de retard.",
+   "de": "Bereinigung: bearbeitet nur das aktuelle Bild und fügt keine Bildverzögerung hinzu.",
+   "pt-BR": "Limpeza: processa apenas o quadro atual e não adiciona atraso de quadros.",
+   "ru": "Очистка: обрабатывает только текущий кадр и не добавляет задержку кадров.",
+   "tr": "Temizleme: yalnızca geçerli kareyi işler, kare gecikmesi eklemez."
   },
   {
    "zh": "画面变化不大时借用上一帧 AI 增强结果并按运动对齐叠加，大幅降低显卡压力。60fps 以上或 4K 掉帧时推荐开启；高速甩镜头若觉有残影可关闭。导出和暂停单帧始终逐帧完整处理。",
@@ -48539,6 +49057,20 @@
    "pt-BR": "Nitidez (NVIDIA NIS)",
    "ru": "Резкость (NVIDIA NIS)",
    "tr": "Keskinleştirme (NVIDIA NIS)"
+  },
+  {
+   "zh": "画面防闪烁",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "畫面防閃爍",
+   "en": "Picture Anti-Flicker",
+   "ja": "映像ちらつき防止",
+   "ko": "화면 깜빡임 방지",
+   "es": "Antiparpadeo de imagen",
+   "fr": "Antiscintillement de l'image",
+   "de": "Bild-Flimmerschutz",
+   "pt-BR": "Anticintilação da imagem",
+   "ru": "Защита изображения от мерцания",
+   "tr": "Görüntü Titreşim Önleme"
   },
   {
    "zh": "画面顺时针旋转 90°",
@@ -49647,6 +50179,20 @@
    "tr": "Gerçek Ekran Çıkışı"
   },
   {
+   "zh": "真实帧为配合补出帧而让出的细节比例：越大越不闪，但真实帧越软",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "真實幀為配合補出幀而讓出的細節比例：越大越不閃，但真實幀越軟",
+   "en": "How much detail the real frames give up to match the generated ones: higher pulses less but real frames get softer",
+   "ja": "実フレームが生成フレームに合わせて手放す細部の割合：大きいほどちらつきは減りますが、実フレームは柔らかくなります",
+   "ko": "실제 프레임이 생성된 프레임에 맞추려고 내려놓는 디테일 비율: 클수록 덜 깜박이지만 실제 프레임이 더 부드러워집니다",
+   "es": "Cuánto detalle ceden los fotogramas reales para igualar a los generados: más alto late menos, pero los reales quedan más suaves",
+   "fr": "Part de détail que les images réelles cèdent pour égaler les images générées : plus élevé pulse moins, mais les images réelles deviennent plus douces",
+   "de": "Wie viel Detail die echten Bilder abgeben, um zu den generierten zu passen: höher pulsiert weniger, die echten Bilder werden aber weicher",
+   "pt-BR": "Quanto detalhe os quadros reais cedem para igualar os gerados: mais alto pulsa menos, mas os quadros reais ficam mais suaves",
+   "ru": "Сколько деталей реальные кадры уступают, чтобы совпасть со сгенерированными: выше — меньше пульсации, но реальные кадры мягче",
+   "tr": "Gerçek karelerin üretilenlere uymak için bıraktığı ayrıntı oranı: yüksek değer daha az nabız atar ama gerçek kareler yumuşar"
+  },
+  {
    "zh": "睡眠（可唤醒）",
    "src": "src/ui/XboxModel.cpp",
    "zh-TW": "睡眠（可喚醒）",
@@ -50247,6 +50793,20 @@
    "pt-BR": "Depois",
    "ru": "Позже",
    "tr": "Daha sonra"
+  },
+  {
+   "zh": "稳住细线、栅栏、树叶和远处细节在真实帧之间的忽明忽暗：沿光流比较连续三帧，只把来回跳动的像素取中间值，其余像素不变，不增加延迟。在降噪、超分和补帧之前处理。需要光流，开关会重建画面管线",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "穩住細線、柵欄、樹葉和遠處細節在真實幀之間的忽明忽暗：沿光流比較連續三幀，只把來回跳動的像素取中間值，其餘像素不變，不增加延遲。在降噪、超解析度和補幀之前處理。需要光流，開關會重建畫面管線",
+   "en": "Steadies thin lines, fences, foliage and distant detail that flicker between real frames: compares three consecutive frames along the optical flow and only sets pixels that jump back and forth to their middle value; other pixels stay as they are, with no added latency. Runs before denoising, super resolution and frame generation. Needs optical flow; switching it on or off rebuilds the video pipeline",
+   "ja": "細い線、フェンス、木の葉、遠くの細部が実フレーム間で明滅するのを抑えます。オプティカルフローに沿って連続する3フレームを比較し、行き来して跳ねるピクセルだけを中間値にします。ほかのピクセルは変えず、遅延も増えません。ノイズ除去、超解像、フレーム補間の前に処理します。オプティカルフローが必要で、オン/オフで映像パイプラインを再構築します",
+   "ko": "가는 선, 울타리, 나뭇잎, 먼 곳의 디테일이 실제 프레임 사이에서 깜빡이는 것을 잡아 줍니다. 옵티컬 플로를 따라 연속된 세 프레임을 비교해 오락가락 튀는 픽셀만 중간값으로 맞추고 나머지 픽셀은 그대로 두며 지연도 늘지 않습니다. 노이즈 제거, 초해상도, 프레임 보간 전에 처리합니다. 옵티컬 플로가 필요하며 켜고 끌 때 영상 파이프라인을 다시 구성합니다",
+   "es": "Estabiliza líneas finas, vallas, follaje y detalles lejanos que parpadean entre fotogramas reales: compara tres fotogramas consecutivos siguiendo el flujo óptico y solo lleva a su valor intermedio los píxeles que saltan de un lado a otro; el resto de píxeles no cambia y no se añade latencia. Se aplica antes de la reducción de ruido, la superresolución y la generación de fotogramas. Requiere flujo óptico; activarlo o desactivarlo reconstruye la canalización de vídeo",
+   "fr": "Stabilise les lignes fines, clôtures, feuillages et détails lointains qui scintillent d'une image réelle à l'autre : compare trois images consécutives le long du flux optique et ne ramène à leur valeur médiane que les pixels qui sautent d'avant en arrière ; les autres pixels restent inchangés, sans latence supplémentaire. S'applique avant la réduction du bruit, la super-résolution et la génération d'images. Nécessite le flux optique ; l'activer ou le désactiver reconstruit le pipeline vidéo",
+   "de": "Beruhigt dünne Linien, Zäune, Laub und entfernte Details, die zwischen echten Frames flimmern: vergleicht drei aufeinanderfolgende Frames entlang des optischen Flusses und setzt nur hin- und herspringende Pixel auf ihren Mittelwert; alle anderen Pixel bleiben unverändert, ohne zusätzliche Latenz. Läuft vor Entrauschung, Super-Resolution und Frame Generation. Benötigt optischen Fluss; Ein- oder Ausschalten baut die Videopipeline neu auf",
+   "pt-BR": "Estabiliza linhas finas, cercas, folhagem e detalhes distantes que cintilam entre quadros reais: compara três quadros consecutivos ao longo do fluxo óptico e leva ao valor intermediário apenas os pixels que oscilam de um lado para o outro; os demais pixels não mudam e não há latência extra. Atua antes da redução de ruído, da super-resolução e da geração de quadros. Requer fluxo óptico; ligar ou desligar reconstrói o pipeline de vídeo",
+   "ru": "Успокаивает тонкие линии, заборы, листву и дальние детали, мерцающие между реальными кадрами: сравнивает три последовательных кадра вдоль оптического потока и приводит к среднему значению только пиксели, скачущие туда и обратно; остальные пиксели не меняются, задержка не добавляется. Работает до шумоподавления, суперразрешения и генерации кадров. Нужен оптический поток; включение и выключение перестраивает видеоконвейер",
+   "tr": "Gerçek kareler arasında titreyen ince çizgileri, çitleri, yaprakları ve uzaktaki ayrıntıları sabitler: optik akış boyunca art arda üç kareyi karşılaştırır ve yalnızca ileri geri sıçrayan pikselleri ara değerlerine getirir; diğer pikseller değişmez, ek gecikme olmaz. Gürültü azaltma, süper çözünürlük ve kare üretiminden önce çalışır. Optik akış gerektirir; açıp kapatmak video hattını yeniden kurar"
   },
   {
    "zh": "稳定 30 帧",
@@ -51734,6 +52294,20 @@
   },
   {
    "zh": "经典",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "經典",
+   "en": "Classic",
+   "ja": "クラシック",
+   "ko": "클래식",
+   "es": "Clásico",
+   "fr": "Classique",
+   "de": "Klassisch",
+   "pt-BR": "Clássico",
+   "ru": "Классика",
+   "tr": "Klasik"
+  },
+  {
+   "zh": "经典",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "經典",
    "en": "Classic",
@@ -51745,6 +52319,20 @@
    "pt-BR": "Clássico",
    "ru": "Классика",
    "tr": "Klasik"
+  },
+  {
+   "zh": "经典：整个宽度平滑渐变拉伸",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "經典：整個寬度平滑漸變拉伸",
+   "en": "Classic: a smooth, gradual stretch across the whole width",
+   "ja": "クラシック：幅全体を滑らかに徐々に伸ばします",
+   "ko": "클래식: 전체 너비를 부드럽게 점진적으로 늘립니다",
+   "es": "Clásico: estiramiento suave y gradual en todo el ancho",
+   "fr": "Classique : étirement doux et progressif sur toute la largeur",
+   "de": "Klassisch: sanfte, allmähliche Dehnung über die ganze Breite",
+   "pt-BR": "Clássico: esticamento suave e gradual em toda a largura",
+   "ru": "Классика: плавное постепенное растяжение по всей ширине",
+   "tr": "Klasik: tüm genişlikte yumuşak, kademeli germe"
   },
   {
    "zh": "经典：黑灰暗房配色（默认）；浅色：低眩光纸白配色；日落：深靛紫与日落渐变",
@@ -53595,6 +54183,20 @@
    "tr": "Otomatik gizle"
   },
   {
+   "zh": "自动黑位校正",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "自動黑位校正",
+   "en": "Auto black level",
+   "ja": "黒レベル自動補正",
+   "ko": "자동 블랙 레벨",
+   "es": "Nivel de negro automático",
+   "fr": "Niveau de noir automatique",
+   "de": "Automatischer Schwarzwert",
+   "pt-BR": "Nível de preto automático",
+   "ru": "Автоуровень чёрного",
+   "tr": "Otomatik siyah seviyesi"
+  },
+  {
    "zh": "自动（优先 PCM，必要时位流解码）",
    "src": "include/veyra/engine/EnhancementSettings.h",
    "zh-TW": "自動（優先 PCM，必要時位流解碼）",
@@ -54029,6 +54631,20 @@
    "tr": "Uyarlamalı ultra geniş"
   },
   {
+   "zh": "自适应锐化",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "自適應銳化",
+   "en": "Adaptive sharpen",
+   "ja": "適応シャープ",
+   "ko": "적응형 샤프닝",
+   "es": "Nitidez adaptativa",
+   "fr": "Netteté adaptative",
+   "de": "Adaptive Schärfung",
+   "pt-BR": "Nitidez adaptativa",
+   "ru": "Адаптивная резкость",
+   "tr": "Uyarlamalı keskinleştirme"
+  },
+  {
    "zh": "至少选择一项内容",
    "src": "qml/SavePresetDialog.qml",
    "zh-TW": "至少選擇一項內容",
@@ -54041,6 +54657,48 @@
    "pt-BR": "Escolha pelo menos um item",
    "ru": "Выберите хотя бы один элемент",
    "tr": "En az bir öğe seçin"
+  },
+  {
+   "zh": "舒适",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "舒適",
+   "en": "Comfort",
+   "ja": "快適",
+   "ko": "편안함",
+   "es": "Confort",
+   "fr": "Confort",
+   "de": "Komfort",
+   "pt-BR": "Conforto",
+   "ru": "Комфорт",
+   "tr": "Konfor"
+  },
+  {
+   "zh": "舒适曲线下只裁切上下，每加一点都会降低两侧拉伸。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "舒適曲線下只裁切上下，每加一點都會降低兩側拉伸。",
+   "en": "With the Comfort curve this only crops the top and bottom, and every step lowers the side stretch.",
+   "ja": "快適曲線では上下だけを切り取り、上げるほど両側の伸びが減ります。",
+   "ko": "편안함 곡선에서는 위아래만 잘라 내며, 올릴수록 양옆 늘어남이 줄어듭니다.",
+   "es": "Con la curva Confort solo recorta arriba y abajo, y cada paso reduce el estiramiento lateral.",
+   "fr": "Avec la courbe Confort, seuls le haut et le bas sont recadrés, et chaque cran réduit l’étirement latéral.",
+   "de": "Mit der Komfort-Kurve wird nur oben und unten beschnitten; jeder Schritt verringert die seitliche Dehnung.",
+   "pt-BR": "Com a curva Conforto, só corta em cima e embaixo, e cada passo reduz o esticamento lateral.",
+   "ru": "С кривой «Комфорт» обрезаются только верх и низ, и каждый шаг уменьшает растяжение по бокам.",
+   "tr": "Konfor eğrisinde yalnızca üst ve alt kırpılır; her adım yanlardaki germeyi azaltır."
+  },
+  {
+   "zh": "舒适：中心严格 1:1 不变形，仅两侧平滑拉伸，并柔化被拉伸的边缘以减轻晕动",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "舒適：中心嚴格 1:1 不變形，僅兩側平滑拉伸，並柔化被拉伸的邊緣以減輕暈動",
+   "en": "Comfort: an exact 1:1 centre, a smooth stretch on the sides only, and softened stretched edges to reduce motion sickness",
+   "ja": "快適：中央は厳密に 1:1 で歪まず、両側だけを滑らかに伸ばし、伸びた端を和らげて酔いを抑えます",
+   "ko": "편안함: 중앙은 정확히 1:1로 왜곡 없이, 양옆만 부드럽게 늘리고 늘어난 가장자리를 부드럽게 해 멀미를 줄입니다",
+   "es": "Confort: centro exacto 1:1, estiramiento suave solo en los lados y bordes estirados suavizados para reducir el mareo",
+   "fr": "Confort : centre exact en 1:1, étirement doux uniquement sur les côtés et bords étirés adoucis pour réduire le mal des transports",
+   "de": "Komfort: exakte 1:1-Mitte, sanfte Dehnung nur an den Seiten und weichere gedehnte Ränder gegen Reiseübelkeit",
+   "pt-BR": "Conforto: centro exato 1:1, esticamento suave só nas laterais e bordas esticadas suavizadas para reduzir o enjoo",
+   "ru": "Комфорт: центр точно 1:1, плавное растяжение только по бокам и смягчённые края против укачивания",
+   "tr": "Konfor: tam 1:1 merkez, yalnızca yanlarda yumuşak germe ve hareket hastalığını azaltmak için yumuşatılmış kenarlar"
   },
   {
    "zh": "色度倾向矢量",
@@ -55359,6 +56017,20 @@
    "tr": "Ağ Pedi"
   },
   {
+   "zh": "补出的帧在缓慢移动时会丢失细节，画面一软一硬地闪烁（脉动）；恢复补出帧的细节，并在仍有差距处让真实帧稍微柔化，使两者一致。开关会重建画面管线",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "補出的幀在緩慢移動時會遺失細節，畫面一軟一硬地閃爍（脈動）；恢復補出幀的細節，並在仍有差距處讓真實幀稍微柔化，使兩者一致。開關會重建畫面管線",
+   "en": "Generated frames lose fine detail on slow movement, so the picture pulses soft / sharp. Restores the generated frames' detail and, where a gap remains, softens the real frames slightly so they match. Switching it rebuilds the picture pipeline",
+   "ja": "生成フレームはゆっくりした動きで細部を失い、映像が柔らかい／鋭いと交互に脈打つようにちらつきます。生成フレームの細部を復元し、差が残る部分では実フレームをわずかに柔らかくして揃えます。切り替えると映像パイプラインを再構築します",
+   "ko": "생성된 프레임은 느린 움직임에서 미세한 디테일을 잃어 화면이 부드러움/선명함을 번갈아 맥동하듯 깜박입니다. 생성된 프레임의 디테일을 되살리고, 차이가 남는 곳에서는 실제 프레임을 약간 부드럽게 해 서로 맞춥니다. 켜고 끄면 화면 파이프라인을 다시 만듭니다",
+   "es": "Los fotogramas generados pierden detalle fino en movimientos lentos, y la imagen late entre suave y nítida. Restaura el detalle de los fotogramas generados y, donde queda diferencia, suaviza un poco los reales para igualarlos. Cambiarlo reconstruye la canalización de imagen",
+   "fr": "Les images générées perdent du détail fin lors des mouvements lents, et l'image pulse entre doux et net. Restaure le détail des images générées et, là où un écart subsiste, adoucit légèrement les images réelles pour les égaliser. L'activer ou le désactiver reconstruit le pipeline d'image",
+   "de": "Generierte Bilder verlieren bei langsamer Bewegung feine Details, sodass das Bild zwischen weich und scharf pulsiert. Stellt die Details der generierten Bilder wieder her und macht die echten Bilder dort, wo ein Unterschied bleibt, leicht weicher. Umschalten baut die Bildpipeline neu auf",
+   "pt-BR": "Quadros gerados perdem detalhes finos em movimentos lentos, e a imagem pulsa entre suave e nítida. Restaura o detalhe dos quadros gerados e, onde ainda houver diferença, suaviza levemente os quadros reais para igualá-los. Alternar reconstrói o pipeline de imagem",
+   "ru": "Сгенерированные кадры теряют мелкие детали при медленном движении, и картинка пульсирует между мягкой и резкой. Восстанавливает детали сгенерированных кадров, а где разница остаётся, слегка смягчает реальные кадры. Переключение перестраивает конвейер изображения",
+   "tr": "Üretilen kareler yavaş harekette ince ayrıntı kaybeder; görüntü yumuşak / keskin arasında nabız gibi atar. Üretilen karelerin ayrıntısını geri getirir, fark kalan yerlerde gerçek kareleri hafifçe yumuşatır. Açıp kapatmak görüntü hattını yeniden kurar"
+  },
+  {
    "zh": "补帧",
    "src": "qml/ProPage.qml",
    "zh-TW": "補幀",
@@ -55695,6 +56367,34 @@
    "tr": "Kare üretimi modeli ve kalitesi seçiliyor"
   },
   {
+   "zh": "补帧精确时限",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "補幀精確時限",
+   "en": "Strict Late-Frame Limit",
+   "ja": "補間フレームの厳密な期限",
+   "ko": "보간 프레임 엄격 기한",
+   "es": "Límite estricto de fotogramas tardíos",
+   "fr": "Délai strict des images générées",
+   "de": "Strikte Frist für generierte Frames",
+   "pt-BR": "Prazo estrito de quadros gerados",
+   "ru": "Строгий срок для сгенерированных кадров",
+   "tr": "Üretilen Kareler İçin Sıkı Süre"
+  },
+  {
+   "zh": "补帧细节匹配",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "補幀細節匹配",
+   "en": "Frame Generation Detail Match",
+   "ja": "補間フレームのディテール合わせ",
+   "ko": "보간 프레임 디테일 맞춤",
+   "es": "Igualar el detalle de los fotogramas generados",
+   "fr": "Harmonisation des détails des images générées",
+   "de": "Detailangleich für generierte Bilder",
+   "pt-BR": "Igualar o detalhe dos quadros gerados",
+   "ru": "Выравнивание детализации сгенерированных кадров",
+   "tr": "Üretilen karelerde ayrıntı eşleme"
+  },
+  {
    "zh": "补帧节点固定在输出前，禁用时也不能移到链路中间",
    "src": "src/engine/EffectChain.cpp",
    "zh-TW": "補幀節點固定在輸出前，停用時也不能移到鏈路中間",
@@ -55805,6 +56505,20 @@
    "pt-BR": "Geração de quadros reduzida",
    "ru": "Генерация кадров снижена",
    "tr": "Kare üretimi azaltıldı"
+  },
+  {
+   "zh": "补帧高光稳定",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "補幀高光穩定",
+   "en": "Frame Generation Highlight Stabiliser",
+   "ja": "補間フレームのハイライト安定化",
+   "ko": "보간 프레임 하이라이트 안정화",
+   "es": "Estabilizador de luces en fotogramas generados",
+   "fr": "Stabilisation des hautes lumières des images générées",
+   "de": "Spitzlicht-Stabilisierung für generierte Bilder",
+   "pt-BR": "Estabilizador de realces nos quadros gerados",
+   "ru": "Стабилизация бликов в сгенерированных кадрах",
+   "tr": "Üretilen karelerde parlak bölge sabitleme"
   },
   {
    "zh": "表层锐度与边沿",
@@ -59601,6 +60315,20 @@
    "tr": "Kullandığım süper çözünürlük ayarı"
   },
   {
+   "zh": "超宽屏曲线",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "超寬螢幕曲線",
+   "en": "Ultrawide curve",
+   "ja": "ウルトラワイド曲線",
+   "ko": "울트라와이드 곡선",
+   "es": "Curva ultrapanorámica",
+   "fr": "Courbe ultra-large",
+   "de": "Ultrawide-Kurve",
+   "pt-BR": "Curva ultrawide",
+   "ru": "Кривая растяжения",
+   "tr": "Ultra geniş eğrisi"
+  },
+  {
    "zh": "超宽屏缩放",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "超寬螢幕縮放",
@@ -59683,6 +60411,20 @@
    "pt-BR": "Ultra",
    "ru": "Ультра",
    "tr": "Ultra"
+  },
+  {
+   "zh": "越大越严格：0 只参考周围 3x3 像素，100 必须介于前后两帧之间",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "越大越嚴格：0 只參考周圍 3x3 像素，100 必須介於前後兩幀之間",
+   "en": "Higher is stricter: 0 only checks the surrounding 3x3 pixels, 100 must lie between the two real frames",
+   "ja": "大きいほど厳しくなります：0 は周囲 3x3 ピクセルのみ、100 は前後 2 フレームの間に収めます",
+   "ko": "클수록 엄격합니다: 0은 주변 3x3 픽셀만, 100은 앞뒤 두 프레임 사이여야 합니다",
+   "es": "Más alto es más estricto: 0 solo compara los 3x3 píxeles de alrededor, 100 debe quedar entre los dos fotogramas reales",
+   "fr": "Plus la valeur est élevée, plus c'est strict : 0 ne regarde que les 3x3 pixels voisins, 100 doit rester entre les deux images réelles",
+   "de": "Höher ist strenger: 0 prüft nur die umliegenden 3x3 Pixel, 100 muss zwischen den beiden echten Bildern liegen",
+   "pt-BR": "Mais alto é mais rigoroso: 0 só verifica os 3x3 pixels ao redor, 100 deve ficar entre os dois quadros reais",
+   "ru": "Чем выше, тем строже: 0 проверяет только соседние 3x3 пикселя, 100 — значение должно лежать между двумя реальными кадрами",
+   "tr": "Yüksek değer daha sıkıdır: 0 yalnızca çevredeki 3x3 piksele bakar, 100 iki gerçek karenin arasında kalmalıdır"
   },
   {
    "zh": "越小越敏感，越大稳得越多",
@@ -61071,6 +61813,20 @@
    "tr": "Kenar ve Maske Ağırlığı"
   },
   {
+   "zh": "边缘画面延展",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "邊緣畫面延展",
+   "en": "Extend scenery into edges",
+   "ja": "端に風景を延長",
+   "ko": "가장자리로 장면 확장",
+   "es": "Extender el escenario a los bordes",
+   "fr": "Prolonger le décor dans les bords",
+   "de": "Szenerie in die Ränder verlängern",
+   "pt-BR": "Estender o cenário às bordas",
+   "ru": "Продлевать сцену на края",
+   "tr": "Sahneyi kenarlara uzat"
+  },
+  {
    "zh": "边缘神盾（防果冻）",
    "src": "qml/NodePage.qml",
    "zh-TW": "邊緣神盾（防果凍）",
@@ -61097,6 +61853,20 @@
    "pt-BR": "Suavização das bordas",
    "ru": "Растушёвка краёв",
    "tr": "Kenar yumuşatma geçişi"
+  },
+  {
+   "zh": "边缘舒缓",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "邊緣舒緩",
+   "en": "Edge calming",
+   "ja": "端の緩和",
+   "ko": "가장자리 완화",
+   "es": "Calma de bordes",
+   "fr": "Apaisement des bords",
+   "de": "Randberuhigung",
+   "pt-BR": "Suavização das bordas",
+   "ru": "Смягчение краёв",
+   "tr": "Kenar yatıştırma"
   },
   {
    "zh": "边缘阈值",
@@ -63591,6 +64361,20 @@
    "tr": "Yakalama kartı seçimi"
   },
   {
+   "zh": "采集卡报错全/有限范围时自动纠正，避免黑色死黑或发灰",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "擷取卡回報錯誤的完整/有限範圍時自動修正，避免黑色死黑或發灰",
+   "en": "Corrects a capture that reports the wrong full/limited range, so blacks are neither crushed nor grey",
+   "ja": "キャプチャがフル/リミテッド範囲を誤って報告したときに自動補正し、黒つぶれや黒浮きを防ぎます",
+   "ko": "캡처 장치가 전체/제한 범위를 잘못 알릴 때 자동으로 바로잡아 검은색이 뭉개지거나 회색으로 뜨지 않게 합니다",
+   "es": "Corrige una captura que informa mal el rango completo/limitado, para que los negros no se aplasten ni se vean grises",
+   "fr": "Corrige une capture qui signale la mauvaise plage complète/limitée : les noirs ne sont ni bouchés ni gris",
+   "de": "Korrigiert eine Aufnahme, die den falschen vollen/begrenzten Bereich meldet, damit Schwarz weder absäuft noch grau wirkt",
+   "pt-BR": "Corrige uma captura que informa a faixa completa/limitada errada, para que os pretos não fiquem esmagados nem acinzentados",
+   "ru": "Исправляет захват, сообщающий неверный полный/ограниченный диапазон, чтобы чёрный не проваливался и не был серым",
+   "tr": "Yanlış tam/sınırlı aralık bildiren yakalamayı düzeltir; siyahlar ne ezilir ne de gri görünür"
+  },
+  {
    "zh": "采集卡时钟与系统时钟漂移",
    "src": "src/ui/PerfDiagnostics.cpp",
    "zh-TW": "擷取卡時鐘與系統時鐘漂移",
@@ -64627,6 +65411,20 @@
    "tr": "Keskin Yapı / Güçlü Ton"
   },
   {
+   "zh": "锐利色彩边缘",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "銳利色彩邊緣",
+   "en": "Sharp colour edges",
+   "ja": "くっきりした色の輪郭",
+   "ko": "선명한 색 경계",
+   "es": "Bordes de color nítidos",
+   "fr": "Contours de couleur nets",
+   "de": "Scharfe Farbkanten",
+   "pt-BR": "Bordas de cor nítidas",
+   "ru": "Чёткие цветовые края",
+   "tr": "Keskin renk kenarları"
+  },
+  {
    "zh": "错误",
    "src": "src/ui/bridge/Status.cpp",
    "zh-TW": "錯誤",
@@ -64835,6 +65633,20 @@
    "pt-BR": "Se o espelho falhar, o Veyra se conecta diretamente ao GitHub.",
    "ru": "При сбое зеркала Veyra подключится напрямую к GitHub.",
    "tr": "Yansı sunucu başarısız olursa Veyra doğrudan GitHub'a bağlanır."
+  },
+  {
+   "zh": "镜头移动时，把刚移出画面的真实场景接着显示在两侧，几秒后淡回光晕。只在原画帧上更新；小地图等固定界面不会进入两侧。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "鏡頭移動時，把剛移出畫面的真實場景接著顯示在兩側，幾秒後淡回光暈。只在原畫幀上更新；小地圖等固定介面不會進入兩側。",
+   "en": "When the camera moves, real scenery that just left the picture keeps showing in the side bars, then fades back to the glow after a few seconds. Updated on real frames only; fixed HUD such as a minimap stays out of the bars.",
+   "ja": "カメラが動くと、画面から外れたばかりの実際の風景を両側に表示し、数秒後に光のにじみへ戻します。元のフレームでのみ更新し、ミニマップなどの固定 UI は両側に入りません。",
+   "ko": "카메라가 움직이면 방금 화면 밖으로 나간 실제 장면을 양옆에 이어서 보여 주고, 몇 초 뒤 글로우로 서서히 돌아갑니다. 원본 프레임에서만 갱신되며 미니맵 같은 고정 HUD는 양옆에 들어가지 않습니다.",
+   "es": "Cuando la cámara se mueve, el escenario real que acaba de salir de la imagen sigue visible en las bandas laterales y vuelve al resplandor tras unos segundos. Solo se actualiza con fotogramas reales; el HUD fijo, como un minimapa, no entra en las bandas.",
+   "fr": "Quand la caméra bouge, le décor réel qui vient de sortir de l’image reste visible dans les bandes latérales, puis revient à la lueur après quelques secondes. Mis à jour sur les images réelles uniquement ; l’ATH fixe, comme une mini-carte, reste hors des bandes.",
+   "de": "Bewegt sich die Kamera, bleibt echte Szenerie, die gerade das Bild verlassen hat, in den Seitenbalken sichtbar und blendet nach einigen Sekunden zum Schein zurück. Nur bei echten Bildern aktualisiert; feste HUD-Elemente wie eine Minikarte bleiben draußen.",
+   "pt-BR": "Quando a câmera se move, o cenário real que acabou de sair da imagem continua nas barras laterais e volta ao brilho após alguns segundos. Atualizado só em quadros reais; HUD fixo, como um minimapa, fica fora das barras.",
+   "ru": "Когда камера движется, реальная сцена, только что ушедшая за край кадра, продолжает показываться по бокам и через несколько секунд снова сменяется подсветкой. Обновляется только по настоящим кадрам; неподвижный HUD, например мини-карта, на края не попадает.",
+   "tr": "Kamera hareket ettiğinde resimden yeni çıkan gerçek sahne yan bantlarda görünmeye devam eder ve birkaç saniye sonra ışımaya geri döner. Yalnızca gerçek karelerde güncellenir; mini harita gibi sabit HUD bantlara girmez."
   },
   {
    "zh": "镜头转动速度不稳定。可以换个场景再试，或手动测死区。",
@@ -65353,6 +66165,20 @@
    "pt-BR": "Intensidade de redução de ruído fora da faixa",
    "ru": "Сила шумоподавления вне допустимого диапазона",
    "tr": "Gürültü azaltma gücü aralık dışında"
+  },
+  {
+   "zh": "限制补出帧中的高亮像素，使其不超出前后真实帧在同一位置的范围；减少树叶间 HDR 高光的闪烁。需要光流，开关会重建画面管线",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "限制補出幀中的高亮像素，使其不超出前後真實幀在同一位置的範圍；減少樹葉間 HDR 高光的閃爍。需要光流，開關會重建畫面管線",
+   "en": "Keeps bright pixels of generated frames within what the real frames before and after hold at the same place, reducing HDR highlight shimmer through leaves. Needs optical flow; switching it rebuilds the picture pipeline",
+   "ja": "生成フレームの明るいピクセルを、前後の実フレームの同じ位置の範囲内に収め、木の葉の間の HDR ハイライトのちらつきを抑えます。オプティカルフローが必要で、切り替えると映像パイプラインを再構築します",
+   "ko": "생성된 프레임의 밝은 픽셀을 앞뒤 실제 프레임의 같은 위치 범위 안으로 제한해 나뭇잎 사이 HDR 하이라이트의 깜박임을 줄입니다. 광학 흐름이 필요하며, 켜고 끄면 화면 파이프라인을 다시 만듭니다",
+   "es": "Mantiene los píxeles brillantes de los fotogramas generados dentro de lo que muestran los fotogramas reales anterior y posterior en el mismo lugar, reduciendo el parpadeo de las luces HDR entre las hojas. Necesita flujo óptico; cambiarlo reconstruye la canalización de imagen",
+   "fr": "Maintient les pixels lumineux des images générées dans ce que les images réelles précédente et suivante contiennent au même endroit, ce qui réduit le scintillement des hautes lumières HDR à travers le feuillage. Nécessite le flux optique ; l'activer ou le désactiver reconstruit le pipeline d'image",
+   "de": "Hält helle Pixel generierter Bilder innerhalb dessen, was die echten Bilder davor und danach an derselben Stelle zeigen, und verringert so das Flimmern von HDR-Spitzlichtern durch Laub. Benötigt optischen Fluss; Umschalten baut die Bildpipeline neu auf",
+   "pt-BR": "Mantém os pixels claros dos quadros gerados dentro do que os quadros reais anterior e seguinte mostram no mesmo lugar, reduzindo a cintilação dos realces HDR entre as folhas. Precisa de fluxo óptico; alternar reconstrói o pipeline de imagem",
+   "ru": "Удерживает яркие пиксели сгенерированных кадров в пределах того, что показывают реальные кадры до и после в том же месте, уменьшая мерцание HDR-бликов сквозь листву. Нужен оптический поток; переключение перестраивает конвейер изображения",
+   "tr": "Üretilen karelerdeki parlak pikselleri, önceki ve sonraki gerçek karelerin aynı yerdeki değerleri içinde tutar; yaprakların arasındaki HDR parlamalarının titremesini azaltır. Optik akış gerekir; açıp kapatmak görüntü hattını yeniden kurar"
   },
   {
    "zh": "限制过度的色彩增艳，保留自然小幅润色",
@@ -67371,6 +68197,20 @@
    "tr": "Ön ayar kitaplığında geçersiz bir kare üretimi altyapısı var."
   },
   {
+   "zh": "预设库视频净化参数损坏",
+   "src": "src/engine/PresetLibrary.cpp",
+   "zh-TW": "預設庫的影片淨化參數已損毀",
+   "en": "Video clean-up settings in the preset library are corrupt",
+   "ja": "プリセットライブラリの映像クリーンアップ設定が破損しています",
+   "ko": "프리셋 라이브러리의 영상 정리 설정이 손상되었습니다",
+   "es": "Los ajustes de limpieza de vídeo de la biblioteca están dañados",
+   "fr": "Les paramètres de nettoyage vidéo de la bibliothèque sont corrompus",
+   "de": "Die Einstellungen zur Videobereinigung in der Vorgabenbibliothek sind beschädigt",
+   "pt-BR": "As configurações de limpeza de vídeo na biblioteca de predefinições estão corrompidas",
+   "ru": "Параметры очистки видео в библиотеке пресетов повреждены",
+   "tr": "Ön ayar kitaplığındaki video temizleme ayarları bozuk"
+  },
+  {
    "zh": "预设库视频降噪参数损坏",
    "src": "src/engine/PresetLibrary.cpp",
    "zh-TW": "預設庫的影片降噪參數已損毀",
@@ -69063,6 +69903,34 @@
    "pt-BR": "Desligado por omissão. Aplica-se a NVIDIA HDR10 geração de quadros; utiliza cerca de 32 MiB de VRAM extra a 4K e pode aumentar GPU trabalho. A mudança pode pausar brevemente a imagem.",
    "ru": "По умолчанию. Применяется для NVIDIA HDR10 генерации кадров; использует около 32 МБ дополнительной VRAM при 4К и может увеличить GPU работу. Переключение может ненадолго приостановить картину.",
    "tr": "Varsayılan olarak kapalı. NVIDIA HDR10 kare üretimine uygulanır; 4K'da yaklaşık 32 MiB fazladan VRAM kullanır ve GPU yükünü artırabilir. Değiştirmek görüntüyü kısa süre duraklatabilir."
+  },
+  {
+   "zh": "默认关闭。仅采集卡「自动识别帧率」去重时生效，「60→30」不受影响：迟到的补出帧最多再等 10 ms，不再按采集回调迟到的时间放宽，避免画面队列长期落后、延迟升高；代价是偶尔多丢一帧迟到的补出帧。XeSS 补帧不适用。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。僅擷取卡「自動識別幀率」去重時生效，「60→30」不受影響：遲到的補出幀最多再等 10 ms，不再按擷取回呼遲到的時間放寬，避免畫面佇列長期落後、延遲升高；代價是偶爾多丟一幀遲到的補出幀。XeSS 補幀不適用。",
+   "en": "Off by default. Only applies to capture-card deduplication with \"Auto-Detect Frame Rate\"; \"60→30\" is not affected: a late generated frame waits at most 10 ms more instead of being allowed extra time for a late capture callback, so the display queue cannot stay behind and raise latency; the cost is an occasional extra late generated frame dropped. Not applicable to XeSS FG.",
+   "ja": "既定ではオフ。キャプチャーカードの「フレームレート自動検出」重複除去時のみ有効で、「60→30」には影響しません：遅れた補間フレームの待ち時間を最大 10 ms に固定し、キャプチャーのコールバックの遅れ分だけ延長しないため、表示キューが遅れたままになって遅延が増えるのを防ぎます。代償として遅れた補間フレームをたまに 1 枚多く破棄します。XeSS 補間には適用されません。",
+   "ko": "기본 꺼짐. 캡처 카드의 '프레임률 자동 감지' 중복 제거에서만 적용되며 '60→30'에는 영향이 없습니다. 늦게 도착한 보간 프레임은 최대 10 ms만 더 기다리고 캡처 콜백이 늦은 만큼 기한을 늘리지 않아 표시 대기열이 계속 뒤처져 지연이 늘어나는 것을 막습니다. 대신 늦은 보간 프레임을 가끔 한 장 더 버립니다. XeSS 보간에는 적용되지 않습니다.",
+   "es": "Desactivado por defecto. Solo se aplica a la deduplicación de capturadora con «Detectar FPS automáticamente»; «60→30» no se ve afectado: un fotograma generado tardío espera como máximo 10 ms más, sin ampliar el plazo por el retraso de la llamada de captura, para que la cola de presentación no se quede atrás y suba la latencia; a cambio, de vez en cuando se descarta un fotograma generado tardío más. No se aplica a XeSS FG.",
+   "fr": "Désactivé par défaut. Ne s'applique qu'à la déduplication de carte de capture en « Détection auto de la cadence » ; « 60→30 » n'est pas concerné : une image générée en retard attend au plus 10 ms de plus, sans délai supplémentaire pour un rappel de capture tardif, afin que la file d'affichage ne reste pas en retard et n'augmente pas la latence ; en contrepartie, une image générée tardive de plus est parfois abandonnée. Ne s'applique pas à XeSS FG.",
+   "de": "Standardmäßig aus. Gilt nur für die Duplikatentfernung der Capture-Card mit „Bildrate automatisch erkennen“; „60→30“ ist nicht betroffen: Ein verspäteter generierter Frame wartet höchstens 10 ms länger, statt zusätzlich die Verspätung des Capture-Callbacks zu bekommen, damit die Anzeigewarteschlange nicht dauerhaft zurückliegt und die Latenz steigt; dafür wird gelegentlich ein verspäteter generierter Frame mehr verworfen. Gilt nicht für XeSS-FG.",
+   "pt-BR": "Desativado por padrão. Só se aplica à remoção de duplicados da placa de captura com \"Detectar FPS automaticamente\"; \"60→30\" não é afetado: um quadro gerado atrasado espera no máximo mais 10 ms, sem prazo extra pelo atraso do retorno de captura, para que a fila de exibição não fique para trás e aumente a latência; em troca, às vezes um quadro gerado atrasado a mais é descartado. Não se aplica ao XeSS FG.",
+   "ru": "По умолчанию выкл. Действует только при удалении повторов с карты захвата в режиме «Автоопределение FPS»; «60→30» не затрагивается: опоздавший сгенерированный кадр ждёт не более 10 мс сверх срока, без продления на опоздание обратного вызова захвата, чтобы очередь показа не отставала надолго и задержка не росла; цена — иногда отбрасывается на один опоздавший сгенерированный кадр больше. Не применяется к XeSS FG.",
+   "tr": "Varsayılan olarak kapalı. Yalnızca yakalama kartında \"Kare Hızını Otomatik Algıla\" ile yineleme kaldırmada geçerlidir; \"60→30\" etkilenmez: geciken üretilmiş kare en fazla 10 ms daha bekler, yakalama geri çağrısının gecikmesi kadar ek süre verilmez; böylece gösterim kuyruğu uzun süre geride kalıp gecikmeyi artırmaz. Bedeli, ara sıra geciken bir üretilmiş karenin daha atılmasıdır. XeSS FG için geçerli değildir."
+  },
+  {
+   "zh": "默认关闭。偶尔一次卡顿不再让补帧降档或跳过：只要最近补帧耗时的中位数不超过源帧间隔的 85% 且赶得上本帧对的时限，就保持所选倍数（2X/3X/4X）；持续过载仍会照常降档。不影响「补帧丝滑」的临时 3X。XeSS 补帧不适用。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。偶爾一次卡頓不再讓補幀降檔或跳過：只要最近補幀耗時的中位數不超過來源幀間隔的 85% 且趕得上本幀對的時限，就保持所選倍數（2X/3X/4X）；持續過載仍會照常降檔。不影響「補幀絲滑」的臨時 3X。XeSS 補幀不適用。",
+   "en": "Off by default. A single hitch no longer makes frame generation step down or skip a pair: as long as the median recent frame-generation cost stays within 85% of the source frame interval and still meets this pair's deadline, the selected multiplier (2X/3X/4X) is kept; sustained overload still steps down as usual. Does not affect the temporary 3X of \"Smooth Frame Generation\". Not applicable to XeSS FG.",
+   "ja": "既定ではオフ。一度だけの引っかかりで補間の段階を下げたりペアを飛ばしたりしなくなります：最近の補間処理時間の中央値がソースのフレーム間隔の 85% 以内で、このペアの期限に間に合う限り、選んだ倍率（2X/3X/4X）を維持します。継続的な過負荷では従来どおり段階を下げます。「フレーム補間スムージング」の一時的な 3X には影響しません。XeSS 補間には適用されません。",
+   "ko": "기본 꺼짐. 한 번의 끊김으로 보간 단계를 낮추거나 프레임 쌍을 건너뛰지 않습니다. 최근 보간 처리 시간의 중앙값이 원본 프레임 간격의 85% 이내이고 이번 프레임 쌍의 기한을 맞출 수 있으면 선택한 배율(2X/3X/4X)을 유지하며, 지속적인 과부하에서는 평소처럼 단계를 낮춥니다. '프레임 보간 부드럽게'의 임시 3X에는 영향을 주지 않습니다. XeSS 보간에는 적용되지 않습니다.",
+   "es": "Desactivado por defecto. Un tirón aislado ya no hace que la generación de fotogramas baje de nivel u omita un par: mientras la mediana reciente del coste de generación quede dentro del 85% del intervalo de origen y cumpla el plazo de este par, se mantiene el multiplicador elegido (2X/3X/4X); una sobrecarga sostenida sigue bajando de nivel como siempre. No afecta al 3X temporal de «Suavizado de generación de fotogramas». No se aplica a XeSS FG.",
+   "fr": "Désactivé par défaut. Un à-coup isolé ne fait plus descendre la génération d'images d'un cran ni sauter une paire : tant que la médiane récente du coût de génération reste sous 85 % de l'intervalle source et tient l'échéance de cette paire, le multiplicateur choisi (2X/3X/4X) est conservé ; une surcharge durable fait toujours descendre d'un cran. N'affecte pas le 3X temporaire du « Lissage de génération d'images ». Ne s'applique pas à XeSS FG.",
+   "de": "Standardmäßig aus. Ein einzelner Hänger lässt die Frame-Generation nicht mehr herunterstufen oder ein Paar auslassen: Solange der Median der jüngsten Generierungskosten innerhalb von 85 % des Quell-Frameintervalls bleibt und die Frist dieses Paars erreicht, bleibt der gewählte Multiplikator (2X/3X/4X); anhaltende Überlast stuft weiterhin wie gewohnt herunter. Beeinflusst nicht das vorübergehende 3X von „Glatte Frame-Generierung“. Gilt nicht für XeSS-FG.",
+   "pt-BR": "Desativado por padrão. Um engasgo isolado não faz mais a geração de quadros baixar de nível nem pular um par: enquanto a mediana recente do custo de geração ficar dentro de 85% do intervalo de origem e cumprir o prazo deste par, o multiplicador escolhido (2X/3X/4X) é mantido; sobrecarga contínua ainda baixa de nível normalmente. Não afeta o 3X temporário da \"Suavização de geração de quadros\". Não se aplica ao XeSS FG.",
+   "ru": "По умолчанию выкл. Единичный рывок больше не заставляет генерацию кадров снижать уровень или пропускать пару: пока медиана недавних затрат на генерацию укладывается в 85% исходного интервала кадра и успевает к сроку этой пары, выбранный множитель (2X/3X/4X) сохраняется; при постоянной перегрузке уровень по-прежнему снижается. Не влияет на временный 3X режима «Плавная генерация кадров». Не применяется к XeSS FG.",
+   "tr": "Varsayılan olarak kapalı. Tek bir takılma artık kare üretiminin kademe düşürmesine veya bir çifti atlamasına yol açmaz: son üretim maliyetinin medyanı kaynak kare aralığının yüzde 85'i içinde kaldığı ve bu çiftin süresine yetiştiği sürece seçilen çarpan (2X/3X/4X) korunur; sürekli aşırı yükte yine her zamanki gibi kademe düşürülür. \"Akıcı Kare Üretimi\"nin geçici 3X'ini etkilemez. XeSS FG için geçerli değildir."
   },
   {
    "zh": "默认关闭。开启使用 DeckLink 原生接口，关闭使用 DirectShow。需安装 Desktop Video 驱动；切换后重新选择设备和格式并连接，不写入驱动永久配置。",

@@ -352,7 +352,7 @@ void QmlPlayerBridge::setCompareSplitAt(double fx) {
 }
 int QmlPlayerBridge::aspectMode() const { return impl_->screenFillActive ? 2 : impl_->aspectMode; }
 void QmlPlayerBridge::setAspectMode(int value) {
-    if (value < 0 || value > engine::PreviewView::kAdaptiveWideMode || (impl_->aspectMode == value && !impl_->screenFillActive)) return;
+    if (value < 0 || value > engine::PreviewView::kMaxMode || (impl_->aspectMode == value && !impl_->screenFillActive)) return;
     impl_->aspectMode = value;
     impl_->screenFillActive = false;
     impl_->prefs[QStringLiteral("aspect")] = value;
@@ -470,6 +470,89 @@ void QmlPlayerBridge::setAdaptiveZoom(int value) {
     i.prefsSaveTimer->start();
     emit compareChanged();
 }
+int QmlPlayerBridge::adaptiveProfile() const { return impl_->adaptiveProfile; }
+void QmlPlayerBridge::setAdaptiveProfile(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 1);
+    if (i.adaptiveProfile == value) return;
+    i.adaptiveProfile = value;
+    i.prefs[QStringLiteral("adaptiveProfile")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAdaptiveWideMode) {
+        view.adaptiveProfile = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::adaptiveCentre() const { return impl_->adaptiveCentre; }
+void QmlPlayerBridge::setAdaptiveCentre(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 80);
+    if (i.adaptiveCentre == value) return;
+    i.adaptiveCentre = value;
+    i.prefs[QStringLiteral("adaptiveCentre")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAdaptiveWideMode) {
+        view.adaptiveCentre = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::adaptiveSoften() const { return impl_->adaptiveSoften; }
+void QmlPlayerBridge::setAdaptiveSoften(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 100);
+    if (i.adaptiveSoften == value) return;
+    i.adaptiveSoften = value;
+    i.prefs[QStringLiteral("adaptiveSoften")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAdaptiveWideMode) {
+        view.adaptiveSoften = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+bool QmlPlayerBridge::edgeHistory() const { return impl_->edgeHistory; }
+void QmlPlayerBridge::setEdgeHistory(bool value) {
+    auto& i = *impl_;
+    if (i.edgeHistory == value) return;
+    i.edgeHistory = value;
+    i.prefs[QStringLiteral("edgeHistory")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAmbientEdgesMode) {
+        view.edgeHistory = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::edgeHistoryStrength() const { return impl_->edgeHistoryStrength; }
+void QmlPlayerBridge::setEdgeHistoryStrength(int value) {
+    auto& i = *impl_;
+    value = engine::PreviewView::clampEdgeHistoryStrength(value);
+    if (i.edgeHistoryStrength == value) return;
+    i.edgeHistoryStrength = value;
+    i.prefs[QStringLiteral("edgeHistoryStrength")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAmbientEdgesMode) {
+        view.edgeHistoryStrength = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::balancedStretch() const { return impl_->balancedStretch; }
+void QmlPlayerBridge::setBalancedStretch(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 100);
+    if (i.balancedStretch == value) return;
+    i.balancedStretch = value;
+    i.prefs[QStringLiteral("balancedStretch")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kBalancedFillMode) {
+        view.balancedStretch = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
 void QmlPlayerBridge::applyAspect(bool force) {
     auto& i = *impl_;
     const int mode = i.screenCropPreview ? 0 : i.screenFillActive ? 2 : i.aspectMode;
@@ -485,6 +568,14 @@ void QmlPlayerBridge::applyAspect(bool force) {
     if(mode==engine::PreviewView::kAdaptiveWideMode){
         view.adaptivePreservation=i.adaptivePreservation;
         view.adaptiveZoom=i.adaptiveZoom;
+        view.adaptiveProfile=i.adaptiveProfile;
+        view.adaptiveCentre=i.adaptiveCentre;
+        view.adaptiveSoften=i.adaptiveSoften;
+    }
+    if(mode==engine::PreviewView::kBalancedFillMode)view.balancedStretch=i.balancedStretch;
+    if(mode==engine::PreviewView::kAmbientEdgesMode){
+        view.edgeHistory=i.edgeHistory;
+        view.edgeHistoryStrength=i.edgeHistoryStrength;
     }
     view.displayAspect=dar>0&&image.height()>0&&std::abs(dar-double(image.width())/image.height())>.001?dar:0;
     i.engine.previewView(view);

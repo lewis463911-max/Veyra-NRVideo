@@ -9,7 +9,8 @@
 cbuffer YuvParams : register(b0)
 {
     float4 colorParams0; // x=range (0 full, 1 limited, 2 limited luma/full chroma) y=matrix z=transfer w=bit depth class
-    uint4 yuvDimensions; // x=width y=height z=bit0 nativeHDR, bit1 BT2020 primaries; w=chroma location
+    uint4 yuvDimensions; // x=width y=height z=bit0 nativeHDR, bit1 BT2020 primaries; w=chroma location (bits 0-7), bit 8 luma-guided chroma,
+                         // bits 16..23 / 24..31 signed Cb / Cr centre correction in 1/16 10-bit code steps (per-device, usually 0)
     float4 toneMapParams; // x=validated source peak nits, y=SDR target peak nits
                           // Custom: z=exposure in EV, w=shoulder (1.0 = the
                           // previous fixed knee). z/w were unused before.
@@ -65,8 +66,11 @@ float3 YuvToRgb(float y, float2 uv)
     bool limitedLuma=colorParams0.x>0.5,limitedChroma=limitedLuma&&colorParams0.x<1.5;
     float yy=limitedLuma?(y*scale-black)/(white-black):y*scale/maximum;
     yy=saturate(yy);
-    float uu=(uv.x*scale-middle)/(limitedChroma?span:maximum);
-    float vv=(uv.y*scale-middle)/(limitedChroma?span:maximum);
+    // Per-device chroma centre correction, 10-bit codes rescaled to this depth.
+    const float codeUnit=(maximum+1.0)/1024.0/16.0;
+    const float2 centreFix=float2(asint(yuvDimensions.w<<8)>>24,asint(yuvDimensions.w)>>24)*codeUnit;
+    float uu=(uv.x*scale+centreFix.x-middle)/(limitedChroma?span:maximum);
+    float vv=(uv.y*scale+centreFix.y-middle)/(limitedChroma?span:maximum);
 
     if(colorParams0.y>1.5){
         // BT.2020 non-constant-luminance coefficients.
@@ -144,9 +148,37 @@ float3 DoviP5ToPqBt2020(float luma,float2 chroma)
     return NitsToPq(mul(float3x3(dv3.xyz,dv4.xyz,dv5.xyz),PqToNits(pq)));
 }
 
+// Luma-guided chroma (joint bilateral upsampling). yuvDimensions.w bit 8 asks
+// for it. Each chroma sample keeps its ordinary bilinear (or 4:2:2 phase)
+// weight, scaled by how close the luma of the block it was taken from is to
+// this pixel's luma. Colour then stops at a luma edge instead of bleeding
+// one or two pixels across it (red text, HUD outlines, thin coloured lines).
+// Where the neighbouring blocks share one luma level - isoluminant edges and
+// flat areas - every factor is equal and the result is the plain filter. The
+// output is a convex mix of the stored samples, so it cannot ring or clip.
+static const uint kGuidedChromaFlag = 0x100u;
+float GuidedChromaWeight(float centre, float guide)
+{
+    // 1/sigma in normalised code values: sigma is about nine 8-bit codes.
+    const float d = (centre - guide) * 28.0;
+    return exp2(-d * d) + 1e-4;
+}
+float GuideLuma(int2 lumaPos, int2 span)
+{
+    const int2 last = int2(yuvDimensions.xy) - 1;
+    float sum = 0.0;
+    for (int y = 0; y < span.y; ++y)
+        for (int x = 0; x < span.x; ++x)
+            sum += lumaPlane[clamp(lumaPos + int2(x, y), int2(0, 0), last)];
+    return sum / float(span.x * span.y);
+}
+
 float2 ReconstructChroma(uint2 pixel)
 {
-    uint location=yuvDimensions.w;
+    const bool guided = (yuvDimensions.w & kGuidedChromaFlag) != 0u;
+    uint location=yuvDimensions.w & 0xFFu;
+    // Guided reconstruction never falls back to nearest-neighbour chroma.
+    if(guided && location==0)location=1;
 #ifdef VEYRA_P210
     // Horizontal 4:2:2 filtering, with a separate chroma row for every luma row.
     const uint pair = pixel.x / 2;
@@ -155,7 +187,13 @@ float2 ReconstructChroma(uint2 pixel)
     const bool odd = (pixel.x & 1) != 0;
     if(location==0 || (!centered && !odd))return chroma;
     const int neighbor = clamp(int(pair) + (centered && !odd ? -1 : 1), 0, int(yuvDimensions.x / 2) - 1);
-    return lerp(chroma, chromaPlane[uint2(neighbor, pixel.y)], centered ? 0.25 : 0.5);
+    const float2 adjacent = chromaPlane[uint2(neighbor, pixel.y)];
+    const float phase = centered ? 0.25 : 0.5;
+    if(!guided)return lerp(chroma, adjacent, phase);
+    const float centre = lumaPlane[pixel];
+    const float own = (1.0 - phase) * GuidedChromaWeight(centre, GuideLuma(int2(pair * 2, pixel.y), int2(2, 1)));
+    const float other = phase * GuidedChromaWeight(centre, GuideLuma(int2(neighbor * 2, pixel.y), int2(2, 1)));
+    return (chroma * own + adjacent * other) / (own + other);
 #else
     if(location==0)return chromaPlane[pixel/2];
     // Chroma sample origin in luma pixel-center coordinates. Respect MPEG
@@ -170,11 +208,21 @@ float2 ReconstructChroma(uint2 pixel)
     int2 base=int2(floor(position));float2 fraction=frac(position);
     // Clamp to the visible chroma extent, not decoder allocation padding.
     int2 last=int2((yuvDimensions.xy+1)/2)-1;
-    float2 a=chromaPlane[clamp(base,int2(0,0),last)];
-    float2 b=chromaPlane[clamp(base+int2(1,0),int2(0,0),last)];
-    float2 c=chromaPlane[clamp(base+int2(0,1),int2(0,0),last)];
-    float2 d=chromaPlane[clamp(base+int2(1,1),int2(0,0),last)];
-    return lerp(lerp(a,b,fraction.x),lerp(c,d,fraction.x),fraction.y);
+    const int2 ia=clamp(base,int2(0,0),last);
+    const int2 ib=clamp(base+int2(1,0),int2(0,0),last);
+    const int2 ic=clamp(base+int2(0,1),int2(0,0),last);
+    const int2 id=clamp(base+int2(1,1),int2(0,0),last);
+    float2 a=chromaPlane[ia];
+    float2 b=chromaPlane[ib];
+    float2 c=chromaPlane[ic];
+    float2 d=chromaPlane[id];
+    if(!guided)return lerp(lerp(a,b,fraction.x),lerp(c,d,fraction.x),fraction.y);
+    const float centre=lumaPlane[pixel];
+    const float wa=(1.0-fraction.x)*(1.0-fraction.y)*GuidedChromaWeight(centre,GuideLuma(ia*2,int2(2,2)));
+    const float wb=fraction.x*(1.0-fraction.y)*GuidedChromaWeight(centre,GuideLuma(ib*2,int2(2,2)));
+    const float wc=(1.0-fraction.x)*fraction.y*GuidedChromaWeight(centre,GuideLuma(ic*2,int2(2,2)));
+    const float wd=fraction.x*fraction.y*GuidedChromaWeight(centre,GuideLuma(id*2,int2(2,2)));
+    return (a*wa+b*wb+c*wc+d*wd)/(wa+wb+wc+wd);
 #endif
 }
 

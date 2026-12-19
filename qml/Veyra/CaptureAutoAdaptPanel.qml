@@ -32,6 +32,8 @@ ColumnLayout {
     }
     onPickListChanged: autoPick()
     readonly property var plans: result.plans || []
+    // Card-specific tuning for the Elgato 4K Pro (veyra.elgato4KPro, Elgato4KPro.h).
+    readonly property var proCard: { revision; return open ? veyra.elgato4KPro() : ({}) }
     visible: open
     onOpenChanged: if (open) { deviceChosen = false; revision++; autoPick() }
     Connections { target: veyra; function onCaptureChanged() { if (panel.open) panel.revision++ } }
@@ -144,6 +146,59 @@ ColumnLayout {
                     text: qsTr("识别为：") + (panel.result.tierLabel || "")
                     color: Theme.t2
                     font.family: Theme.fontUi; font.pixelSize: Theme.fsSmall
+                }
+                Rectangle {
+                    objectName: "capture-auto-adapt-elgato-4kpro"
+                    visible: !!panel.proCard.detected
+                    Layout.fillWidth: true
+                    implicitHeight: proBody.implicitHeight + 20
+                    radius: 10
+                    color: Theme.card3
+                    border.width: 1
+                    border.color: panel.proCard.applied ? Theme.accent : Theme.stroke
+                    ColumnLayout {
+                        id: proBody
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Text {
+                                text: qsTr("Elgato 4K Pro 画质设置")
+                                color: Theme.t1
+                                font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold
+                            }
+                            VTag { text: qsTr("低延迟"); kind: "acc" }
+                            Item { Layout.fillWidth: true }
+                            VButton {
+                                objectName: "capture-auto-adapt-elgato-4kpro-apply"
+                                text: panel.proCard.applied ? qsTr("已应用") : qsTr("应用")
+                                primary: !panel.proCard.applied
+                                onClicked: if (veyra.applyElgato4KProQuality()) panel.revision++
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: panel.proCard.tenBit
+                                  ? qsTr("10-bit HDR 格式：开启锐利色彩边缘、轻度自适应锐化和自动黑位校正；10-bit 不会出现色带，所以不去色带。不加帧缓冲，GPU 开销约 0.5–0.7 ms（4K）。")
+                                  : qsTr("8-bit 格式：开启锐利色彩边缘、轻度去色带、轻度自适应锐化和自动黑位校正。不加帧缓冲，GPU 开销约 0.5–0.7 ms（4K）。")
+                            color: Theme.t2
+                            font.family: Theme.fontUi; font.pixelSize: Theme.fsSmall
+                        }
+                        Repeater {
+                            model: panel.proCard.tips || []
+                            Text {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: "• " + modelData
+                                color: Theme.t2
+                                font.family: Theme.fontUi; font.pixelSize: Theme.fsSmall
+                            }
+                        }
+                    }
                 }
                 Text {
                     Layout.topMargin: 4

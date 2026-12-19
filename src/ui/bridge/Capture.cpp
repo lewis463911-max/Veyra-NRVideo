@@ -2,6 +2,7 @@
 #include "../QmlPlayerBridge_p.h"
 #include "veyra/source/WasapiAudioInput.h"
 #include "veyra/source/CaptureAutoAdapt.h"
+#include "veyra/source/Elgato4KPro.h"
 #include "VirtualCaptureAudioSetup.h"
 #include <QGuiApplication>
 #include <QWindow>
@@ -1285,6 +1286,75 @@ bool QmlPlayerBridge::applyCaptureAutoAdapt(const QString& key, int colorSpace, 
     return true;
 }
 
+
+namespace {
+// 10-bit when the selected format is P010 / P210 / Y210 (the card's 2160p60 HDR modes).
+bool selectedCaptureTenBit(const std::vector<source::CaptureFormat>& formats, const std::wstring& key) {
+    for (const auto& f : formats)
+        if (f.key == key) return source::captureAdaptPixel(f.pixel).tenBit;
+    return false;
+}
+}
+
+QVariantMap QmlPlayerBridge::elgato4KPro() const {
+    QVariantMap out{{"detected", false}};
+    const source::CaptureDevice* device = nullptr;
+    for (const auto& d : impl_->captureVideo) if (d.path == impl_->captureDevice) { device = &d; break; }
+    if (!device || !source::isElgato4KPro(device->name)) return out;
+    const bool tenBit = selectedCaptureTenBit(impl_->captureFormatList, impl_->captureFormatKey);
+    const auto* node = impl_->chain.firstOf(engine::EffectType::VideoDenoise);
+    out["detected"] = true;
+    out["name"] = utf8Of(device->name);
+    out["tenBit"] = tenBit;
+    out["applied"] = node && node->enabled && node->videoDenoise == source::elgato4KProCleanup(tenBit) &&
+                     settings().captureBuffer == source::kElgato4KProBuffer;
+    out["tips"] = QStringList{
+        tr("Windows HDR 已开启时，「应用」会先切到这张卡的 2160p60 10-bit HDR 格式（HDR · PQ），8-bit 格式无法采集 HDR。"),
+        tr("HDR 10-bit 只在 2160p60 采集；1440p120/144 和 1080p240 是 8-bit SDR。主机开 4K60 HDR 时选「HDR 画面」，120 Hz 游戏选「高刷新率」。"),
+        tr("主机的 RGB 范围设为「自动」或「有限」，HDMI 输出关掉 DSC；自动黑位校正会兜底范围设错的画面。"),
+        tr("显示器接在卡的直通口（最高 4K240 / VRR / HDR），直通画面不经过采集，不影响 Veyra 里的画质。"),
+        tr("插在至少 x4 通道的 PCIe 插槽：2160p60 HDR 接近 PCIe 2.0 x4 的带宽上限，通道不足会掉帧。")};
+    return out;
+}
+
+bool QmlPlayerBridge::applyElgato4KProQuality() {
+    if (!elgato4KPro().value("detected").toBool()) { emit notice(tr("当前选择的采集卡不是 Elgato 4K Pro"), true); return false; }
+    // With Windows HDR on, take the card's 2160p60 10-bit HDR plan first: an 8-bit
+    // format (YUY2 / NV12) cannot carry HDR and an explicit HDR colour on it fails.
+    bool hdrPlan = false;
+    for (const auto& entry : captureAutoAdapt(0).value("plans").toList()) {
+        const auto plan = entry.toMap();
+        if (plan.value("id").toString() != QLatin1String("hdr") || !plan.value("available").toBool()) continue;
+        hdrPlan = plan.value("selected").toBool() ||
+                  applyCaptureAutoAdapt(plan.value("key").toString(), plan.value("colorSpace").toInt(), plan.value("contentRate").toInt());
+        break;
+    }
+    const bool tenBit = selectedCaptureTenBit(impl_->captureFormatList, impl_->captureFormatKey);
+    if (!videoDenoiseEnabled()) setVideoDenoiseEnabled(true);
+    auto* node = impl_->chain.firstOf(engine::EffectType::VideoDenoise);
+    if (!node || !node->enabled) return false; // addEffect / setEffectEnabled already said why
+    const auto before = node->videoDenoise;
+    const auto tuned = source::elgato4KProCleanup(tenBit);
+    if (before != tuned) {
+        const bool wasValid = chainValid();
+        node->videoDenoise = tuned;
+        if (!impl_->revalidate(true)) {
+            const auto error = impl_->validation.message;
+            node->videoDenoise = before;
+            impl_->revalidate();
+            emit notice(uiText(error), true);
+            return false;
+        }
+        emit settingsChanged();
+        emitParameterChanged(&QmlPlayerBridge::videoDenoiseChanged, wasValid);
+    }
+    setCaptureBufferMode(int(source::kElgato4KProBuffer));
+    veyra::log::info("capture-elgato-4kpro", std::format("quality applied hdrPlan={} tenBit={} deband={} sharpen={} buffer={}",
+        int(hdrPlan), int(tenBit), tuned.deband, tuned.sharpen, source::captureBufferModeKey(source::kElgato4KProBuffer)));
+    emit captureChanged();
+    emit notice(tr("已应用 4K Pro 画质设置：锐利色彩边缘、去色带、自适应锐化、自动黑位校正，采集缓冲改为 1 帧（下次连接生效）"), false);
+    return true;
+}
 
 // What the running source's transfer actually resolved to. The colour panel shows it
 // so "the stream declared SDR" can be told apart from "we fell back to SDR", which is

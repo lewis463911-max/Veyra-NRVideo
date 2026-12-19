@@ -79,6 +79,7 @@
 #include "veyra/engine/ColorLut.h"
 #include "veyra/engine/Subtitles.h"
 #include "veyra/engine/PlaybackRate.h"
+#include "veyra/engine/PreviewView.h"
 #include "veyra/sink/WasapiAudioSink.h"
 #include "veyra/source/CaptureFormatSelection.h"
 #include "veyra/source/CaptureCapabilityRange.h"
@@ -879,7 +880,10 @@ struct QmlPlayerBridge::Impl {
     bool compareBase = false;
     double compareSplit = 0.5;
     int aspectMode = 0, aspectApplied = 0;
-    int adaptivePreservation = 87, adaptiveZoom = 0;
+    int adaptivePreservation = 87, adaptiveZoom = 0, balancedStretch = 50;
+    int adaptiveProfile = 0, adaptiveCentre = 25, adaptiveSoften = 50;
+    bool edgeHistory = false;
+    int edgeHistoryStrength = engine::PreviewView::kEdgeHistoryStrengthMax;
     uint64_t aspectSession = 0;
     std::jthread gpuSampler;                 // joined before gpuUtil goes away
     std::filesystem::path prefsFile() const { return dataDir / L"qml-preferences.v1.json"; }

@@ -18,6 +18,7 @@
 #include "veyra/engine/DisplayStateService.h"
 #include "veyra/engine/FullscreenFrameStats.h"
 #include "veyra/engine/GpuOverlayPass.h"
+#include "veyra/engine/EdgeHistory.h"
 #include <chrono>
 #include <array>
 #include <optional>
@@ -225,6 +226,20 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> adaptiveBlit_;
     pipeline::ComputePass adaptiveMotionPass_;
     bool adaptivePassesAttempted_=false;
+    // Ambient-edges aspect mode: the same blit with the bars filled (PresentAmbient_ps).
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> ambientBlit_;
+    bool ambientPassAttempted_=false;
+    bool ensureAmbientPass(gfx::D3D12DeviceContext&,pipeline::EnhanceGraph&);
+    // Ambient edges' optional real-scenery history (EdgeHistory.h). Key and frame
+    // id identify the last real frame it consumed; ran_ says the history was
+    // updated since the bars last disappeared (only then is it drawn).
+    EdgeHistory edgeHistory_;
+    uint64_t edgeHistoryKey_=~0ull,edgeHistoryFrameId_=~0ull;
+    bool edgeHistoryRan_=false;
+    // Comfort adaptive-ultrawide curve with edge calming (PresentComfort_ps).
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> comfortBlit_;
+    bool comfortPassAttempted_=false;
+    bool ensureComfortPass(gfx::D3D12DeviceContext&,pipeline::EnhanceGraph&);
     pipeline::ComputePass presentMotionPass_;
     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>,2> presentMotion_;
     pipeline::ComputePass amdObjectDepthPass_;

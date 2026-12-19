@@ -16,6 +16,11 @@ float decode(float v) {
     return v<=0.04045?v/12.92:pow((v+0.055)/1.055,2.4);
 }
 groupshared float4 sYuy2[16][9];
+float GuidedChromaWeight(float centre,float guide){
+    // 1/sigma in normalised code values: sigma is about nine 8-bit codes.
+    const float d=(centre-guide)*28.0;
+    return exp2(-d*d)+1e-4;
+}
 
 [numthreads(16,16,1)]
 void main(uint3 p : SV_DispatchThreadID, uint3 gtid : SV_GroupThreadID, uint3 gid : SV_GroupID, uint lane : SV_GroupIndex) {
@@ -35,14 +40,26 @@ void main(uint3 p : SV_DispatchThreadID, uint3 gtid : SV_GroupThreadID, uint3 gi
     float2 cbcr=pair.yw;
     // Centered 4:2:2 sits halfway between the two luma samples. Only
     // the first pixel in each tile lacks its left neighbour in shared memory.
-    const bool centered=chromaLocation!=0u && (chromaLocation&1u)==0u;
-    if(centered){
-        float2 adjacent;
-        if(p.x&1u)adjacent=sYuy2[gtid.y][pairX+1u].yw;
-        else if(pairX>0u)adjacent=sYuy2[gtid.y][pairX-1u].yw;
-        else adjacent=packedYuy2[uint2(max(1u,p.x>>1u)-1u,p.y)].yw;
-        cbcr=lerp(cbcr,adjacent,0.25);
-    }else if(p.x&1)cbcr=0.5*(cbcr+sYuy2[gtid.y][pairX+1u].yw);
+    // Bit 8 of chromaLocation asks for luma-guided chroma: each chroma pair
+    // is weighted by how close its pair's luma is to this pixel's luma, so
+    // colour stops at luma edges instead of bleeding across them.
+    const uint location=chromaLocation&0xFFu;
+    const bool guided=(chromaLocation&0x100u)!=0u;
+    const bool centered=location!=0u && (location&1u)==0u;
+    if(centered||(p.x&1u)){
+        float4 adjacentPair;
+        if(p.x&1u)adjacentPair=sYuy2[gtid.y][pairX+1u];
+        else if(pairX>0u)adjacentPair=sYuy2[gtid.y][pairX-1u];
+        else adjacentPair=packedYuy2[uint2(max(1u,p.x>>1u)-1u,p.y)];
+        const float phase=centered?0.25:0.5;
+        if(!guided){
+            cbcr=centered?lerp(cbcr,adjacentPair.yw,0.25):0.5*(cbcr+adjacentPair.yw);
+        }else{
+            const float own=(1.0-phase)*GuidedChromaWeight(y,0.5*(pair.x+pair.z));
+            const float other=phase*GuidedChromaWeight(y,0.5*(adjacentPair.x+adjacentPair.z));
+            cbcr=(cbcr*own+adjacentPair.yw*other)/(own+other);
+        }
+    }
     float2 uv=cbcr-128.0/255.0;
     if(limited>0.5){y=(y-16.0/255.0)*(255.0/219.0);uv*=255.0/224.0;}
     // Preserve head/footroom until the final RGB gamut clamp. Clipping Y

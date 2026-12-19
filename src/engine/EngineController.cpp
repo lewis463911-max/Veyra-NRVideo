@@ -959,7 +959,7 @@ constexpr std::array gpuTraceStageNames{
     "BeautyNode4","BeautyNode5","BeautyDetect","HudMask","HudRepair","HudMotion",
     "HudCompose1","HudCompose2","HudCompose3","HudCompose4","HudCompose5","HudCompose6","HudCompose7",
     "BorderGuard1","BorderGuard2","BorderGuard3","BorderGuard4","BorderGuard5","BorderGuard6","BorderGuard7",
-    "NrPrep","FgAntiFlicker"
+    "NrPrep","FgAntiFlicker","SourceDeflicker"
 };
 static_assert(gpuTraceStageNames.size()==size_t(diagnostics::GpuStage::Count));
 const char* frameTraceKind(pipeline::FrameKind kind){
@@ -2184,6 +2184,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // A/B: the capacity wait before it followed the measured callback jitter.
             static const bool fixedCapacityWait=GetEnvironmentVariableW(L"VEYRA_TEST_FIXED_CAPACITY_WAIT",nullptr,0)>0;
             LiveArrivalSmoother liveArrival;int64_t liveGeneratedGrace=kLiveGeneratedGrace100ns,nextLiveAnchorLog=0;
+            // 补帧精确时限 (fgTightGrace): content-clock pairs seen with it on, and those whose
+            // grace it narrowed (late callback), for the periodic live-fg-grace log line.
+            uint64_t tightGracePairs=0,tightGraceNarrowed=0;
             LiveCapturePacer capturePacer;
             bool capturePacerActive=false;
             FgCostSettling vfgCostSettling;
@@ -2260,6 +2263,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             bool testReplayDropPending=false;
             int64_t nextFgAdmissionLog=0,nextFgRejectionLog=0;
             uint64_t fgAdmittedPairs=0,fgRejectedPairs=0,fgReducedPairs=0;int64_t nextFgReducedLog=0;
+            // 保持补帧倍数 (fgMedianHeadroom): pairs admitted on the median group that the p95
+            // check would have stepped down or skipped, for the fg-median-headroom log line.
+            uint64_t medianHeadroomPairs=0;int64_t nextMedianHeadroomLog=0;
             std::atomic<uint64_t> historyResets=0,presentationDrains=0,presentationCompletedReal=0,presentationSkippedGenerated=0,presentationCancelledJobs=0;
             std::atomic<uint64_t> presentationGeneration{0};
             std::unique_ptr<LiveGpuScheduler> liveScheduler;
@@ -5298,7 +5304,26 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 }
                             }
                         }else{
-                            admitted=!stretchedHold&&!held&&!fullTierCooling&&sustainable&&fgBudget.admitBy(deadline,earliest);
+                            // 保持补帧倍数 (fgMedianHeadroom, off by default; CodyKoInABox 4fed5707, #496):
+                            // keep the requested multiplier when the median group fits 85% of the
+                            // full-tier interval and this deadline, where the p95 rule (the maximum
+                            // below 20 samples) would step 3X/4X down or skip a 2X pair after one
+                            // hitch. Cooldowns, holds and history resets keep the p95 rule; the
+                            // learned phase floor above is unchanged. Off: admitPair() is the
+                            // original sustainable&&admitBy(deadline,earliest), side effects included.
+                            const bool medianHeadroom=options.settings.fgMedianHeadroom&&!stretchedHold&&!held&&!fullTierCooling&&
+                                !warmingHistory&&!historyReset&&pairFgMultiplier>=2&&
+                                fgBudget.hasMultiFrameHeadroom(now,fullTierInterval(nominalPhaseInterval),deadline,elapsed,presentP95,captureQueuedGpuMs);
+                            admitted=!stretchedHold&&!held&&!fullTierCooling&&fgBudget.admitPair(deadline,earliest,sustainable,medianHeadroom);
+                            if(medianHeadroom&&!(sustainable&&deadline>=earliest)){
+                                ++medianHeadroomPairs;
+                                if(now>=nextMedianHeadroomLog){
+                                    nextMedianHeadroomLog=now+10000000;
+                                    veyra::log::info("fg-median-headroom",std::format("timeline=capture-pair revision={} backend={} requested={}X keptPairs={} p95PredictedMs={:.3f} intervalMs={:.3f} remainingMs={:.3f} (保持补帧倍数: admitted on the median group; session total)",
+                                        options.settings.revision,frameGenerationBackendName(options.settings.frameGenerationBackend),pairFgMultiplier,medianHeadroomPairs,
+                                        fgBudget.predicted(now,false).value_or(-1),double(fullTierInterval(nominalPhaseInterval))/10000,double(deadline-now)/10000));
+                                }
+                            }
                         }
                         if(observePhase&&!admitted&&!dryRun&&!fullTierCooling&&!precedingHalfRatePair)pairLatency.observe(now,neededPhase);
                         if(admitted&&!warmingHistory&&!historyReset){
@@ -5521,10 +5546,19 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         }
                         const bool fullTierCooling=lowerTier&&!warmingHistory&&!historyReset&&(now<fullTierCooldownUntil||fullTierProbeDisabled);
                         const bool fileSustainable=!lowerTier||warmingHistory||fgBudget.sustainableForInterval(now,nominalInterval,blit,queuedGpuMs);
-                        const auto originalAdmission=fgBudget.admitFile(now,firstDeadline,deadline,outputInterval,elapsed,blit,first,warmingHistory,queuedGpuMs,options.settings.fgStrictAdmission);
-                        const bool overloadProbe=originalAdmission&&!retainedFits&&!fullTierCooling&&fileSustainable&&vfgOverload.allowProbe(now);
+                        // 保持补帧倍数 (fgMedianHeadroom, off by default; CodyKoInABox 4fed5707, #496): as
+                        // on live capture, a strict first-output miss or a p95 hitch keeps the requested
+                        // multiplier while the median group fits 85% of the source interval and the last
+                        // deadline. Severe retained overload (retainedFits) and cooldowns stay in force.
+                        // Off: admitFile and the overload probe run exactly as before.
+                        const bool medianHeadroom=options.settings.fgMedianHeadroom&&retainedFits&&!fullTierCooling&&
+                            !warmingHistory&&!historyReset&&previewFgMultiplier>=2&&
+                            fgBudget.hasMultiFrameHeadroom(now,nominalInterval,deadline,elapsed,blit,queuedGpuMs);
+                        const auto originalAdmission=medianHeadroom?fgBudget.admitBy(deadline,deadline):
+                            fgBudget.admitFile(now,firstDeadline,deadline,outputInterval,elapsed,blit,first,warmingHistory,queuedGpuMs,options.settings.fgStrictAdmission);
+                        const bool overloadProbe=!medianHeadroom&&originalAdmission&&!retainedFits&&!fullTierCooling&&fileSustainable&&vfgOverload.allowProbe(now);
                         if(overloadProbe)veyra::log::info("vfg-overload-probe",std::format("source={} requested={} probeIntervalMs=30000 (one full group using original admission; no deadline extension)",batch.identity.sourceFrameId,options.fgMultiplier));
-                        const auto admitted=!fullTierCooling&&fileSustainable&&originalAdmission&&(retainedFits||overloadProbe);
+                        const auto admitted=!fullTierCooling&&(medianHeadroom||fileSustainable)&&originalAdmission&&(retainedFits||overloadProbe);
                         if(admitted&&!warmingHistory&&!historyReset){
                             fullTierStepDownStreak=0;
                             if(lowerTier&&fullTierBackoffShift>0){
@@ -5984,7 +6018,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             }else vblankNudge100ns=std::max<int64_t>(0,vblankNudge100ns-2000);
                         }else vblankNudge100ns=0;
                         const auto presentAnchor=fgHeld?liveInputReady:(smoothedAnchor+vblankNudge100ns);
-                        liveGeneratedGrace=liveGeneratedGrace100ns(liveInputReady,presentAnchor);
+                        // 补帧精确时限 (fgTightGrace, off by default): on the content clock keep the plain
+                        // 10 ms grace (LivePresentationTiming.h). Off, this is the callback-widened grace.
+                        liveGeneratedGrace=liveGeneratedGrace100ns(liveInputReady,presentAnchor,smoothContentAnchor,options.settings.fgTightGrace);
+                        if(options.settings.fgTightGrace&&smoothContentAnchor){
+                            ++tightGracePairs;
+                            tightGraceNarrowed+=liveGeneratedGrace<liveGeneratedGrace100ns(liveInputReady,presentAnchor);
+                        }
                         liveTimeline.resetPair(out.batch.identity.epoch,out.batch.b100ns,presentAnchor,options.fg&&!fgHeld?pairDelay:0,paceSourcePts);
                         paceRephasedReal=!fgHeld&&precedingHalfRatePair&&precedingHalfRatePair->anchored(out.batch.identity.epoch)&&
                             (capturePairDecision==pipeline::EnhanceGraph::FgDecision::Skip||capturePairDecision==pipeline::EnhanceGraph::FgDecision::Seed)&&out.batch.count==1;
@@ -5992,6 +6032,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         if(smoothedCapacity&&host100ns()>=nextLiveAnchorLog){
                             nextLiveAnchorLog=host100ns()+10000000;
                             veyra::log::info("live-anchor",std::format("revision={} contentClock={} callbackJitterMs={:.3f} clockDriftPpm={:.0f} snaps={} callbackMinusAnchorMs={:.3f} phaseMs={:.3f} deadlineExtraMs={:.3f} fgPhaseAllowanceMs={:.3f} contentLagReserveMs={:.3f} fgHeld={} capacityWaitMs={:.2f} (presentation anchor: source or deduplicated content PTS on the tracked capture clock; fgHeld: real frame shown when ready, phase unused; capacity wait applies under explicit VSync)",options.settings.revision,smoothContentAnchor,liveArrival.jitterMs(),liveArrival.driftPpm(smoothContentAnchor?transportInterval:nominalPhaseInterval),liveArrival.snaps(),double(liveInputReady-presentAnchor)/10000,double(pairDelay)/10000,double(pairExtra)/10000,double(fgPhaseAllowance)/10000,double(reserve)/10000,fgHeld,liveSmoothedCapacityWaitMs(double(nominalPhaseInterval)/10000/std::max(1u,previewFgMultiplier),fixedCapacityWait?0:liveArrival.jitterMs())));
+                            if(options.settings.fgTightGrace&&smoothContentAnchor)
+                                veyra::log::info("live-fg-grace",std::format("revision={} tightGrace=1 graceMs={:.1f} pairs={} narrowedPairs={} (补帧精确时限: plain 10 ms late-frame grace on the content clock; session totals)",
+                                    options.settings.revision,double(liveGeneratedGrace)/10000,tightGracePairs,tightGraceNarrowed));
                         }
                     }
                     else if(!liveTimeline.anchored(out.batch.identity.epoch,paceSourcePts))liveTimeline.reset(out.batch.identity.epoch,out.batch.b100ns,liveInputReady,options.fg?duration100ns:0,paceSourcePts);

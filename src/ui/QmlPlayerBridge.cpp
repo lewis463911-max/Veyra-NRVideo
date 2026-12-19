@@ -342,6 +342,44 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             auto& target = s.*flag.field;
             if (target != on) { target = on; changed = true; }
         }
+        // 补帧高光稳定 / 补帧细节匹配: shell preferences (not part of presets).
+        if (p.contains(QStringLiteral("fgHighlightClamp"))) {
+            const bool on = p.value(QStringLiteral("fgHighlightClamp")).toBool();
+            if (s.fgHighlightClamp != on) { s.fgHighlightClamp = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("fgHighlightStrength"))) {
+            const int percent = std::clamp(p.value(QStringLiteral("fgHighlightStrength")).toInt(), 0, 100);
+            const float strength = float(percent) / 100.0f;
+            if (s.fgHighlightStrength != strength) { s.fgHighlightStrength = strength; changed = true; }
+        }
+        if (p.contains(QStringLiteral("fgDetailMatch"))) {
+            const bool on = p.value(QStringLiteral("fgDetailMatch")).toBool();
+            if (s.fgDetailMatch != on) { s.fgDetailMatch = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("fgDetailMatchStrength"))) {
+            const int percent = std::clamp(p.value(QStringLiteral("fgDetailMatchStrength")).toInt(), 0, 100);
+            const float strength = float(percent) / 100.0f;
+            if (s.fgDetailMatchStrength != strength) { s.fgDetailMatchStrength = strength; changed = true; }
+        }
+        // 补帧精确时限 / 保持补帧倍数: shell preferences (not part of presets).
+        if (p.contains(QStringLiteral("fgTightGrace"))) {
+            const bool on = p.value(QStringLiteral("fgTightGrace")).toBool();
+            if (s.fgTightGrace != on) { s.fgTightGrace = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("fgMedianHeadroom"))) {
+            const bool on = p.value(QStringLiteral("fgMedianHeadroom")).toBool();
+            if (s.fgMedianHeadroom != on) { s.fgMedianHeadroom = on; changed = true; }
+        }
+        // 画面防闪烁: shell preferences too.
+        if (p.contains(QStringLiteral("sourceDeflicker"))) {
+            const bool on = p.value(QStringLiteral("sourceDeflicker")).toBool();
+            if (s.sourceDeflicker != on) { s.sourceDeflicker = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("sourceDeflickerStrength"))) {
+            const int percent = std::clamp(p.value(QStringLiteral("sourceDeflickerStrength")).toInt(), 0, 100);
+            const float strength = float(percent) / 100.0f;
+            if (s.sourceDeflickerStrength != strength) { s.sourceDeflickerStrength = strength; changed = true; }
+        }
         if(p.contains(QStringLiteral("hudProtect"))){
             const int mode=p.value(QStringLiteral("hudProtect"),-1).toInt();
             if(mode>=0&&mode<=int(engine::HudProtectMode::Regions)&&int(s.hudProtect)!=mode){
@@ -459,9 +497,16 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             pr.latencyProfile = engine::savedLatencyProfile(saved.value(QStringLiteral("latencyProfile"), 0).toInt());
         }
         if (pr.valid()) impl_->engine.requestPresentation(pr);
-        impl_->aspectMode = std::clamp(impl_->prefs.value(QStringLiteral("aspect")).toInt(), 0, engine::PreviewView::kAdaptiveWideMode);
+        impl_->aspectMode = std::clamp(impl_->prefs.value(QStringLiteral("aspect")).toInt(), 0, engine::PreviewView::kMaxMode);
         impl_->adaptivePreservation = std::clamp(impl_->prefInt("adaptivePreservation", 87), 0, 100);
         impl_->adaptiveZoom = std::clamp(impl_->prefInt("adaptiveZoom", 0), 0, 15);
+        impl_->balancedStretch = std::clamp(impl_->prefInt("balancedStretch", 50), 0, 100);
+        impl_->adaptiveProfile = std::clamp(impl_->prefInt("adaptiveProfile", 0), 0, 1);
+        impl_->adaptiveCentre = std::clamp(impl_->prefInt("adaptiveCentre", 25), 0, 80);
+        impl_->adaptiveSoften = std::clamp(impl_->prefInt("adaptiveSoften", 50), 0, 100);
+        impl_->edgeHistory = impl_->prefBool("edgeHistory", false);
+        impl_->edgeHistoryStrength = engine::PreviewView::clampEdgeHistoryStrength(
+            impl_->prefInt("edgeHistoryStrength", engine::PreviewView::kEdgeHistoryStrengthMax));
     }
     impl_->sessionSaveTimer = new QTimer(this);
     impl_->sessionSaveTimer->setSingleShot(true);

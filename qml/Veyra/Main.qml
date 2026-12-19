@@ -48,6 +48,15 @@ Window {
     // node configuration is active, so the dock never drops into the list UI.
     function goPageTarget(p) { return p === "pro" && veyra.nodeMode === 1 ? "node" : p }
     function goPage(p) { page = goPageTarget(p) }
+    // Settings picked while fullscreen: stay fullscreen and show Settings over the
+    // whole screen (the pages layer is shown in fullscreen for "set" and the video
+    // rect is empty there); going back from Settings to the simple player keeps
+    // fullscreen too. Other pages still leave fullscreen first.
+    function keepsFullscreen(p) {
+        if (!fullscreen) return false
+        const target = goPageTarget(p)
+        return target === "set" || (page === "set" && target === "min")
+    }
     property string settingsSection: "look"
     property string pendingProTab: ""
     property int pendingProEffect: -1
@@ -236,7 +245,7 @@ Window {
         height: videoHost.height
         active: root.shownPage === root.page && veyra.hasSource
             && (previewHost !== null || (root.fullscreen && root.page !== "home" && root.page !== "set"))
-            && (veyra.aspectMode === 0 || veyra.aspectMode >= 4)
+            && (veyra.aspectMode === 0 || (veyra.aspectMode >= 4 && veyra.aspectMode <= 7))
         pictureAspect: root.reportedAspect
         pixelRatio: root.Screen.devicePixelRatio
         settingsOpen: root.page === "set" && root.settingsSection === "look"
@@ -656,7 +665,9 @@ Window {
         opened: pinned
         // In fullscreen only the picture is on screen, so another page (专业 above all)
         // would change nothing visible: leave fullscreen first, as the pill's menu does.
+        // Settings is the exception: it opens over the fullscreen picture.
         onRequestPage: p => {
+            if (root.keepsFullscreen(p)) { root.goPage(p); return }
             if (root.fullscreen && root.goPageTarget(p) !== root.page) root.toggleFullscreen()
             root.goPage(p)
         }
@@ -848,7 +859,7 @@ Window {
     // Also consumed by the native video HWND: a QML cursor alone cannot hide
     // the class cursor of the foreign child window under a stationary pointer.
     readonly property bool fullscreenCursorHidden: fullscreen && (!fullControls || fullLocked)
-        && !quickPanelShown && dialogs.dialog === ""
+        && !quickPanelShown && dialogs.dialog === "" && page !== "set"
     function pointerActivity() {
         if (fullscreen) {
             if (fullLocked || root.test.fullBar === "hidden") return
@@ -1320,12 +1331,16 @@ Window {
         // Windowed cinema: floats 14px inside the picture's bottom edge, matching fullscreen.
         cinema: root.cinema && !root.fullscreen
         pictureBottom: root.maximized ? root.height : root.pictureHeight
-        shown: dialogs.dialog === "" && !root.ps5InputLocked && !veyra.moonlightCaptured && !root.onboardingActive && veyra.hasSource && !screenCrop.editing && !root.pillHidden && (root.fullscreen ? root.fullControls && !root.fullLocked
+        shown: dialogs.dialog === "" && !root.ps5InputLocked && !veyra.moonlightCaptured && !root.onboardingActive && veyra.hasSource && !screenCrop.editing && !root.pillHidden && (root.fullscreen ? root.fullControls && !root.fullLocked && root.page !== "set"
                                                    : root.cinema && root.shownPage === "min"
                                                      && root.leavingPage === "" && dialogs.dialog === ""
                                                      && root.visibility !== Window.Minimized
                                                      && (root.cineControls || fullBar.hovered || fullBar.menuOpen || fullBar.interacting || root.test.fullBar === "shown"))
-        onRequestPage: p => { if (root.fullscreen) root.toggleFullscreen(); root.goPage(p) }
+        onRequestPage: p => {
+            if (root.keepsFullscreen(p)) { root.goPage(p); return }
+            if (root.fullscreen) root.toggleFullscreen()
+            root.goPage(p)
+        }
         onRequestDialog: k => dialogs.open(k)
         onRequestFullscreen: root.toggleFullscreen()
         onRequestLock: root.toggleLock()
@@ -1433,6 +1448,24 @@ Window {
                      (root.nodePage.wireFrom >= 0 || root.nodePage.marked.length > 0))
                 root.nodePage.clearSelection()
             else root.toggleFullscreen()
+        }
+    }
+    // Ctrl+F5 cycles the picture between the three undistorted ultrawide-friendly
+    // modes: 适应 (0, fit) -> 环境光边缘 (8, ambient edges) -> 均衡铺满 (9, even fill)
+    // -> 适应. Any other mode starts the cycle at 适应. Same saved aspectMode as
+    // 专业 > 显示 > 画面比例. Ported from eureak2023/Veyra-NRVideo 25591b76, which
+    // cycled crop/stretch/fit instead.
+    Shortcut {
+        sequence: "Ctrl+F5"
+        autoRepeat: false
+        enabled: veyra.hasSource && dialogs.dialog === "" && !root.capturingShortcut && !screenCrop.editing
+                 && !root.ps5InputLocked && !veyra.moonlightCaptured
+        onActivated: {
+            const next = veyra.aspectMode === 0 ? 8 : veyra.aspectMode === 8 ? 9 : 0
+            veyra.aspectMode = next
+            const name = next === 8 ? qsTr("环境光边缘") : next === 9 ? qsTr("均衡铺满") : qsTr("适应")
+            toast.show(qsTr("画面比例") + " · " + name, false)
+            veyra.logUi("ui-aspect", "Ctrl+F5 -> mode " + next)
         }
     }
     // Home: the fullscreen quick-adjust panel, from 极简 or 专业 (list or node view).
