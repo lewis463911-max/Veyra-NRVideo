@@ -848,11 +848,19 @@ struct VfgAmdDmlBackend::Impl {
             OrtSessionOptions* opts = nullptr;
             if (!checkOrt(rt.ort->CreateSessionOptions(&opts), "CreateSessionOptions")) return false;
             auto cleanup = [&]() { if (opts) rt.ort->ReleaseSessionOptions(opts); };
+            // Every node runs on DirectML. ORT's default CPU pool (one spinning thread per core,
+            // per session) only burns CPU while sessions compile and run, starving the capture
+            // and present threads. One non-spinning intra-op thread leaves GPU execution unchanged;
+            // ORT_SEQUENTIAL already means no inter-op pool.
+            // From justchillman/Veyra-NRVideo-MF-ScalingFilter bd61ac3b (after FrameDoubler 3.2.6).
             if (!checkOrt(rt.ort->DisableMemPattern(opts), "DisableMemPattern") ||
                 !checkOrt(rt.ort->SetSessionExecutionMode(opts, ORT_SEQUENTIAL), "SetSessionExecutionMode") ||
-                !checkOrt(rt.ort->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL), "SetSessionGraphOptimizationLevel")) {
+                !checkOrt(rt.ort->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL), "SetSessionGraphOptimizationLevel") ||
+                !checkOrt(rt.ort->SetIntraOpNumThreads(opts, 1), "SetIntraOpNumThreads")) {
                 cleanup(); return false;
             }
+            if (OrtStatus* st = rt.ort->AddSessionConfigEntry(opts, "session.intra_op.allow_spinning", "0"))
+                rt.ort->ReleaseStatus(st);
             if (ortGraphReplay && !checkOrt(rt.ort->AddSessionConfigEntry(opts, "ep.dml.enable_graph_capture", "1"),
                                             "Enable DirectML graph capture")) {
                 cleanup(); return false;
