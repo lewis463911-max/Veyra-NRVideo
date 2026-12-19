@@ -5,7 +5,7 @@
 
 #include "HdrColor.hlsli"
 #include "PresentationRotation.hlsli"
-#ifdef VEYRA_ADAPTIVE_WIDTH
+#if defined(VEYRA_ADAPTIVE_WIDTH) || defined(VEYRA_ADAPTIVE_COMFORT)
 #include "PresentationAdaptiveWidth.hlsli"
 #endif
 Texture2D<float4> sourceTex : register(t0);
@@ -407,6 +407,87 @@ float DitherOffset(uint2 pixel)
     return (noise - 0.5) / 1023.0;
 }
 
+#ifdef VEYRA_AMBIENT_EDGES
+// Custom (2026-12-19): ambient edges for ultrawide screens. The picture keeps its
+// exact geometry; each bar pixel shows a wide, soft, dimmed blur of the picture
+// edge nearest to it, so the side areas carry the scene's light and colour with
+// no stretched detail moving in the periphery. Taps are a stratified 4x4 lattice
+// whose offset is fixed per pixel, so there are no repeated copies of small
+// bright objects and nothing in the pattern changes from frame to frame.
+// Flags: 2048 = on, 4096 = output holds PQ codes, 8192 = output is linear scRGB
+// (neither = SDR sRGB codes unless flag 1 encodes from linear). The decode and
+// encode live in AmbientLight.hlsli, shared with the edge-history composite.
+#include "AmbientLight.hlsli"
+float4 AmbientEdge(float2 v,float2 picture,float2 maxOver,uint flags,float2 pixel)
+{
+    const float aspect=picture.x/max(picture.y,1.0);
+    const float2 over=max(max(-v,v-1.0),0.0);
+    // Distance from the picture in picture heights, and 0..1 across the bar.
+    const float dist=length(over*float2(aspect,1.0));
+    const float2 t2=over/max(maxOver,1e-4);
+    const float t=saturate(max(t2.x,t2.y));
+    // Reflect into the picture at half rate: the glow follows the edge band.
+    const float2 c=clamp(v,0.0,1.0)+sign(clamp(v,0.0,1.0)-v)*0.5*over;
+    const float r=0.06+0.45*dist;
+    const float2 radius=float2(r/aspect,r);
+    const float jx=frac(52.9829189*frac(dot(pixel,float2(0.06711056,0.00583715))));
+    const float jy=frac(52.9829189*frac(dot(pixel.yx+17.0,float2(0.06711056,0.00583715))));
+    const uint turns=(flags>>6)&3;
+    float3 sum=0;float total=0;
+    // 4x4 taps: the 8x8 lattice cost 2.9 ms (peaks 5.7 ms) on 5120x2160 bars,
+    // enough to push frame generation past its deadlines (field log 2026-12-19).
+    [unroll]for(int j=0;j<4;++j){
+        [unroll]for(int i=0;i<4;++i){
+            const float2 o=(float2(i+jx,j+jy)/4.0)*2.0-1.0;
+            const float w=exp(-2.0*dot(o,o));
+            const float2 tap=PresentationSourceUv(c+o*radius,turns);
+            sum+=sourceTex.SampleLevel(linearClamp,tap,0).rgb*w;total+=w;
+        }
+    }
+    float3 color=AmbientDecode(sum/total,flags);
+    // Bright next to the picture, fading towards the screen edge. In HDR the glow
+    // never passes 160 nits, so it cannot outshine the picture or flash in the
+    // periphery.
+    color*=lerp(0.5,0.12,smoothstep(0.0,1.0,t));
+    return float4(AmbientEncode(AmbientCap(color,flags,2.0),flags),1);
+}
+#endif
+
+#if defined(VEYRA_ADAPTIVE_COMFORT) || defined(VEYRA_AMBIENT_EDGES)
+// Output encoding at the end of psMain: 4 or 4096 = PQ codes, 8192 = linear scRGB
+// (flag 1 means sRGB codes were just encoded), otherwise SDR sRGB codes. Scales
+// light in linear terms whatever the encoding.
+float3 ScaleOutputLight(float3 c,float gain,uint flags)
+{
+    if(flags&(4|4096))return HdrEncodePq(HdrDecodePq(c)*gain);
+    if((flags&8192)&&!(flags&1))return c*gain;
+    return c*pow(max(gain,0.0),1.0/2.2);
+}
+#endif
+#ifdef VEYRA_ADAPTIVE_COMFORT
+// Custom (2026-12-19): edge calming for the comfort curve. Fast, fine, high-contrast
+// detail in peripheral vision drives vection (motion sickness); the stretch makes it
+// move faster still. The stretched sides get a soft blur whose radius follows the
+// local stretch (none inside the 1:1 centre), up to 1.5% of the client width at the
+// most stretched edge when the slider is at 100%. 9x3 Gaussian taps along the
+// display axes, each rotated to the source like the main sample.
+float4 ComfortSoftSample(float2 displayUv,float t,float soften,float stretch,float k,float2 picture,float clientW,uint turns)
+{
+    const float rpx=soften*t*0.015*clientW;
+    // Source uv per client pixel: the 1:1 picture is picture.x/k wide.
+    const float2 radius=float2(rpx*k/(stretch*picture.x),rpx/picture.y);
+    float4 sum=0;float total=0;
+    [unroll]for(int j=-1;j<=1;++j){
+        [unroll]for(int i=-4;i<=4;++i){
+            const float2 o=float2(i/4.0,j*0.5);
+            const float w=exp(-2.0*dot(o,o));
+            sum+=sourceTex.SampleLevel(linearClamp,PresentationSourceUv(displayUv+o*radius,turns),0)*w;total+=w;
+        }
+    }
+    return sum/total;
+}
+#endif
+
 float4 psMain(VSOut input) : SV_Target
 {
     // zoom==0 retains the original contract for diagnostic harness callers.
@@ -417,9 +498,19 @@ float4 psMain(VSOut input) : SV_Target
         uv=(input.uv-.5)*dstDims.xy/(srcDims.xy*fit)+dstDims.zw;
         outside=any(uv<0)||any(uv>1);
     }
+    const float2 viewUv=uv;
     uint flags=uint(srcDims.z+0.5);
 #ifdef VEYRA_ADAPTIVE_WIDTH
     uv.x=PresentationRemapWidth(uv.x,curve1.z);
+#endif
+#ifdef VEYRA_ADAPTIVE_COMFORT
+    // curve1.z = k; extras.w = centre fraction c + whole-number calming percent.
+    const float comfortK=curve1.z,comfortC=frac(extras.w),comfortSoften=floor(extras.w)/100.0;
+    uv.x=PresentationComfortRemap(uv.x,comfortK,comfortC);
+    const float comfortStretch=PresentationComfortStretch(uv.x,comfortK,comfortC);
+    const float comfortMax=PresentationComfortStretch(1.0,comfortK,comfortC);
+    const float comfortT=comfortMax>1.0001?saturate((comfortStretch-1.0)/(comfortMax-1.0)):0.0;
+    const float2 comfortDisplayUv=uv;
 #endif
     uv=PresentationSourceUv(uv,(flags>>6)&3);
     // Texel position and its screen derivatives, taken before the letterbox exit
@@ -429,6 +520,14 @@ float4 psMain(VSOut input) : SV_Target
     const float2 size=float2(width,height);
     const float2 p=uv*size-0.5;
     const float2 dx=ddx(p),dy=ddy(p);
+#ifdef VEYRA_AMBIENT_EDGES
+    if(outside&&(flags&2048)&&!(flags&256)){
+        const float fit=min(dstDims.x/srcDims.x,dstDims.y/srcDims.y)*srcDims.w;
+        const float2 picture=srcDims.xy*fit;
+        const float2 maxOver=max(0.5*(dstDims.xy/picture-1.0),0.0)+abs(dstDims.zw-0.5);
+        return AmbientEdge(viewUv,picture,maxOver,flags,input.pos.xy);
+    }
+#endif
     if(outside)return float4(0,0,0,(flags&256)?0:1);
     float4 color;
     if(flags&2){
@@ -438,6 +537,14 @@ float4 psMain(VSOut input) : SV_Target
         const int2 last=int2(width,height)-1;
         color=all(scale<1.001)?MagnifySample(p,last):MinifySample(p,max(scale,1.0),size);
     }else color=sourceTex.SampleLevel(linearClamp,uv,0);
+#ifdef VEYRA_ADAPTIVE_COMFORT
+    if(comfortSoften>0.0&&comfortT>0.0&&srcDims.w>0){
+        const float fit=min(dstDims.x/srcDims.x,dstDims.y/srcDims.y)*srcDims.w;
+        const float2 picture=srcDims.xy*fit;
+        if(comfortSoften*comfortT*0.015*dstDims.x>=0.75)
+            color=ComfortSoftSample(comfortDisplayUv,comfortT,comfortSoften,comfortStretch,comfortK,picture,dstDims.x,(flags>>6)&3);
+    }
+#endif
     if((flags&256)&&color.a>1e-6)color.rgb/=color.a;
     if(flags&32)color.rgb=HdrDecodePq(color.rgb);
     if(flags&8)color.rgb*=203.0/80.0; // SDR comparison white in an HDR output.
@@ -459,6 +566,11 @@ float4 psMain(VSOut input) : SV_Target
     }
     if(flags&1){float3 c=max(color.rgb,0);color.rgb=lerp(1.055*pow(c,1.0/2.4)-0.055,c*12.92,step(c,0.0031308));}
     if(flags&4)color.rgb=HdrEncodePq(color.rgb);
+#ifdef VEYRA_ADAPTIVE_COMFORT
+    // Calmed sides are also up to 25% dimmer in linear light (lower peripheral
+    // luminance and contrast reduce vection). Not on the UI alpha pass.
+    if(comfortSoften>0.0&&comfortT>0.0&&!(flags&256))color.rgb=ScaleOutputLight(color.rgb,1.0-0.25*comfortSoften*comfortT,flags);
+#endif
     if(flags&256)color.rgb*=color.a;
     // Custom dither (moved off 256, which now carries the alpha round trip): the
     // offset belongs after the transfer encode, where one 10-bit step is exact.

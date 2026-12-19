@@ -154,6 +154,10 @@ int wmain(int argc,wchar_t** argv){
             effects.content=ContentRate::Capture60To30;
         }
         effects.pacingRepair=envText(L"VEYRA_TEST_PACING_REPAIR")==L"1";
+        // 补帧精确时限 A/B (content clock only: VEYRA_TEST_PACING_CONTENT=auto).
+        effects.fgTightGrace=envText(L"VEYRA_TEST_PACING_FG_TIGHT_GRACE")==L"1";
+        // 保持补帧倍数 A/B.
+        effects.fgMedianHeadroom=envText(L"VEYRA_TEST_PACING_FG_MEDIAN_HEADROOM")==L"1";
         if(const auto tier=envText(L"VEYRA_TEST_PACING_VFG_QUALITY");!tier.empty())effects.vfgQuality=unsigned(std::clamp(_wtoi(tier.c_str()),0,2));
         if(const auto perfOpt=envText(L"VEYRA_TEST_PACING_VFG_PERF_OPT");!perfOpt.empty())effects.vfgPerfOptimized=(perfOpt!=L"0");
         auto options=PlayerOptions::from(effects);options.captureReplayForTest=scenario==L"replay"||replayVfg||replayAmdVfg||replayRife;

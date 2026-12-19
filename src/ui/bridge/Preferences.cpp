@@ -885,9 +885,10 @@ bool QmlPlayerBridge::setShortcut(const QString& action, const QString& sequence
     if (seq.isEmpty() || seq.count() != 1) { emit notice(tr("无效的按键"), true); return false; }
     const QString text = seq.toString(QKeySequence::PortableText);
     // Keys the shell already owns cannot be taken over, including its fixed
-    // Ctrl+Alt chords (controller panel, perf mark, stream stats, PS5 mic): a
+    // Ctrl+Alt chords (controller panel, perf mark, stream stats, PS5 mic) and
+    // Ctrl+F5 (picture aspect cycle): a
     // second Shortcut on the same sequence would make both ambiguous.
-    static const QStringList reserved{"Esc", "F11", "Home", "Shift+Z", "Shift+X", "Alt+Return", "Alt+Enter",
+    static const QStringList reserved{"Esc", "F11", "Home", "Shift+Z", "Shift+X", "Alt+Return", "Alt+Enter", "Ctrl+F5",
                                       "Ctrl+Alt+F1", "Ctrl+Alt+M", "Ctrl+Alt+Shift+S", "Ctrl+Alt+Shift+M"};
     if (reserved.contains(text)) { emit notice(tr("%1 已被固定功能占用").arg(text), true); return false; }
     const auto current = shortcuts();

@@ -2179,6 +2179,17 @@ int main() {
         auto edit=on;edit.videoDenoise.luma=.37f;edit.videoDenoise.chroma=.85f;
         check(!requiresGraphRebuild(on,edit)&&on.sameVideoConfiguration(edit),
               "video denoise: strengths are live uniforms");
+        auto cleanup=on;cleanup.videoDenoise.sharpChroma=true;cleanup.videoDenoise.deblock=.3f;
+        cleanup.videoDenoise.deband=.6f;cleanup.videoDenoise.sharpen=.9f;
+        check(!requiresGraphRebuild(on,cleanup)&&on.sameVideoConfiguration(cleanup),
+              "video clean-up: sharp chroma, deblock, deband and sharpen are live uniforms");
+        fromChain(toChain(cleanup),restored);
+        check(restored.videoDenoise==cleanup.videoDenoise,"video clean-up: controls round trip through the list chain");
+        cleanup.videoDenoise.sharpen=1.5f;
+        check(!cleanup.validate().empty()&&!validateChain(toChain(cleanup)).accepted,
+              "video clean-up: sharpen range is enforced");
+        cleanup.videoDenoise.sharpen=.9f;cleanup.videoDenoise.deband=-.1f;
+        check(!cleanup.validate().empty(),"video clean-up: deband range is enforced");
         edit.videoDenoiseEnabled=false;
         check(requiresGraphRebuild(on,edit),"video denoise: toggle adds/removes GPU resources");
         edit.videoDenoise.chroma=-.01f;
@@ -2470,6 +2481,65 @@ int main() {
         veyra::pipeline::EnhanceGraphDesc afDesc;
         describeStages(afReq,af1,afDesc);
         check(afDesc.fgAntiFlicker&&!afDesc.borderGuardOwnHalfFlow,"FgAntiFlicker: propagates into EnhanceGraphDesc without forcing optical flow");
+        // Highlight stabiliser / detail match (from jlrouzies-fr 36c86a2a / 5b08d375):
+        // default off, on/off rebuilds, strengths live, in-graph FG only.
+        check(!af0.fgHighlightClamp&&!af0.fgDetailMatch,"FG quality passes: off by default");
+        auto hc1=af0;hc1.fgHighlightClamp=true;
+        auto dm1=af0;dm1.fgDetailMatch=true;
+        check(requiresGraphRebuild(af0,hc1),"FgHighlightClamp: toggling triggers graph rebuild");
+        check(requiresGraphRebuild(af0,dm1),"FgDetailMatch: toggling triggers graph rebuild");
+        auto hcLive=hc1;hcLive.fgHighlightStrength=0.8f;
+        auto dmLive=dm1;dmLive.fgDetailMatchStrength=0.3f;
+        check(!requiresGraphRebuild(hc1,hcLive),"FgHighlightClamp: strength is live");
+        check(!requiresGraphRebuild(dm1,dmLive),"FgDetailMatch: strength is live");
+        check(hc1.validate().empty()&&dm1.validate().empty(),"FG quality passes: defaults validate");
+        auto hcBad=hc1;hcBad.fgHighlightStrength=1.5f;
+        check(!hcBad.validate().empty(),"FgHighlightClamp: strength above 1 rejected");
+        auto hcXess=hc1;hcXess.frameGenerationBackend=FrameGenerationBackend::XeSS;
+        check(!hcXess.activeVideoSettings().fgHighlightClamp,"FgHighlightClamp: inactive on present-sink XeSS");
+        auto dmOff=dm1;dmOff.multiplier=1;
+        check(!dmOff.activeVideoSettings().fgDetailMatch,"FgDetailMatch: inactive when FG multiplier is 1");
+        check(hc1.activeVideoSettings().fgHighlightClamp&&dm1.activeVideoSettings().fgDetailMatch,"FG quality passes: active for in-graph VFG");
+        veyra::pipeline::EnhanceGraphDesc hcDesc;
+        describeStages(afReq,hc1,hcDesc);
+        check(hcDesc.fgHighlightClamp&&hcDesc.borderGuardOwnHalfFlow,"FgHighlightClamp: propagates with the reduced post-FG flow plan");
+        veyra::pipeline::EnhanceGraphDesc dmDesc;
+        describeStages(afReq,dm1,dmDesc);
+        check(dmDesc.fgDetailMatch&&!dmDesc.borderGuardOwnHalfFlow,"FgDetailMatch: propagates without forcing optical flow");
+        // Real-frame anti-flicker 画面防闪烁 (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): default
+        // off, on/off rebuilds, strength live, independent of FG; as the only flow consumer it
+        // takes the reduced flow extent without the border guard's own-flow mode.
+        EnhancementSettings df0;
+        check(!df0.sourceDeflicker&&df0.sourceDeflickerStrength==1.0f,"SourceDeflicker: off by default at full strength");
+        auto df1=df0;df1.sourceDeflicker=true;
+        check(requiresGraphRebuild(df0,df1)&&requiresGraphRebuild(df1,df0),"SourceDeflicker: toggling triggers graph rebuild");
+        auto dfLive=df1;dfLive.sourceDeflickerStrength=0.4f;
+        check(!requiresGraphRebuild(df1,dfLive),"SourceDeflicker: strength is live");
+        check(df1.validate().empty()&&dfLive.validate().empty(),"SourceDeflicker: defaults validate");
+        auto dfBad=df1;dfBad.sourceDeflickerStrength=1.5f;
+        check(!dfBad.validate().empty(),"SourceDeflicker: strength above 1 rejected");
+        auto dfNan=df1;dfNan.sourceDeflickerStrength=std::numeric_limits<float>::quiet_NaN();
+        check(!dfNan.validate().empty(),"SourceDeflicker: NaN strength rejected");
+        auto dfFgOff=df1;dfFgOff.multiplier=1;
+        check(dfFgOff.activeVideoSettings().sourceDeflicker,"SourceDeflicker: active without frame generation");
+        auto dfQuiet=df0;dfQuiet.sourceDeflickerStrength=0.4f;
+        check(df0.sameActiveVideoParameters(dfQuiet),"SourceDeflicker: strength ignored while off");
+        StageRequest dfReq;dfReq.width=3840;dfReq.height=2160;dfReq.nvidiaAdapter=true;
+        veyra::pipeline::EnhanceGraphDesc dfDesc;
+        describeStages(dfReq,df1,dfDesc);
+        check(dfDesc.sourceDeflicker&&dfDesc.sourceDeflickerStrength==1.0f&&!dfDesc.borderGuardOwnHalfFlow&&
+              dfDesc.flowWidth==960&&dfDesc.flowHeight==540,"SourceDeflicker: sole flow consumer takes the reduced flow extent");
+        veyra::pipeline::EnhanceGraphDesc dfOffDesc;
+        describeStages(dfReq,df0,dfOffDesc);
+        check(!dfOffDesc.sourceDeflicker&&dfOffDesc.flowWidth==3840&&dfOffDesc.flowHeight==2160,"SourceDeflicker: off leaves the flow plan unchanged");
+        auto dfExport=dfReq;dfExport.exportJob=true;
+        veyra::pipeline::EnhanceGraphDesc dfExportDesc;
+        describeStages(dfExport,df1,dfExportDesc);
+        check(dfExportDesc.sourceDeflicker&&dfExportDesc.flowWidth==3840,"SourceDeflicker: export keeps the full flow extent");
+        auto dfGuard=hc1;dfGuard.sourceDeflicker=true;
+        veyra::pipeline::EnhanceGraphDesc dfGuardDesc;
+        describeStages(afReq,dfGuard,dfGuardDesc);
+        check(dfGuardDesc.sourceDeflicker&&dfGuardDesc.fgHighlightClamp&&dfGuardDesc.borderGuardOwnHalfFlow,"SourceDeflicker: shares the reduced post-FG flow plan");
     }
     {
         EnhancementSettings s;

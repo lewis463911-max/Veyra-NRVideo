@@ -13,6 +13,11 @@ cbuffer Params : register(b0) {
 };
 Texture2D<float4> packedBytes : register(t0);
 RWTexture2D<float4> linearRgb : register(u0);
+float GuidedChromaWeight(float centre, float guide) {
+    // 1/sigma in normalised code values: sigma is about nine 8-bit codes.
+    const float d = (centre - guide) * 28.0;
+    return exp2(-d * d) + 1e-4;
+}
 float decode(float v) {
     if (transfer == 3) return pow(max(v, 0), 2.4);
     if (transfer == 2) return v < 0.081 ? v / 4.5 : pow((v + 0.099) / 1.099, 1.0 / 0.45);
@@ -39,7 +44,7 @@ void main(uint3 p : SV_DispatchThreadID) {
     const bool odd = (p.x & 1) != 0;
     const float luma = float(((odd ? hi : lo) >> 6) & 1023);
     float2 cbcr = float2(lo >> 22, hi >> 22);
-    const uint chromaLocation = asuint(reserved);
+    const uint chromaLocation = asuint(reserved) & 0xFFu;
     const bool centered = chromaLocation != 0 && (chromaLocation & 1) == 0;
     if (centered || odd) {
         const int neighbor = clamp(int(pair) + (centered && !odd ? -1 : 1), 0, int(width / 2) - 1);
@@ -94,9 +99,21 @@ void main(uint3 p : SV_DispatchThreadID) {
         else { y = second ? pair.z : pair.x; cb = pair.w; cr = pair.y; }
         // Match the Y210 siting convention. Unknown and left tags retain
         // the original co-sited filter, including the final pair.
-        const uint chromaLocation = asuint(reserved);
+        // Bit 8 asks for luma-guided chroma (see Yuy2ToLinear.hlsl).
+        const uint chromaLocation = asuint(reserved) & 0xFFu;
+        const bool guided = (asuint(reserved) & 0x100u) != 0u;
         const bool centered = chromaLocation != 0 && (chromaLocation & 1) == 0;
-        if (centered) {
+        if (guided && (centered || second)) {
+            const int neighbor = clamp(int(p.x / 2) + (centered && !second ? -1 : 1), 0, int(width / 2) - 1);
+            const float4 other = packedBytes[uint2(neighbor, p.y)];
+            const float phase = centered ? 0.25 : 0.5;
+            const float ownGuide = packing == 4 ? 0.5 * (pair.y + pair.w) : 0.5 * (pair.x + pair.z);
+            const float otherGuide = packing == 4 ? 0.5 * (other.y + other.w) : 0.5 * (other.x + other.z);
+            const float wOwn = (1.0 - phase) * GuidedChromaWeight(y, ownGuide);
+            const float wOther = phase * GuidedChromaWeight(y, otherGuide);
+            cb = (cb * wOwn + (packing == 4 ? other.x : other.w) * wOther) / (wOwn + wOther);
+            cr = (cr * wOwn + (packing == 4 ? other.z : other.y) * wOther) / (wOwn + wOther);
+        } else if (centered) {
             const int neighbor = clamp(int(p.x / 2) + (second ? 1 : -1), 0, int(width / 2) - 1);
             const float4 samplePair = packedBytes[uint2(neighbor, p.y)];
             cb = lerp(cb, packing == 4 ? samplePair.x : samplePair.w, 0.25);

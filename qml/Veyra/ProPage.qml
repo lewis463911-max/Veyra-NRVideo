@@ -1991,6 +1991,35 @@ VPage {
                                 onEdited: (channel, amount) => veyra.setVideoDenoiseStrength(channel, amount)
                             }
                         }
+                        // 画面防闪烁 (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): on the real frames, at
+                        // source size right after the optical flow, before the clean-up node, NR, SR and FG.
+                        // A global preference (also in the node view's input box), default off.
+                        VAccordion {
+                            objectName: "list-source-deflicker"
+                            Layout.fillWidth: true
+                            glyph: "activity"
+                            hue: "#9AD57A"
+                            title: qsTr("画面防闪烁")
+                            summary: veyra.sourceDeflicker === true ? qsTr("已开启") + " · " + veyra.sourceDeflickerStrength + "%" : qsTr("已关闭")
+                            switchObjectName: "list-source-deflicker-switch"
+                            on: veyra.sourceDeflicker === true
+                            onToggled: on => veyra.sourceDeflicker = on
+                            VRow {
+                                label: qsTr("强度")
+                                enabled: veyra.sourceDeflicker === true
+                                opacity: enabled ? 1 : 0.45
+                                hint: qsTr("稳住细线、栅栏、树叶和远处细节在真实帧之间的忽明忽暗：沿光流比较连续三帧，只把来回跳动的像素取中间值，其余像素不变，不增加延迟。在降噪、超分和补帧之前处理。需要光流，开关会重建画面管线")
+                                VSlider {
+                                    objectName: "list-source-deflicker-strength"
+                                    implicitWidth: 110
+                                    valueFromModel: true
+                                    resettable: true; defaultValue: 100
+                                    from: 0; to: 100; stepSize: 5
+                                    value: veyra.sourceDeflickerStrength ?? 100
+                                    onMoved: value => veyra.sourceDeflickerStrength = Math.round(value)
+                                }
+                            }
+                        }
                         // Spatial anti-aliasing (#53) runs at source size right after the
                         // input conversion, in front of SR, so jaggies are never enlarged.
                         VAccordion {
@@ -2766,6 +2795,34 @@ VPage {
                                     onToggled: v => { veyra.fgSmooth = v }
                                 }
                             }
+                            // From isaac-cheng-if/Veyra-NRVideo 7b809182. Default off.
+                            VRow {
+                                objectName: "list-fg-tight-grace"
+                                visible: veyra.fgEnabled
+                                enabled: veyra.fgBackendName !== "xess"
+                                opacity: enabled ? 1 : 0.45
+                                label: qsTr("补帧精确时限")
+                                hint: qsTr("默认关闭。仅采集卡「自动识别帧率」去重时生效，「60→30」不受影响：迟到的补出帧最多再等 10 ms，不再按采集回调迟到的时间放宽，避免画面队列长期落后、延迟升高；代价是偶尔多丢一帧迟到的补出帧。XeSS 补帧不适用。")
+                                VSwitch {
+                                    objectName: "list-fg-tight-grace-switch"
+                                    checked: veyra.fgTightGrace === true
+                                    onToggled: v => { veyra.fgTightGrace = v }
+                                }
+                            }
+                            // From CodyKoInABox/Veyra-CodyKoInABox 4fed5707. Default off.
+                            VRow {
+                                objectName: "list-fg-median-headroom"
+                                visible: veyra.fgEnabled
+                                enabled: veyra.fgBackendName !== "xess"
+                                opacity: enabled ? 1 : 0.45
+                                label: qsTr("保持补帧倍数")
+                                hint: qsTr("默认关闭。偶尔一次卡顿不再让补帧降档或跳过：只要最近补帧耗时的中位数不超过源帧间隔的 85% 且赶得上本帧对的时限，就保持所选倍数（2X/3X/4X）；持续过载仍会照常降档。不影响「补帧丝滑」的临时 3X。XeSS 补帧不适用。")
+                                VSwitch {
+                                    objectName: "list-fg-median-headroom-switch"
+                                    checked: veyra.fgMedianHeadroom === true
+                                    onToggled: v => { veyra.fgMedianHeadroom = v }
+                                }
+                            }
                             VRow {
                                 visible: veyra.fgEnabled
                                 enabled: veyra.fgBackendName !== "xess"
@@ -2867,6 +2924,7 @@ VPage {
                             namePrefix: "list"
                             expanded: veyra.hudAllEffects || veyra.hudLock || veyra.hudProtect > 0
                                       || veyra.subtitleHold === true || veyra.fgAntiFlicker === true
+                                      || veyra.fgHighlightClamp === true || veyra.fgDetailMatch === true
                         }
                     }
 

@@ -44,16 +44,68 @@ ColumnLayout {
         }
         VRow {
             label: qsTr("画面比例")
-            hint: veyra.aspectMode === 1 ? qsTr("原始 = 一个输出像素对一个屏幕像素") : veyra.aspectMode === 2 ? qsTr("填满窗口，超出部分裁掉") : ""
+            hint: veyra.aspectMode === 1 ? qsTr("原始 = 一个输出像素对一个屏幕像素") : veyra.aspectMode === 2 ? qsTr("填满窗口，超出部分裁掉")
+                : veyra.aspectMode === 8 ? qsTr("画面保持原比例不变形，两侧用画面边缘的柔和光晕填充")
+                : veyra.aspectMode === 9 ? qsTr("整体均匀拉宽并少量裁切上下，没有局部变形") : ""
             VSelect {
                 objectName: "display-aspect"
-                options: [{ id: "0", label: qsTr("适应") }, { id: "1", label: qsTr("原始像素") }, { id: "2", label: qsTr("填充裁切") }, { id: "3", label: qsTr("拉伸铺满") }, { id: "4", label: "16:9" }, { id: "5", label: "4:3" }, { id: "6", label: "21:9" }, { id: "7", label: qsTr("自适应超宽屏") }]
+                options: [{ id: "0", label: qsTr("适应") }, { id: "1", label: qsTr("原始像素") }, { id: "2", label: qsTr("填充裁切") }, { id: "3", label: qsTr("拉伸铺满") }, { id: "4", label: "16:9" }, { id: "5", label: "4:3" }, { id: "6", label: "21:9" }, { id: "7", label: qsTr("自适应超宽屏") }, { id: "8", label: qsTr("环境光边缘") }, { id: "9", label: qsTr("均衡铺满") }]
                 value: options[veyra.aspectMode]?.label ?? options[0].label
                 onPicked: id => veyra.aspectMode = Number(id)
             }
         }
         VRow {
             visible: veyra.aspectMode === 7
+            label: qsTr("超宽屏曲线")
+            hint: veyra.adaptiveProfile === 1
+                ? qsTr("舒适：中心严格 1:1 不变形，仅两侧平滑拉伸，并柔化被拉伸的边缘以减轻晕动")
+                : qsTr("经典：整个宽度平滑渐变拉伸")
+            hintBelow: true
+            VSeg {
+                objectName: "adaptive-profile"
+                options: [{ id: "0", label: qsTr("经典") }, { id: "1", label: qsTr("舒适") }]
+                current: String(veyra.adaptiveProfile)
+                onPicked: id => veyra.adaptiveProfile = Number(id)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 7 && veyra.adaptiveProfile === 1
+            label: qsTr("1:1 中心宽度")
+            hint: qsTr("屏幕中间完全不拉伸的宽度。越宽，两侧拉伸越强。")
+            value: veyra.adaptiveCentre + "%"
+            VSlider {
+                objectName: "adaptive-centre"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 25
+                from: 0
+                to: 80
+                stepSize: 1
+                value: veyra.adaptiveCentre
+                onMoved: value => veyra.adaptiveCentre = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 7 && veyra.adaptiveProfile === 1
+            label: qsTr("边缘舒缓")
+            hint: qsTr("拉伸越多的边缘越柔和、略暗，减少余光里的快速细节。中心不受影响。")
+            value: veyra.adaptiveSoften + "%"
+            VSlider {
+                objectName: "adaptive-soften"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 50
+                from: 0
+                to: 100
+                stepSize: 1
+                value: veyra.adaptiveSoften
+                onMoved: value => veyra.adaptiveSoften = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 7 && veyra.adaptiveProfile !== 1
             label: qsTr("中心保形")
             hint: qsTr("窗口比片源宽时，让边缘承担更多横向拉伸。")
             value: veyra.adaptivePreservation + "%"
@@ -73,6 +125,7 @@ ColumnLayout {
         VRow {
             visible: veyra.aspectMode === 7
             label: qsTr("超宽屏缩放")
+            hint: veyra.adaptiveProfile === 1 ? qsTr("舒适曲线下只裁切上下，每加一点都会降低两侧拉伸。") : ""
             value: veyra.adaptiveZoom + "%"
             VSlider {
                 objectName: "adaptive-zoom"
@@ -85,6 +138,53 @@ ColumnLayout {
                 stepSize: 1
                 value: veyra.adaptiveZoom
                 onMoved: value => veyra.adaptiveZoom = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 9
+            label: qsTr("拉伸比例")
+            hint: qsTr("0% 只裁切不拉伸，100% 只拉伸不裁切。")
+            value: veyra.balancedStretch + "%"
+            VSlider {
+                objectName: "balanced-stretch"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 50
+                from: 0
+                to: 100
+                stepSize: 1
+                value: veyra.balancedStretch
+                onMoved: value => veyra.balancedStretch = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 8
+            label: qsTr("边缘画面延展")
+            hint: qsTr("镜头移动时，把刚移出画面的真实场景接着显示在两侧，几秒后淡回光晕。只在原画帧上更新；小地图等固定界面不会进入两侧。")
+            hintBelow: true
+            VSwitch {
+                objectName: "edge-history"
+                checked: veyra.edgeHistory
+                onToggled: checked => veyra.edgeHistory = checked
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 8 && veyra.edgeHistory
+            label: qsTr("延展强度")
+            hint: qsTr("两侧真实场景盖过光晕的程度。调低更柔和，余光里的运动更少。")
+            value: veyra.edgeHistoryStrength + "%"
+            VSlider {
+                objectName: "edge-history-strength"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 100
+                from: 10
+                to: 100
+                stepSize: 5
+                value: veyra.edgeHistoryStrength
+                onMoved: value => veyra.edgeHistoryStrength = Math.round(value)
             }
         }
         VRow {

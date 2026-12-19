@@ -108,6 +108,9 @@ struct WasapiAudioInput::Impl {
         {std::lock_guard lock(mutex);error.clear();}
         log::info("wasapi-input",std::format("capture started shared=1 loopback={} rate={} channels={} bits={} validBits={} capacity={} timestamp=QPC-host-axis",int(virtualSpeaker),raw->nSamplesPerSec,raw->nChannels,raw->wBitsPerSample,format.validBits,capacity));
         HANDLE events[]={stopEvent.value,ready.value};uint64_t packets=0,estimated=0,gaps=0;double lastPacket=hostMs();
+        // Driver flag census for the reset diagnosis (field log 2026-12-19: Elgato 4K Pro
+        // input reset ~60/s). Counts only; nothing here changes timing or resets.
+        uint64_t flagTsError=0,flagDiscontinuity=0,flagBoth=0,flagSilent=0,positionContiguous=0,positionJump=0,nextDevicePosition=0;bool haveDevicePosition=false;
         const bool injectLoss=GetEnvironmentVariableW(L"VEYRA_TEST_WASAPI_INPUT_LOSS",nullptr,0)>0;
         while(!stopping){
             const DWORD wait=WaitForMultipleObjects(2,events,FALSE,1000);
@@ -125,6 +128,12 @@ struct WasapiAudioInput::Impl {
                 const void* packet=wasapiPacketData(data,bytes,(flags&AUDCLNT_BUFFERFLAGS_SILENT)!=0,silent);
                 if(!packet){checked(E_INVALIDARG,"invalid packet size/data");return E_INVALIDARG;}
                 const auto stamp=clock.stamp(position,timestamp,frames,(flags&AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY)!=0,(flags&AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR)!=0,hostMs());
+                {
+                    const bool tsError=(flags&AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR)!=0,disc=(flags&AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY)!=0;
+                    flagTsError+=tsError&&!disc;flagDiscontinuity+=disc&&!tsError;flagBoth+=tsError&&disc;flagSilent+=(flags&AUDCLNT_BUFFERFLAGS_SILENT)!=0;
+                    if(haveDevicePosition)(position==nextDevicePosition?positionContiguous:positionJump)+=1;
+                    nextDevicePosition=position+frames;haveDevicePosition=true;
+                }
                 bool accepted=false;
                 {
                     std::lock_guard lock(mutex);
@@ -134,7 +143,7 @@ struct WasapiAudioInput::Impl {
                 if(!accepted){checked(E_FAIL,"shared PCM queue rejected packet");return E_FAIL;}
                 ++packets;lastPacket=hostMs();estimated+=stamp.estimated;gaps+=stamp.discontinuity;
                 {std::lock_guard lock(mutex);++metrics.packets;metrics.timestampErrors+=stamp.estimated;metrics.discontinuities+=stamp.discontinuity;}
-                if(packets==1||packets%500==0)log::info("wasapi-input",std::format("packets={} timestampEstimated={} discontinuities={} position={} frames={}",packets,estimated,gaps,position,frames));
+                if(packets==1||packets%500==0)log::info("wasapi-input",std::format("packets={} timestampEstimated={} discontinuities={} position={} frames={} flagsTsErrorOnly={} flagsDiscontinuityOnly={} flagsBoth={} flagsSilent={} devicePositionContiguous={} devicePositionJump={}",packets,estimated,gaps,position,frames,flagTsError,flagDiscontinuity,flagBoth,flagSilent,positionContiguous,positionJump));
                 if(injectLoss&&!injectedLoss&&packets>=25){injectedLoss=true;log::warn("wasapi-input","test-only injected input invalidation after actual PCM");return AUDCLNT_E_DEVICE_INVALIDATED;}
                 hr=capture->GetNextPacketSize(&next);if(!checked(hr,"GetNextPacketSize"))return hr;
             }

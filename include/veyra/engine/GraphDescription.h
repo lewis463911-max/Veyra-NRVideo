@@ -317,7 +317,7 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
     desc.nvidiaFlowGrid=settings.nvidiaFlowGrid;
     desc.contentRate=settings.content;
     desc.opticalFlowBackend=effectiveFlowBackend;
-    desc.amdFlowHalfResolution=settings.amdFlowHalfResolution;desc.amdFlowPyramid=settings.amdFlowPyramid;desc.fgMotionRefine=settings.fgMotionRefine;desc.fgBorderGuard=settings.fgBorderGuard;desc.fgAntiFlicker=settings.fgAntiFlicker;desc.borderGuardOwnHalfFlow=false;desc.dlssgLite=settings.dlssgLite;desc.vfgAutoRegulate=settings.vfgAutoRegulate;desc.hudLock=settings.hudLock;desc.hudProtect=settings.hudProtect;
+    desc.amdFlowHalfResolution=settings.amdFlowHalfResolution;desc.amdFlowPyramid=settings.amdFlowPyramid;desc.fgMotionRefine=settings.fgMotionRefine;desc.fgBorderGuard=settings.fgBorderGuard;desc.fgAntiFlicker=settings.fgAntiFlicker;desc.fgHighlightClamp=settings.fgHighlightClamp;desc.fgHighlightStrength=settings.fgHighlightStrength;desc.fgDetailMatch=settings.fgDetailMatch;desc.fgDetailMatchStrength=settings.fgDetailMatchStrength;desc.sourceDeflicker=settings.sourceDeflicker;desc.sourceDeflickerStrength=settings.sourceDeflickerStrength;desc.borderGuardOwnHalfFlow=false;desc.dlssgLite=settings.dlssgLite;desc.vfgAutoRegulate=settings.vfgAutoRegulate;desc.hudLock=settings.hudLock;desc.hudProtect=settings.hudProtect;
     desc.subtitleHold=settings.subtitleHold;desc.dynamicHud=settings.dynamicHud;desc.hudAllEffects=settings.hudAllEffects;
     desc.nrLayersExtent.clear();
     for(uint32_t i=0;i<chain.nodeCount;++i){
@@ -373,17 +373,23 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
             for(const auto& a:desc.antiAlias)if(a.enabled&&a.method==AntiAliasMethod::Dlaa)hasDlaaFlow=true;
         const bool hasFgFlow=desc.enableFg&&desc.fgUsesFlow();
         const bool hasSrFlow=desc.enableSr&&desc.srUsesFlow();
+        // 补帧高光稳定 (fgHighlightClamp) reads the flow from the generated-frame lists only, like
+        // the border guard, so it takes the same reduced post-FG flow plan.
         const bool borderGuardFlow=desc.enableFg&&!engine::presentSinkFrameGeneration(desc.frameGenerationBackend)&&
-            desc.fgBorderGuard&&!request.stillImage;
+            (desc.fgBorderGuard||desc.fgHighlightClamp)&&!request.stillImage;
+        // 画面防闪烁 (sourceDeflicker) only needs coarse motion (it follows a pixel back two
+        // frames and trusts slow vectors only): as the sole consumer it takes the same reduced
+        // extent, at the user's flow quality.
+        const bool deflickerFlow=desc.sourceDeflicker&&!request.stillImage;
         const bool nrOnlyFlow=desc.enableNr&&!hasFgFlow&&!hasSrFlow&&!hasDlaaFlow;
         const bool nonNvidiaFlow=!request.nvidiaAdapter||settings.opticalFlowBackend!=OpticalFlowBackend::Nvidia;
-        if(borderGuardFlow&&!desc.enableNvofStandalone&&!hasFgFlow&&!hasSrFlow&&!hasDlaaFlow&&!request.exportJob){
+        if((borderGuardFlow||(deflickerFlow&&!desc.enableNr))&&!desc.enableNvofStandalone&&!hasFgFlow&&!hasSrFlow&&!hasDlaaFlow&&!request.exportJob){
             const double halfScale=0.5;
             const double capScale=std::min({halfScale,960.0/double(plan.source.width),540.0/double(plan.source.height)});
             const uint32_t fw=std::min(plan.source.width,std::max(64u,uint32_t(double(plan.source.width)*capScale+1e-6)&~1u));
             const uint32_t fh=std::min(plan.source.height,std::max(64u,uint32_t(double(plan.source.height)*capScale+1e-6)&~1u));
             plan.flow={fw,fh};
-            desc.borderGuardOwnHalfFlow=true;
+            desc.borderGuardOwnHalfFlow=borderGuardFlow;
         }else if(!desc.enableNr||(nonNvidiaFlow&&!nrOnlyFlow)){
             plan.flow=plan.source;
         }else if(!request.exportJob&&!desc.nrLayersExtent.empty()){

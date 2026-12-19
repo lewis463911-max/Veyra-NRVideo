@@ -3,6 +3,7 @@
 #include <atomic>
 #include <optional>
 #include "veyra/engine/BackendRecovery.h"
+#include "veyra/pipeline/RangeGuard.h"
 #include "veyra/pipeline/ColorGradeTables.h"
 #include "veyra/pipeline/ColorGradeInstance.h"
 #include "veyra/pipeline/AntiAliasPass.h"
@@ -85,6 +86,9 @@ namespace veyra::pipeline {
 struct CaptureUploadFrame;
 class BorderGuard;
 class FgAntiFlicker;
+class FgHighlightClamp;
+class FgDetailMatch;
+class SourceDeflicker;
 class HudProtect;
 struct ColorDescription;
 // Decoded-surface view for the D3D11VA ingress (defined in FramePacket.h).
@@ -134,6 +138,11 @@ struct EnhanceGraphDesc {
     engine::VideoHdrSettings videoHdr;
     bool videoDenoiseEnabled = false;
     engine::VideoDenoiseSettings videoDenoise;
+    // Luma-guided chroma reconstruction in the ingest shaders (bit 8 of the
+    // chroma-location constant). Lives in the video clean-up node's settings.
+    bool guidedChroma() const { return videoDenoiseEnabled && videoDenoise.sharpChroma; }
+    // Black-level guard (RangeGuard.h), also a clean-up node setting.
+    bool autoRange() const { return videoDenoiseEnabled && videoDenoise.autoRange && !stillImage; }
     // Custom: static HDR output tuning (see HdrOutputTuning.h). Both blocks are
     // live: the curve reaches the present blit, the metadata the display.
     engine::HdrCurveSettings hdrCurve;
@@ -225,6 +234,19 @@ struct EnhanceGraphDesc {
     // Post-FG detail anti-flicker (UI "补帧防闪烁"): motion-gated anti-ringing sharpness
     // restoration + linear-light luminance conservation for in-graph FG backends (unsupported on XeSS).
     bool fgAntiFlicker=false;
+    // Post-FG highlight stabiliser (UI "补帧高光稳定", jlrouzies-fr 36c86a2a): clamps bright
+    // generated pixels to the real frames along the optical flow. Default OFF; strength live.
+    bool fgHighlightClamp=false;
+    float fgHighlightStrength=0.5f;
+    // Post-FG detail match (UI "补帧细节匹配", jlrouzies-fr 5b08d375): boosts generated-frame
+    // detail, softens real frames where a gap remains. Default OFF; strength live.
+    bool fgDetailMatch=false;
+    float fgDetailMatchStrength=0.7f;
+    // Real-frame anti-flicker (UI "画面防闪烁", 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): calms
+    // pixels that flicker between real frames along the optical flow, on the source before the
+    // clean-up node, NR, SR and FG. Default OFF; strength live.
+    bool sourceDeflicker=false;
+    float sourceDeflickerStrength=1.0f;
     bool borderGuardOwnHalfFlow=false;
     // DLSS-G performance mode (ngx/DlssgLite.h): DLSS frame generation only.
     bool dlssgLite=false;
@@ -1084,6 +1106,10 @@ private:
     bool prepareNvofGrid();
     bool initNvof();
     bool createFgMotionResources();
+    // Slot 0 of flowAdaptPass_ (NR/SR/DLAA motion) and of fgFlowAdaptPass_ (refined
+    // FG motion). The views and the same-size flow copy both read these.
+    ID3D12Resource* flowAdaptSource() const;
+    ID3D12Resource* fgFlowAdaptSource() const;
     Extent firstSrMotionExtent() const;
     bool initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel);
     bool initFsrSr();
@@ -1323,6 +1349,13 @@ private:
     ComputePass videoDenoisePass_;
     ComPtr<ID3D12Resource> videoDenoiseOutput_;
     ID3D12Resource* videoDenoiseInput_=nullptr;
+    // Deblock / deband / sharpen (VideoCleanup.hlsl), after the bilateral
+    // denoise in the same node. With both stages on, the denoise writes the
+    // scratch texture and the clean-up reads it; with one on, it alone runs.
+    ComputePass videoCleanupPass_;
+    ComPtr<ID3D12Resource> videoCleanupScratch_;
+    // One-way per graph: a new source or format rebuilds the graph.
+    RangeGuard rangeGuard_;
     bool createVideoDenoise(uint32_t width,uint32_t height);
     // Indexed by anti-aliasing parameter ordinal, like the node Color instances.
     std::array<std::unique_ptr<AntiAliasPass>,engine::kMaxAntiAliasInstances> antiAliasPasses_{};
@@ -1458,6 +1491,22 @@ private:
                             ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0,ID3D12Resource* disableFlag=nullptr);
     std::unique_ptr<FgAntiFlicker> fgAntiFlicker_;
     bool initFgAntiFlicker();
+    std::unique_ptr<FgHighlightClamp> fgHighlightClamp_;
+    bool initFgHighlightClamp();
+    // The highlight stabiliser reads this frame's optical flow (flowTex_).
+    bool fgHighlightClampWanted() const;
+    void composeFgHighlightClamp(ID3D12GraphicsCommandList*,unsigned generatedSlot,unsigned subframe,unsigned multiplier,
+                                 ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0);
+    std::unique_ptr<FgDetailMatch> fgDetailMatch_;
+    bool initFgDetailMatch();
+    std::unique_ptr<SourceDeflicker> sourceDeflicker_;
+    bool initSourceDeflicker();
+    // The real-frame anti-flicker reads this frame's optical flow (flowTex_/confTex_).
+    bool sourceDeflickerWanted() const;
+    // Real output frame of a parity before detail match (after exclusion).
+    ID3D12Resource* realOutputBeforeDetail(unsigned parity) const;
+    // The presented real output frame of a parity.
+    ID3D12Resource* realOutput(unsigned parity) const;
     void composeFgAntiFlicker(ID3D12GraphicsCommandList*,unsigned generatedSlot,unsigned parity,unsigned subframe,unsigned multiplier,
                               ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0,ID3D12Resource* disableFlag=nullptr);
     void composeHudLock(ID3D12GraphicsCommandList* list,unsigned generatedSlot,unsigned heldParity,bool useNewerHud,float t);

@@ -152,6 +152,32 @@ bool VideoPresenter::ensureAdaptivePasses(gfx::D3D12DeviceContext& ctx,pipeline:
     return true;
 }
 
+bool VideoPresenter::ensureAmbientPass(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph){
+    if(ambientPassAttempted_)return bool(ambientBlit_);
+    ambientPassAttempted_=true;
+    std::vector<uint8_t> vs,ps;
+    if(!pipeline::loadShaderBytes("PresentBlit_vs.dxil",vs)||
+       !pipeline::loadShaderBytes("PresentAmbient_ps.dxil",ps)||
+       !pass_.createPipelineState(ctx.device(),vs,ps,graph.outputFormat(),ambientBlit_)){
+        log::warn("present","ambient edges shader unavailable");
+        return false;
+    }
+    return true;
+}
+
+bool VideoPresenter::ensureComfortPass(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph){
+    if(comfortPassAttempted_)return bool(comfortBlit_);
+    comfortPassAttempted_=true;
+    std::vector<uint8_t> vs,ps;
+    if(!pipeline::loadShaderBytes("PresentBlit_vs.dxil",vs)||
+       !pipeline::loadShaderBytes("PresentComfort_ps.dxil",ps)||
+       !pass_.createPipelineState(ctx.device(),vs,ps,graph.outputFormat(),comfortBlit_)){
+        log::warn("present","comfort ultrawide shader unavailable");
+        return false;
+    }
+    return true;
+}
+
 bool VideoPresenter::prepareOpening(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph,PreparedOpening& opening){
     if(graph.xessEnabled()){
         opening.xess=std::make_unique<gfx::XessPresenter>();
@@ -248,7 +274,7 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     doviTableSlot_=doviTableBound_=0;doviExpansionLive_=false;
     doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;
 
-    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;
+    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;comfortBlit_.Reset();comfortPassAttempted_=false;
     if(sink_.xess()){
         presentMotionPass_=std::move(opening.motion);
         presentMotion_=std::move(opening.motionTextures);
@@ -270,6 +296,10 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     inc_=ctx.device()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);if(!refresh(ctx.device()))return false;
     veyra::log::info("present-copy",std::format("enabled={} format={} extent={}x{} (GPU-only final composition; no pixel readback)",copyBeforePresent_,unsigned(graph.outputFormat()),sink_.bufferWidth(),sink_.bufferHeight()));
     for(unsigned i=0;i<pipeline::kOutputPoolSlots;++i)pipeline::makeSrv(ctx.device(),i<2?graph.videoFrameResource(i):graph.generatedFrameResource(i-2),graph.outputFormat(),{pass_.heap->GetCPUDescriptorHandleForHeapStart().ptr+size_t(i)*pass_.increment});
+    // Ambient edges' scenery history reads the two real-frame slots of this graph.
+    // Its GPU objects are only created once the option is used.
+    edgeHistory_.bind(ctx.device(),graph.videoFrameResource(0),graph.videoFrameResource(1),graph.outputFormat(),graph.workWidth(),graph.workHeight());
+    edgeHistoryKey_=edgeHistoryFrameId_=~0ull;edgeHistoryRan_=false;
     for(unsigned i=0;i<4;++i){
         auto* ref=i<2?graph.sourceReference(i):graph.baseReference(i-2);
         boundComparisonRefs_[i]=ref;
@@ -542,9 +572,24 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const bool windowChanging = moving || GetPropW(window_, L"Veyra.DpiTransition");
     if(prepareOnly&&(windowChanging||targetWidth!=sink_.width()||targetHeight!=sink_.height()))return false;
     view=filmPixelAlignedView(window_,rc.right,rc.bottom,graph.workWidth(),graph.workHeight(),view);
+    // The comfort curve has no XeSS motion-guidance variant: XeSS keeps the classic curve.
+    if(view.adaptiveProfile==PreviewView::kAdaptiveComfort&&(sink_.xess()||!ensureComfortPass(ctx,graph)))
+        view.adaptiveProfile=PreviewView::kAdaptiveClassic;
+    const auto comfort=view.comfortCurve(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight()));
     float widthRatio=view.adaptiveWidthRatio(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight()));
     if(widthRatio!=1.0f&&!ensureAdaptivePasses(ctx,graph)){view.mode=0;widthRatio=1.0f;}
-    auto* blitState=widthRatio!=1.0f?adaptiveBlit_.Get():pass_.pso.Get();
+    // Ambient edges fill the bars of a fitted picture. XeSS interpolates the whole
+    // buffer with letterbox-aware guidance, so it keeps plain black bars.
+    const bool ambientEdges=view.mode==PreviewView::kAmbientEdgesMode&&widthRatio==1.0f&&!sink_.xess()&&
+        ensureAmbientPass(ctx,graph);
+    auto* blitState=comfort.active()?comfortBlit_.Get():widthRatio!=1.0f?adaptiveBlit_.Get():ambientEdges?ambientBlit_.Get():pass_.pso.Get();
+    // Optional real scenery over the glow (边缘画面延展): native, unrotated, no
+    // comparison. If its passes cannot be created the plain glow stays; the
+    // user's setting is left as it is.
+    const float edgeHistoryExtent=ambientEdges&&!comparison?
+        view.edgeHistoryBarExtent(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight())):0.0f;
+    const bool edgeHistoryOn=edgeHistoryExtent>0.0f&&edgeHistory_.ensure(graph.outputFormat());
+    if(!edgeHistoryOn)edgeHistoryRan_=false;
     auto hdrBaseline=graph.hdrCurve();
     const auto& metadataBaseline=graph.hdrMetadata();
     const bool needsDisplayPeak=hdrBaseline.enabled||(metadataBaseline.enabled&&
@@ -819,7 +864,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const auto srcDesc=source->GetDesc();
     const auto bbDesc=bb->GetDesc();
     const bool fastCopy1to1=!copyBeforePresent_&&!sink_.xess()&&!comparison&&
-        widthRatio==1.0f&&view.quarterTurns()==0&&view.zoom==1.0f&&view.centerX==0.5f&&view.centerY==0.5f&&
+        widthRatio==1.0f&&!comfort.active()&&view.quarterTurns()==0&&view.zoom==1.0f&&view.centerX==0.5f&&view.centerY==0.5f&&
         uint32_t(rc.right)==graph.workWidth()&&uint32_t(rc.bottom)==graph.workHeight()&&
         sink_.bufferWidth()==graph.workWidth()&&sink_.bufferHeight()==graph.workHeight()&&
         renderW==float(rc.right)&&renderH==float(rc.bottom)&&curveFlag==0.0f&&ditherFlag==0.0f&&!doviExpansionActive&&
@@ -862,6 +907,20 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         if(probePending_&&pipeline::fenceComplete(fence,probeFenceValue_))publishLiveCoverage(hdrCurve,identity);
         liveCoverage_={};
     } else {
+    // The scenery history advances once per real source frame, never on a
+    // generated one: the slot's producer fence and the source frame id identify
+    // the frame, so a re-blit, a retained repaint or a prepared-then-replaced
+    // present of the same frame does not run it twice (a repeat that slips through
+    // is caught on the GPU as a duplicate and does not advance the history).
+    // Generated presents reuse the bars of the latest real frame.
+    if(edgeHistoryOn&&!generated&&slot<2){
+        const uint64_t key=(graph.presentationReadyFence(slot,false)<<1)|uint64_t(slot);
+        if(key!=edgeHistoryKey_||identity.sourceFrameId!=edgeHistoryFrameId_){
+            edgeHistoryKey_=key;edgeHistoryFrameId_=identity.sourceFrameId;
+            edgeHistory_.update(list,slot,source,graph.hdrOutput()&&!graph.hdr10Output(),!edgeHistoryRan_,edgeHistoryExtent);
+            edgeHistoryRan_=true;
+        }
+    }
     D3D12_RESOURCE_BARRIER barriers[2]{};
     for(auto& b:barriers){b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;b.Transition.StateBefore=D3D12_RESOURCE_STATE_COMMON;b.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;}
     barriers[0].Transition.pResource=source;barriers[0].Transition.StateAfter=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
@@ -896,6 +955,13 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // turns that step into noise the eye averages away.
     mainFlags=samplingFlags+curveFlag+(curveFlag&&graph.hdr10Output()?36.0f:0.0f)+ditherFlag;
     dims[0]=renderW;dims[1]=renderH;dims[2]=mainFlags;dims[3]=inverseFit;
+    // 2048 = ambient edges on; 4096/8192 tell it the output encoding (PQ codes /
+    // linear scRGB) so the glow is dimmed in linear light. Only PresentAmbient_ps
+    // reads these bits.
+    if(ambientEdges&&!comparison)
+        dims[2]+=2048.0f+(graph.hdr10Output()?4096.0f:graph.hdrOutput()?8192.0f:0.0f);
+    else if(comfort.active())
+        dims[2]+=graph.hdr10Output()?4096.0f:graph.hdrOutput()?8192.0f:0.0f;
     dims[4]=float(rc.right);dims[5]=float(rc.bottom);dims[6]=view.centerX;dims[7]=view.centerY;
     // The blit sees the per-frame curve when Dolby Vision follow is on; every
     // other frame (and every non-DV source) passes the user's settings through.
@@ -947,6 +1013,12 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // guard cannot have tripped, so allow.
     dims[18]=(doviExpansionActive&&doviGuardOverflow_==0)?1.0f:0.0f;
     dims[19]=0.0f;
+    // PresentComfort_ps reads curve1.z as the comfort k and extras.w as the centre
+    // fraction plus the whole-number edge-calming percent (both unused otherwise).
+    if(comfort.active()){
+        dims[14]=comfort.k;
+        dims[19]=std::min(comfort.c,0.999f)+float(std::clamp(view.adaptiveSoften,0,100));
+    }
     if(traceDovi){
         // Gated trace: proves the per-frame curve reached the blit constants.
         // Throttled like the source-side dovi-probe so a long file stays small.
@@ -972,6 +1044,22 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     if(doviTable_)list->SetGraphicsRootConstantBufferView(2,doviTable_->GetGPUVirtualAddress()+UINT64(doviTableBound_)*kDoviTableSlotBytes);
     list->SetGraphicsRootDescriptorTable(1,{pass_.heap->GetGPUDescriptorHandleForHeapStart().ptr+size_t(slot+(generated?2:0))*pass_.increment});
     list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);list->DrawInstanced(3,1,0,0);
+    if(edgeHistoryOn&&edgeHistoryRan_){
+        // Scissor the composite to the two side bars (buffer pixels, one pixel of
+        // overlap; the shader leaves the picture alone), then restore the blit.
+        const float bw=float(sink_.bufferWidth()),toBuffer=bw/float(rc.right);
+        const float pictureLeft=(rc.right*.5f-view.centerX*renderW)*toBuffer;
+        const float pictureRight=(rc.right*.5f+(1.0f-view.centerX)*renderW)*toBuffer;
+        const LONG bufferW=LONG(sink_.bufferWidth()),bufferH=LONG(sink_.bufferHeight());
+        const D3D12_RECT leftBar{0,0,std::clamp(LONG(std::ceil(pictureLeft))+1,LONG(0),bufferW),bufferH};
+        const D3D12_RECT rightBar{std::clamp(LONG(std::floor(pictureRight))-1,LONG(0),bufferW),0,bufferW,bufferH};
+        edgeHistory_.compose(list,dims,float(view.edgeHistoryStrength)/100.0f,leftBar,rightBar);
+        list->SetDescriptorHeaps(1,heaps);list->SetGraphicsRootSignature(pass_.rootSig.Get());list->SetPipelineState(blitState);
+        list->SetGraphicsRoot32BitConstants(0,20,dims,0);
+        if(doviTable_)list->SetGraphicsRootConstantBufferView(2,doviTable_->GetGPUVirtualAddress()+UINT64(doviTableBound_)*kDoviTableSlotBytes);
+        list->SetGraphicsRootDescriptorTable(1,{pass_.heap->GetGPUDescriptorHandleForHeapStart().ptr+size_t(slot+(generated?2:0))*pass_.increment});
+        list->RSSetScissorRects(1,&rect);
+    }
     // The probe must run whenever something consumes it, not only while the
     // statistics panel is open.
     //
@@ -1511,7 +1599,8 @@ void VideoPresenter::close(){
     doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;
     peakHistogram_.Reset();peakHistogramReadback_.Reset();contentPeak_.reset();contentPeakNits_=0.0;contentPeakKnown_=false;contentPeakLoggedNits_=0.0;contentPeakSkippedLogged_=false;doviGuardOverflow_=0;doviGuardSamples_=0;
     probeStats_.Reset();probeReadback_.Reset();probeCpuViews_.Reset();probePass_={};probePending_=false;probeFailed_=false;probeNext_={};probeCurve_={};probeIdentity_={};liveCoverage_={};pass_={};frameStats_.resetPass();overlayCompositor_.reset();boundComparisonRefs_={};
-    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;
+    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;comfortBlit_.Reset();comfortPassAttempted_=false;
+    edgeHistory_=EdgeHistory{};edgeHistoryKey_=edgeHistoryFrameId_=~0ull;edgeHistoryRan_=false;
     presentMotionPass_={};presentMotion_={};previousXessWidth_=previousXessHeight_=0;
     amdObjectDepthPass_={};amdObjectDepth_={};amdObjectDepthEnabled_=false;amdObjectDepthView_=-1;
     presentationRing_.shutdown();presentationFence_.Reset();presentationQueue_.Reset();

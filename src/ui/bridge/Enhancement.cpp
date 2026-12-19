@@ -1,6 +1,8 @@
 // QML bridge: Enhancement responsibilities.
 #include "../QmlPlayerBridge_p.h"
 #include "veyra/sink/AudioGain.h"
+#include <algorithm>
+#include <cmath>
 #include <optional>
 
 namespace veyra::ui {
@@ -1453,5 +1455,28 @@ void QmlPlayerBridge::setPlaybackRate(double rate) {
     impl_->snapshot.playbackRate=rate;emit mediaStateChanged();emit snapshotChanged();
 }
 
+// 画面防闪烁 (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): a shell preference like 补帧高光稳定,
+// off until the user turns it on. On/off rebuilds the graph; the strength is live.
+bool QmlPlayerBridge::sourceDeflicker() const { return settings().sourceDeflicker; }
+void QmlPlayerBridge::setSourceDeflicker(bool value) {
+    auto s = settings();
+    if (s.sourceDeflicker == value) return;
+    s.sourceDeflicker = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受画面防闪烁，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("sourceDeflicker")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "anti-flicker preference not saved");
+    emit settingsChanged();
+}
+int QmlPlayerBridge::sourceDeflickerStrength() const { return int(std::lround(settings().sourceDeflickerStrength * 100.0f)); }
+void QmlPlayerBridge::setSourceDeflickerStrength(int percent) {
+    percent = std::clamp(percent, 0, 100);
+    auto s = settings();
+    if (int(std::lround(s.sourceDeflickerStrength * 100.0f)) == percent) return;
+    s.sourceDeflickerStrength = float(percent) / 100.0f;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受画面防闪烁，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("sourceDeflickerStrength")] = percent;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "anti-flicker strength not saved");
+    emit settingsChanged();
+}
 
 } // namespace veyra::ui

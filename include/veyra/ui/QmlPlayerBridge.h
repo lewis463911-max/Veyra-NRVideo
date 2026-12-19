@@ -569,6 +569,18 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(bool edgeRepair READ edgeRepair WRITE setEdgeRepair NOTIFY settingsChanged)
     // 补帧防闪烁: post-FG detail anti-flicker (EnhancementSettings::fgAntiFlicker).
     Q_PROPERTY(bool fgAntiFlicker READ fgAntiFlicker WRITE setFgAntiFlicker NOTIFY settingsChanged)
+    // 补帧高光稳定: post-FG highlight stabiliser (EnhancementSettings::fgHighlightClamp /
+    // fgHighlightStrength, percent). From jlrouzies-fr/Veyra-NRVideo 36c86a2a.
+    Q_PROPERTY(bool fgHighlightClamp READ fgHighlightClamp WRITE setFgHighlightClamp NOTIFY settingsChanged)
+    Q_PROPERTY(int fgHighlightStrength READ fgHighlightStrength WRITE setFgHighlightStrength NOTIFY settingsChanged)
+    // 补帧细节匹配: post-FG detail match (EnhancementSettings::fgDetailMatch /
+    // fgDetailMatchStrength, percent). From jlrouzies-fr/Veyra-NRVideo 5b08d375.
+    Q_PROPERTY(bool fgDetailMatch READ fgDetailMatch WRITE setFgDetailMatch NOTIFY settingsChanged)
+    Q_PROPERTY(int fgDetailMatchStrength READ fgDetailMatchStrength WRITE setFgDetailMatchStrength NOTIFY settingsChanged)
+    // 画面防闪烁: real-frame anti-flicker (EnhancementSettings::sourceDeflicker /
+    // sourceDeflickerStrength, percent). From 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61.
+    Q_PROPERTY(bool sourceDeflicker READ sourceDeflicker WRITE setSourceDeflicker NOTIFY settingsChanged)
+    Q_PROPERTY(int sourceDeflickerStrength READ sourceDeflickerStrength WRITE setSourceDeflickerStrength NOTIFY settingsChanged)
     // DLSS 性能模式: NVIDIA's DLSS-G performance mode (EnhancementSettings::dlssgLite);
     // available when the package carries its runtime (runtime/experimental/dlssg-lite).
     Q_PROPERTY(bool dlssgLite READ dlssgLite WRITE setDlssgLite NOTIFY settingsChanged)
@@ -580,6 +592,12 @@ class QmlPlayerBridge : public QObject {
     // fgAdaptive, pacingRepair and hudLock, global controls kept in shell preferences.
     Q_PROPERTY(bool fgAdaptive READ fgAdaptive WRITE setFgAdaptive NOTIFY settingsChanged)
     Q_PROPERTY(bool pacingRepair READ pacingRepair WRITE setPacingRepair NOTIFY settingsChanged)
+    // 补帧精确时限: EnhancementSettings::fgTightGrace (from isaac-cheng-if/Veyra-NRVideo
+    // 7b809182), read by the engine loop each pair; a shell preference, not part of presets.
+    Q_PROPERTY(bool fgTightGrace READ fgTightGrace WRITE setFgTightGrace NOTIFY settingsChanged)
+    // 保持补帧倍数: EnhancementSettings::fgMedianHeadroom (from CodyKoInABox/Veyra-CodyKoInABox
+    // 4fed5707), read by the engine loop each pair; a shell preference, not part of presets.
+    Q_PROPERTY(bool fgMedianHeadroom READ fgMedianHeadroom WRITE setFgMedianHeadroom NOTIFY settingsChanged)
     Q_PROPERTY(bool hudAllEffects READ hudAllEffects WRITE setHudAllEffects NOTIFY settingsChanged)
     Q_PROPERTY(bool hudLock READ hudLock WRITE setHudLock NOTIFY settingsChanged)
     Q_PROPERTY(int hudProtect READ hudProtect WRITE setHudProtect NOTIFY settingsChanged)
@@ -632,6 +650,13 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(double viewPanY READ viewPanY WRITE setViewPanY NOTIFY compareChanged)
     Q_PROPERTY(int adaptivePreservation READ adaptivePreservation WRITE setAdaptivePreservation NOTIFY compareChanged)
     Q_PROPERTY(int adaptiveZoom READ adaptiveZoom WRITE setAdaptiveZoom NOTIFY compareChanged)
+    Q_PROPERTY(int balancedStretch READ balancedStretch WRITE setBalancedStretch NOTIFY compareChanged)
+    Q_PROPERTY(int adaptiveProfile READ adaptiveProfile WRITE setAdaptiveProfile NOTIFY compareChanged)
+    Q_PROPERTY(int adaptiveCentre READ adaptiveCentre WRITE setAdaptiveCentre NOTIFY compareChanged)
+    Q_PROPERTY(int adaptiveSoften READ adaptiveSoften WRITE setAdaptiveSoften NOTIFY compareChanged)
+    // Ambient edges: real scenery history in the side bars (off by default) and its strength %.
+    Q_PROPERTY(bool edgeHistory READ edgeHistory WRITE setEdgeHistory NOTIFY compareChanged)
+    Q_PROPERTY(int edgeHistoryStrength READ edgeHistoryStrength WRITE setEdgeHistoryStrength NOTIFY compareChanged)
     // Measured audio/video skew of a live source (ms); unknown otherwise.
     Q_PROPERTY(double audioSkewMs READ audioSkewMs NOTIFY telemetryChanged)
     Q_PROPERTY(bool audioSkewKnown READ audioSkewKnown NOTIFY telemetryChanged)
@@ -971,6 +996,12 @@ public:
     Q_INVOKABLE QVariantMap captureAutoAdapt(int game) const;
     // Writes the plan's format, colour (range back to automatic) and content rate in one go.
     Q_INVOKABLE bool applyCaptureAutoAdapt(const QString& key, int colorSpace, int contentRate);
+    // Elgato 4K Pro (veyra/source/Elgato4KPro.h): {detected, name, tenBit, applied, tips[]}
+    // for the selected capture device.
+    Q_INVOKABLE QVariantMap elgato4KPro() const;
+    // Clean-up node tuned for the card (chroma, deband, sharpen, black level) and a
+    // single capture buffer. Returns false when the selected device is not a 4K Pro.
+    Q_INVOKABLE bool applyElgato4KProQuality();
     Q_INVOKABLE bool setScreenOption(const QString& key, const QVariant& value);
     Q_INVOKABLE bool startScreenCapture(bool cropPreview = false);
     Q_INVOKABLE bool applyScreenCrop(int left, int top, int right, int bottom);
@@ -1413,6 +1444,18 @@ public:
     void setEdgeRepair(bool value);
     bool fgAntiFlicker() const;
     void setFgAntiFlicker(bool value);
+    bool fgHighlightClamp() const;
+    void setFgHighlightClamp(bool value);
+    int fgHighlightStrength() const;
+    void setFgHighlightStrength(int percent);
+    bool fgDetailMatch() const;
+    void setFgDetailMatch(bool value);
+    int fgDetailMatchStrength() const;
+    void setFgDetailMatchStrength(int percent);
+    bool sourceDeflicker() const;
+    void setSourceDeflicker(bool value);
+    int sourceDeflickerStrength() const;
+    void setSourceDeflickerStrength(int percent);
     bool dlssgLite() const;
     void setDlssgLite(bool value);
     bool vfgAutoRegulate() const;
@@ -1423,6 +1466,10 @@ public:
     void setFgAdaptive(bool value);
     bool pacingRepair() const;
     void setPacingRepair(bool value);
+    bool fgTightGrace() const;
+    void setFgTightGrace(bool value);
+    bool fgMedianHeadroom() const;
+    void setFgMedianHeadroom(bool value);
     bool hudAllEffects() const;
     void setHudAllEffects(bool value);
     bool hudLock() const;
@@ -1506,6 +1553,18 @@ public:
     void setAdaptivePreservation(int value);
     int adaptiveZoom() const;
     void setAdaptiveZoom(int value);
+    int balancedStretch() const;
+    void setBalancedStretch(int value);
+    int adaptiveProfile() const;
+    void setAdaptiveProfile(int value);
+    int adaptiveCentre() const;
+    void setAdaptiveCentre(int value);
+    int adaptiveSoften() const;
+    void setAdaptiveSoften(int value);
+    bool edgeHistory() const;
+    void setEdgeHistory(bool value);
+    int edgeHistoryStrength() const;
+    void setEdgeHistoryStrength(int value);
     double audioSkewMs() const;
     bool audioSkewKnown() const;
     QString exportSizeEstimate() const;

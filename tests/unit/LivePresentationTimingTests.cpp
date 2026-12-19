@@ -7,6 +7,7 @@
 #include "veyra/engine/CudaSliceGuard.h"
 #include "veyra/gfx/ScanoutTelemetry.h"
 #include "veyra/engine/FgRecoveryBudget.h"
+#include "veyra/engine/FgSmoothPromotion.h"
 #include "veyra/source/CaptureTiming.h"
 #include "veyra/engine/CaptureHalfRate.h"
 #include "CaptureHalfRate219.h"
@@ -596,6 +597,32 @@ int main(){
         using veyra::engine::liveGeneratedGrace100ns;
         check(liveGeneratedGrace100ns(1000000,1000000)==100000&&liveGeneratedGrace100ns(1000000,1010000)==100000,"on time or early callback: a generated frame keeps 10 ms from its due time");
         check(liveGeneratedGrace100ns(1030000,1000000)==130000,"late callback: its frame expires when it did on the callback anchor");
+        {// 补帧精确时限 (EnhancementSettings::fgTightGrace; isaac-cheng-if/Veyra-NRVideo 7b809182).
+            using veyra::engine::kLiveGeneratedGrace100ns;
+            bool unchanged=true;
+            for(int64_t late=-20000;late<=200000;late+=5000)for(const bool content:{false,true})
+                unchanged=unchanged&&liveGeneratedGrace100ns(1000000+late,1000000,content,false)==liveGeneratedGrace100ns(1000000+late,1000000);
+            check(unchanged,"fgTightGrace off: the callback-widened grace is unchanged on the content and transport clocks");
+            check(liveGeneratedGrace100ns(1030000,1000000,false,true)==130000,"fgTightGrace on: the transport clock (60->30, no dedup) keeps the callback-widened grace");
+            // 30-in-60 dedup: a content frame first sampled one capture slot before the kept sample
+            // is anchored half a slot before its callback (LiveArrivalSmoother::contentAnchor).
+            LiveArrivalSmoother clock;const int64_t slot=166667;
+            for(int i=0;i<40;++i)clock.anchor(i*slot,i*slot+20000,slot);
+            const int64_t sample=40*slot,callback=sample+20000;
+            const auto earlier=clock.contentAnchor(sample-slot,sample,callback,slot);
+            const auto widened=liveGeneratedGrace100ns(callback,earlier,true,false);
+            check(widened>=185000&&widened<=190000,"content clock, earlier sample phase: the default grace widens to ~18.8 ms");
+            check(liveGeneratedGrace100ns(callback,earlier,true,true)==kLiveGeneratedGrace100ns,"fgTightGrace on: that pair keeps the plain 10 ms grace");
+            const auto later=clock.contentAnchor(sample,sample,callback,slot);
+            check(liveGeneratedGrace100ns(callback,later,true,false)==kLiveGeneratedGrace100ns&&liveGeneratedGrace100ns(callback,later,true,true)==kLiveGeneratedGrace100ns,
+                  "content clock, later sample phase: 10 ms with fgTightGrace on or off");
+            // The presented anchor carries the fixed-refresh VBlank nudge (up to 2.2 ms): off, the
+            // callback term shrinks by it; on, the grace stays 10 ms past the nudged deadline.
+            const int64_t smoothed=1000000,nudge=22000;
+            check(liveGeneratedGrace100ns(smoothed+30000,smoothed+nudge,true,false)==kLiveGeneratedGrace100ns+8000&&
+                  liveGeneratedGrace100ns(smoothed+30000,smoothed+nudge,true,true)==kLiveGeneratedGrace100ns,
+                  "VBlank nudge: off subtracts it from the callback term, fgTightGrace keeps 10 ms past the nudged anchor");
+        }
         using veyra::engine::liveFramesShareRefresh;
         const double refresh=166667;
         check(liveFramesShareRefresh(1020000,1100000,1000000,refresh,10000),"no vblank between the two presents: one refresh shows them");
@@ -2799,6 +2826,141 @@ int main(){
                       "ScanoutTelemetryTracker 60@60 Hz 200 ms freeze drops displayLow1Fps below 15 fps");
             }
         }
+    }
+    // =========================================================================
+    // 补帧丝滑 (fgSmooth) 3X promotion guard: fit at p95/measured cost, pause after misses
+    // =========================================================================
+    {
+        using veyra::engine::FgSmoothPromotionGuard;
+        using veyra::engine::FgSmoothFitInput;
+        using veyra::engine::fgSmoothPromotionFits;
+        constexpr int64_t sec=FgSmoothPromotionGuard::kSecond,ms=10000;
+        // Edge pair: base 15 ms, low-envelope single FG 9.3 ms, 2X p95 single FG 11.5 ms,
+        // first generated frame due in 16 ms and the second in 32.7 ms, 10 ms grace.
+        FgSmoothFitInput edge;
+        edge.baseMs=15.0;edge.blitMs=0.9;edge.chosenSingleFgMs=9.3;edge.p95SingleFgMs=11.5;
+        edge.remainingG1Ms=16.0;edge.remainingG2Ms=32.7;edge.graceMs=10.0;edge.pairIntervalMs=50.0;
+        {
+            // The pre-fix rule: low-envelope single cost, doubled.
+            const double single=edge.chosenSingleFgMs;
+            const bool oldG1=edge.remainingG1Ms+10.0>=edge.baseMs+single+edge.blitMs;
+            const bool oldG2=edge.remainingG2Ms+10.0>=edge.baseMs+2.0*single+edge.blitMs;
+            check(oldG1&&oldG2,"fgSmooth fit: the low-envelope rule admitted the edge pair (the field bug)");
+        }
+        const auto declined=fgSmoothPromotionFits(edge);
+        check(!declined.fits&&!declined.g1Fits&&declined.firstFgMs==11.5&&declined.groupFgMs==23.0,
+              "fgSmooth fit: the same pair at the 2X p95 single-frame cost stays 2X");
+        auto roomy=edge;roomy.remainingG1Ms=20.0;roomy.remainingG2Ms=36.7;
+        check(fgSmoothPromotionFits(roomy).fits,"fgSmooth fit: a pair with room at p95 cost is still promoted");
+        auto measured=edge;measured.remainingG1Ms=18.0;measured.remainingG2Ms=34.7;
+        measured.measuredGroupFgMs=17.0;measured.measuredFirstFgMs=11.0;
+        const auto m=fgSmoothPromotionFits(measured);
+        check(m.fits&&m.groupFgMs==17.0&&m.firstFgMs==11.5,"fgSmooth fit: a measured promoted group cheaper than 2x single (shared flow) is trusted");
+        measured.measuredGroupFgMs=30.0;
+        check(!fgSmoothPromotionFits(measured).fits,"fgSmooth fit: a measured promoted group dearer than 2x single declines promotion");
+        auto unsustainable=roomy;unsustainable.pairIntervalMs=36.0;
+        check(!fgSmoothPromotionFits(unsustainable).sustainable,"fgSmooth fit: base + two frames over the pair span is not sustainable");
+        auto queued=roomy;queued.queuedMs=20.0;
+        check(!fgSmoothPromotionFits(queued).queueOk,"fgSmooth fit: queued GPU work over 35% of the span declines promotion");
+        auto unknown=edge;unknown.chosenSingleFgMs=0;unknown.p95SingleFgMs=0;unknown.remainingG1Ms=20;unknown.remainingG2Ms=36.7;
+        check(fgSmoothPromotionFits(unknown).groupFgMs==0.0,"fgSmooth fit: no FG estimate yet keeps the pre-fix warm-up behaviour");
+
+        FgSmoothPromotionGuard g;
+        int64_t t=100*sec;
+        check(!g.fgCost(t)&&!g.firstFgCost(t),"fgSmooth guard: no promoted cost before samples");
+        g.observeCost(t,18.0,10.0);g.observeCost(t+ms,19.0,10.5);
+        check(!g.fgCost(t+ms),"fgSmooth guard: two samples are not an estimate");
+        g.observeCost(t+2*ms,20.5,11.0);
+        check(g.fgCost(t+2*ms)==20.5&&g.firstFgCost(t+2*ms)==11.0,"fgSmooth guard: few samples give their maximum");
+        for(int i=0;i<13;++i)g.observeCost(t+(3+i)*ms,18.0,10.0);
+        g.observeCost(t+16*ms,40.0,10.0);  // one outlier among 16
+        check(g.fgCost(t+16*ms)==20.5,"fgSmooth guard: one outlier among 16 promoted groups is ignored (p90)");
+        check(!g.fgCost(t+16*ms+FgSmoothPromotionGuard::kCostWindow+ms),"fgSmooth guard: promoted cost samples age out after 5 s");
+        g.observeCost(t,std::optional<double>{},std::optional<double>{});
+        g.observeCost(t,-1.0,std::nan(""));
+
+        check(!g.observeOutcome(t,1)&&!g.paused(t),"fgSmooth guard: one late promoted group does not pause");
+        check(!g.observeOutcome(t+3*sec,1)&&!g.paused(t+3*sec),"fgSmooth guard: misses 3 s apart do not pause");
+        t+=4*sec;
+        check(g.observeOutcome(t,2)&&g.paused(t)&&g.paused(t+2*sec-1)&&!g.paused(t+2*sec)&&g.lastPause()==2*sec,
+              "fgSmooth guard: a second late group within 2 s pauses promotion for 2 s");
+        check(!g.observeOutcome(t+100*ms,1)&&g.lateGroups()==3,"fgSmooth guard: groups promoted before the pause are ignored while paused");
+        t+=2*sec;
+        check(!g.observeOutcome(t,1),"fgSmooth guard: one miss after the pause is not enough");
+        check(g.observeOutcome(t+50*ms,1)&&g.lastPause()==4*sec,"fgSmooth guard: repeated misses after a pause back off to 4 s");
+        t+=4*sec+50*ms;
+        g.observeOutcome(t,1);check(g.observeOutcome(t+ms,1)&&g.lastPause()==8*sec,"fgSmooth guard: then 8 s");
+        t+=8*sec+ms;
+        g.observeOutcome(t,1);check(g.observeOutcome(t+ms,1)&&g.lastPause()==16*sec,"fgSmooth guard: then 16 s");
+        t+=16*sec+ms;
+        g.observeOutcome(t,1);check(g.observeOutcome(t+ms,1)&&g.lastPause()==16*sec&&g.pauses()==5,"fgSmooth guard: the pause is capped at 16 s");
+        t+=16*sec+ms;
+        for(unsigned i=0;i<FgSmoothPromotionGuard::kCleanToClear;++i)g.observeOutcome(t+i*ms,0);
+        check(g.backoffShift()==0,"fgSmooth guard: eight clean promoted groups clear the backoff");
+        t+=sec;
+        g.observeOutcome(t,1);check(g.observeOutcome(t+ms,1)&&g.lastPause()==2*sec,"fgSmooth guard: after a clean run the next pause is 2 s again");
+        g.reset();
+        check(!g.paused(t+2*ms)&&g.pauses()==0&&!g.fgCost(t),"fgSmooth guard: reset clears pauses and costs (settings change)");
+
+        // Second field log (22:01): read age ~22 ms, promoted groups shown in full, the
+        // 2X groups right after them lost frames.
+        check(FgSmoothPromotionGuard::promptRead(10000)&&FgSmoothPromotionGuard::promptRead(80000)&&
+              !FgSmoothPromotionGuard::promptRead(80001)&&!FgSmoothPromotionGuard::promptRead(226940),
+              "fgSmooth guard: a pair read 22 ms after its callback is not promoted, 1 ms is");
+        {
+            FgSmoothPromotionGuard f;
+            int64_t now=300*sec;
+            check(!f.observeFollowing(now,now-50*ms,2)&&f.followingMisses()==0,"fgSmooth guard: lost frames with no promotion before them are not counted");
+            f.notePromoted(now);
+            check(!f.observeFollowing(now+60*ms,now+33*ms,0)&&f.followingMisses()==0,"fgSmooth guard: a clean group after a promotion is not a miss");
+            check(!f.observeFollowing(now+60*ms,now+33*ms,1)&&f.followingMisses()==1&&f.lateGroups()==1,
+                  "fgSmooth guard: a group right after a promotion that loses a frame is a miss");
+            check(!f.observeFollowing(now+300*ms,now+130*ms,1)&&f.followingMisses()==1,"fgSmooth guard: a group 130 ms after the promotion is not blamed on it");
+            check(!f.observeFollowing(now+200*ms,now-10*ms,1)&&f.followingMisses()==1,"fgSmooth guard: a group processed before the promotion is not blamed on it");
+            f.notePromoted(now+100*ms);
+            check(f.observeFollowing(now+160*ms,now+133*ms,1)&&f.paused(now+160*ms)&&f.lastPause()==2*sec,
+                  "fgSmooth guard: two such misses within 2 s pause promotion");
+            f.notePromoted(now+50*ms);  // older submission never moves the mark back
+            check(!f.observeFollowing(now+3*sec,now+190*ms,1),"fgSmooth guard: promotion mark only moves forward");
+        }
+        {
+            // 22:01 pattern: promoted every third pair (30 pairs/s), each promoted group
+            // clean, the following group losing a frame. Promoted groups in 60 s:
+            FgSmoothPromotionGuard f;
+            unsigned promotedGroups=0;
+            for(int64_t pair=0;pair<1800;++pair){
+                const int64_t start=400*sec+pair*333333;
+                if(pair%3==0){
+                    if(f.paused(start))continue;
+                    ++promotedGroups;f.notePromoted(start);
+                    f.observeOutcome(start+50*ms,0);
+                }else if(pair%3==1){
+                    f.observeFollowing(start+50*ms,start,1);
+                }
+            }
+            check(promotedGroups<=40,"fgSmooth guard: the 22:01 pattern pauses promotion instead of 600 promotions a minute");
+        }
+        {
+            FgSmoothPromotionGuard f;
+            const int64_t now=500*sec;
+            check(!f.observeDrops(now,3)&&f.lateGroups()==0,"fgSmooth guard: session drops with no promotion are ignored");
+            f.notePromoted(now);
+            check(!f.observeDrops(now+300*ms,2)&&f.lateGroups()==0,"fgSmooth guard: drops 300 ms after a promotion are not blamed on it");
+            check(!f.observeDrops(now+40*ms,1)&&f.lateGroups()==1,"fgSmooth guard: drops seen right after a promotion are a miss");
+            check(f.observeDrops(now+80*ms,1)&&f.paused(now+80*ms),"fgSmooth guard: a second one within 2 s pauses promotion (22:31 pattern)");
+        }
+        // The field pattern: ~10 promoted groups/s, most third frames late. Count how many
+        // promoted groups run in 60 s before vs. with the guard.
+        FgSmoothPromotionGuard field;
+        unsigned promoted=0,late=0;
+        for(int64_t now=200*sec;now<260*sec;now+=100*ms){
+            if(field.paused(now))continue;
+            ++promoted;
+            const bool miss=(now/(100*ms))%5!=0;  // 4 of 5 late
+            late+=miss?1u:0u;
+            field.observeOutcome(now+40*ms,miss?1u:0u);
+        }
+        check(promoted<=40&&late<=32,"fgSmooth guard: a run of late promoted groups is cut from 600 a minute to a few dozen");
     }
     // =========================================================================
     // fgSmooth 3X Stretched-Pair DisplayLockedPacing + CudaSliceGuard Tests

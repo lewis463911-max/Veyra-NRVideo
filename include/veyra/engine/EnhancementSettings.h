@@ -641,6 +641,26 @@ struct EnhancementSettings {
     // caused by nonlinear (sRGB / ST.2084 PQ) interpolation on generated frames across all
     // in-graph FG backends. Present-sink XeSS FG is not supported. Global preference, default off.
     bool fgAntiFlicker=false;
+    // UI "补帧高光稳定" (from jlrouzies-fr/Veyra-NRVideo 36c86a2a): clamps bright pixels of
+    // generated frames to the real frames before and after along the optical flow, against
+    // HDR highlight shimmer through foliage. In-graph FG only; global preference, default off.
+    // On/off rebuilds (needs the optical flow); strength is live.
+    bool fgHighlightClamp=false;
+    float fgHighlightStrength=0.5f; // 0 loose (3x3 neighbourhoods), 1 tight (between the two real values)
+    // UI "补帧细节匹配" (from jlrouzies-fr/Veyra-NRVideo 5b08d375): generated frames lose fine
+    // detail on slow motion, so output frames pulse soft / sharp. Generated frames get their
+    // detail boosted back, real frames give up some where the gap remains. In-graph FG only;
+    // global preference, default off. On/off rebuilds; strength (real-frame share) is live.
+    bool fgDetailMatch=false;
+    float fgDetailMatchStrength=0.7f; // 0..1
+    // UI "画面防闪烁" (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61, LxDeflicker): real-frame
+    // anti-flicker. Pixels whose brightness goes up and down again over three real frames
+    // (fences, wires, foliage, crawling distant detail) are averaged 1-2-1 along the optical
+    // flow, on the source before the clean-up node, NR, SR and FG. No added delay; history is
+    // dropped on every reset (seek, scene cut, gap). Global preference, default off.
+    // On/off rebuilds (needs the optical flow); strength is live.
+    bool sourceDeflicker=false;
+    float sourceDeflickerStrength=1.0f; // 0..1
     // UI "DLSS 性能模式": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
     // DLSS frame generation only. A global control kept in shell preferences.
     bool dlssgLite=false;
@@ -664,6 +684,19 @@ struct EnhancementSettings {
     // UI "帧节奏修复" (engine/FramePacingRepair.h, from PushFPS): even times for a locked
     // game whose frames arrive unevenly (17/50 ms). Re-times frames on the engine thread only.
     bool pacingRepair=false;
+    // UI "补帧精确时限" (from isaac-cheng-if/Veyra-NRVideo 7b809182): on the deduplicated
+    // content clock (live capture, 自动识别帧率) a late generated frame keeps the plain 10 ms
+    // grace (kLiveGeneratedGrace100ns) instead of 10 ms plus however late its callback came
+    // after the content anchor. Changes nothing under 60→30 or without dedup. Read by the
+    // engine loop each pair, like fgAdaptive; a global control kept in shell preferences.
+    bool fgTightGrace=false;
+    // UI "保持补帧倍数" (from CodyKoInABox/Veyra-CodyKoInABox 4fed5707, #496): live capture
+    // pairs and file playback keep the requested multiplier (2X/3X/4X) when the median group
+    // still fits 85% of the source interval and this pair's deadline, where the p95 check
+    // (the maximum below 20 samples) would step 3X/4X down or skip a 2X pair after one hitch
+    // (FgRecoveryBudget::hasMultiFrameHeadroom). Not the fgSmooth 3X promotion. Read by the
+    // engine loop each pair, like fgAdaptive; a global control kept in shell preferences.
+    bool fgMedianHeadroom=false;
     // UI "HUD 自动锁定" (pipeline/HudLock.h, from PushFPS): a per-pixel HUD mask found every
     // frame. The selected scope restores either generated frames or every output.
     bool hudLock=false;
@@ -778,10 +811,15 @@ struct EnhancementSettings {
         if (usesAmdPlaneFlow()) active.fgMotion = effectiveFgMotion();
         const bool fgFlowUsed = multiplier > 1 && motionUsesFlow(active.fgMotion, frameGenerationBackend);
         const bool borderGuardUsed=multiplier>1&&!presentSinkFrameGeneration(frameGenerationBackend)&&fgBorderGuard;
+        // 补帧高光稳定 follows the generated pixels along the optical flow.
+        const bool highlightFlowUsed=multiplier>1&&!presentSinkFrameGeneration(frameGenerationBackend)&&fgHighlightClamp;
         const bool flowUsed=usesDlaa()||(nr&&(motionUsesFlow(nrMotion)||usesNrTemporal()))||
             (sr&&temporalSr()&&motionUsesFlow(srMotion))||
             fgFlowUsed||
-            borderGuardUsed;
+            borderGuardUsed||
+            highlightFlowUsed||
+            sourceDeflicker; // 画面防闪烁 follows real-frame pixels along the optical flow
+        if(!sourceDeflicker)active.sourceDeflickerStrength=defaults.sourceDeflickerStrength;
         if(!flowUsed){active.flow=defaults.flow;active.opticalFlowBackend=defaults.opticalFlowBackend;active.amdFlowHalfResolution=defaults.amdFlowHalfResolution;active.amdFlowPyramid=defaults.amdFlowPyramid;}
         if(!flowUsed||opticalFlowBackend!=OpticalFlowBackend::Nvidia)active.nvidiaFlowGrid=defaults.nvidiaFlowGrid;
         // Every frame generation that takes its motion from optical flow reads the refined
@@ -791,6 +829,10 @@ struct EnhancementSettings {
         if(!(multiplier>1&&!presentSinkFrameGeneration(frameGenerationBackend))){
             active.fgBorderGuard=defaults.fgBorderGuard;
             active.fgAntiFlicker=defaults.fgAntiFlicker;
+            active.fgHighlightClamp=defaults.fgHighlightClamp;
+            active.fgHighlightStrength=defaults.fgHighlightStrength;
+            active.fgDetailMatch=defaults.fgDetailMatch;
+            active.fgDetailMatchStrength=defaults.fgDetailMatchStrength;
         }
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Dlss))active.dlssgLite=defaults.dlssgLite;
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Vfg)){
@@ -801,6 +843,8 @@ struct EnhancementSettings {
             active.fgSmooth=defaults.fgSmooth;
         if(!(multiplier>2))active.fgAdaptive=defaults.fgAdaptive;
         if(!(multiplier>1))active.pacingRepair=defaults.pacingRepair;
+        if(!(multiplier>1))active.fgTightGrace=defaults.fgTightGrace;
+        if(!(multiplier>1))active.fgMedianHeadroom=defaults.fgMedianHeadroom;
         // With the default scope, XeSS generates the frames inside its own presenter.
         if(!hudAllEffects&&!(multiplier>1&&frameGenerationBackend!=FrameGenerationBackend::XeSS)){
             active.hudLock=defaults.hudLock;
@@ -833,6 +877,7 @@ struct EnhancementSettings {
         active.captureFlipVertical=target.captureFlipVertical;active.exportBitrateMbps=target.exportBitrateMbps;
         // Read by the engine loop each pair; no graph update or NR history reset.
         active.fgAdaptive=target.fgAdaptive;active.pacingRepair=target.pacingRepair;
+        active.fgTightGrace=target.fgTightGrace;active.fgMedianHeadroom=target.fgMedianHeadroom;
         if(isCaptureHalfRate(active.content)&&isCaptureHalfRate(target.content))active.content=target.content;
         return active==target;
     }
@@ -850,6 +895,10 @@ struct EnhancementSettings {
         // Adaptive multiplier and pacing repair: chosen per pair inside the running graph.
         video.fgAdaptive=target.fgAdaptive;
         video.pacingRepair=target.pacingRepair;
+        // 补帧精确时限: the late-frame grace is chosen per pair as well.
+        video.fgTightGrace=target.fgTightGrace;
+        // 保持补帧倍数: FG admission, decided per pair.
+        video.fgMedianHeadroom=target.fgMedianHeadroom;
         // Half-rate variants use the same graph and differ only at sample admission.
         if(isCaptureHalfRate(video.content)&&isCaptureHalfRate(target.content))video.content=target.content;
         // Colour grade: parameters are uniform-only (never a rebuild), but the
@@ -945,6 +994,9 @@ struct EnhancementSettings {
         // a relative box-luma delta, so anything above 1 would hold every pixel.
         if(!range(nrHoldStrength,1))return "output stabiliser strength out of range";
         if(!range(nrHoldTolerance,1))return "output stabiliser tolerance out of range";
+        if(!range(fgHighlightStrength,1))return "highlight stabiliser strength out of range";
+        if(!range(fgDetailMatchStrength,1))return "detail match strength out of range";
+        if(!range(sourceDeflickerStrength,1))return "anti-flicker strength out of range";
         if(!validNrReuseMode(nrReuse))return "invalid NR inference reuse mode";
         if(!range(model.intensity,1)||!range(model.tone,1)||!range(model.structure,1))return "model parameter out of range";
         if(model.skin!=-1&&!range(model.skin,2))return "skin parameter out of range";

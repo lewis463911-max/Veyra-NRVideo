@@ -787,6 +787,27 @@ VPage {
                             NodeLabel { Layout.fillWidth: true; text: qsTr("边缘神盾（防果冻）") }
                             VSwitch { objectName: "node-edge-aegis"; checked: veyra.edgeAegis; onToggled: checked => veyra.edgeAegis = checked }
                         }
+                        // 画面防闪烁: on the real frames right after this optical flow, before every node.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            NodeLabel { Layout.fillWidth: true; text: qsTr("画面防闪烁") }
+                            VSwitch { objectName: "node-source-deflicker"; checked: veyra.sourceDeflicker === true; onToggled: checked => veyra.sourceDeflicker = checked }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            visible: veyra.sourceDeflicker === true
+                            NodeLabel { text: qsTr("强度") }
+                            VSlider {
+                                id: nodeDeflickerStrength
+                                objectName: "node-source-deflicker-strength"
+                                Layout.fillWidth: true
+                                from: 0; to: 100; stepSize: 5
+                                value: veyra.sourceDeflickerStrength ?? 100
+                                valueFromModel: true; resettable: true; defaultValue: 100
+                                onMoved: value => veyra.sourceDeflickerStrength = Math.round(value)
+                            }
+                            VSliderValue { slider: nodeDeflickerStrength; text: veyra.sourceDeflickerStrength + "%"; color: Theme.t2; pixelSize: 10 }
+                        }
                         NodeLabel { text: qsTr("运动估算质量") }
                         VSeg {
                             objectName: "node-flow-quality"
@@ -2059,6 +2080,32 @@ VPage {
                         objectName: "node-fg-smooth-switch"
                         checked: veyra.fgSmooth === true
                         onToggled: v => { veyra.fgSmooth = v }
+                    }
+                }
+                // From isaac-cheng-if/Veyra-NRVideo 7b809182. Default off.
+                VRow {
+                    objectName: "node-fg-tight-grace"
+                    enabled: veyra.fgBackendName !== "xess"
+                    opacity: enabled ? 1 : 0.45
+                    label: qsTr("补帧精确时限")
+                    hint: qsTr("默认关闭。仅采集卡「自动识别帧率」去重时生效，「60→30」不受影响：迟到的补出帧最多再等 10 ms，不再按采集回调迟到的时间放宽，避免画面队列长期落后、延迟升高；代价是偶尔多丢一帧迟到的补出帧。XeSS 补帧不适用。")
+                    VSwitch {
+                        objectName: "node-fg-tight-grace-switch"
+                        checked: veyra.fgTightGrace === true
+                        onToggled: v => { veyra.fgTightGrace = v }
+                    }
+                }
+                // From CodyKoInABox/Veyra-CodyKoInABox 4fed5707. Default off.
+                VRow {
+                    objectName: "node-fg-median-headroom"
+                    enabled: veyra.fgBackendName !== "xess"
+                    opacity: enabled ? 1 : 0.45
+                    label: qsTr("保持补帧倍数")
+                    hint: qsTr("默认关闭。偶尔一次卡顿不再让补帧降档或跳过：只要最近补帧耗时的中位数不超过源帧间隔的 85% 且赶得上本帧对的时限，就保持所选倍数（2X/3X/4X）；持续过载仍会照常降档。不影响「补帧丝滑」的临时 3X。XeSS 补帧不适用。")
+                    VSwitch {
+                        objectName: "node-fg-median-headroom-switch"
+                        checked: veyra.fgMedianHeadroom === true
+                        onToggled: v => { veyra.fgMedianHeadroom = v }
                     }
                 }
                 VRow {

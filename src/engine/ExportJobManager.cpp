@@ -43,7 +43,12 @@ struct Shared {
     // 21: fgAntiFlicker post-FG detail anti-flicker toggle.
     // 22: FSR SR provider version selection (fsrSrVersion) and Intel Arc FSR4 SR (kVideoSrFsr4 = 28).
     // 23: Unified VFG "性能优化版" toggle (vfgPerfOptimized) in EnhancementSettings / ChainGlobalSettings.
-    static constexpr DWORD kVersion=23;
+    // 24: post-FG highlight stabiliser (fgHighlightClamp / fgHighlightStrength).
+    // 25: post-FG detail match (fgDetailMatch / fgDetailMatchStrength).
+    // 26: 补帧精确时限 (fgTightGrace) changes the settings layout.
+    // 27: 保持补帧倍数 (fgMedianHeadroom) changes the settings layout.
+    // 28: real-frame anti-flicker (sourceDeflicker / sourceDeflickerStrength).
+    static constexpr DWORD kVersion=28;
     DWORD signature=magic,version=kVersion,bytes=sizeof(Shared);
     EnhancementSettings settings;
     EffectChain chain;

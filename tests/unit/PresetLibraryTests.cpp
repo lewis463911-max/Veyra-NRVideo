@@ -1786,6 +1786,80 @@ __declspec(noinline) void testVideoDenoiseStorage() {
     check(reader.load(*loaded)&&*loaded==*session,"video denoise: editor graph and detached settings restore");
 }
 
+// Video clean-up controls (sharp chroma, deblock, deband, sharpen) on the
+// VideoDenoise node: library v38 / session v33 in their own .vclean sidecar,
+// leaving every older file untouched for rollback.
+__declspec(noinline) void testVideoCleanupStorage() {
+    check(!VideoDenoiseSettings{}.usesCleanup()&&VideoDenoiseSettings{}.valid(),"video clean-up: defaults are off and valid");
+    check(!VideoDenoiseSettings{.2f,.6f,false,1.01f}.valid()&&!VideoDenoiseSettings{.2f,.6f,false,0,-.01f}.valid()&&
+          !VideoDenoiseSettings{.2f,.6f,false,0,0,2.f}.valid(),"video clean-up: strengths outside 0..1 are rejected");
+    const auto path=scratch(L"video-cleanup-library.v1");
+    PresetLibrary library(path);
+    library.setIncludeBuiltins(false);
+    EnhancementSettings settings;
+    settings.videoDenoiseEnabled=true;
+    settings.videoDenoise={.36f,.81f};
+    PresetEntry denoise;denoise.name=L"Denoise only";denoise.chain=toChain(settings);
+    denoise.contents=presetContentMask(PresetContent::Chain);
+    const auto denoisePath=std::filesystem::path(path).concat(L".video-denoise");
+    check(library.load()&&library.put(denoise)&&readBytes(denoisePath).starts_with("VEYRA_PRESET_LIBRARY 26\n"),
+          "video clean-up: denoise without clean-up keeps the v26 format");
+    const auto oldBytes=readBytes(denoisePath);
+    settings.videoDenoise.sharpChroma=true;settings.videoDenoise.deblock=.25f;
+    settings.videoDenoise.deband=.5f;settings.videoDenoise.sharpen=.75f;settings.videoDenoise.autoRange=true;
+    auto cleanup=denoise;cleanup.name=L"Clean-up";cleanup.chain=toChain(settings);
+    const auto cleanupPath=std::filesystem::path(path).concat(L".vclean");
+    check(library.put(cleanup)&&readBytes(cleanupPath).starts_with("VEYRA_PRESET_LIBRARY 38\n")&&
+          readBytes(denoisePath)==oldBytes,"video clean-up: v38 sidecar preserves the prior library");
+    PresetLibrary reopened(path);
+    reopened.setIncludeBuiltins(false);
+    check(reopened.load()&&reopened.entries().size()==2&&reopened.entries().back()==cleanup,
+          "video clean-up: all four controls survive reopening the library");
+    check(reopened.erase(1)&&readBytes(cleanupPath).starts_with("VEYRA_PRESET_LIBRARY 26\n")&&readBytes(denoisePath)==oldBytes,
+          "video clean-up: removing the last clean-up preset stays in the newest sidecar");
+    PresetLibrary afterRemove(path);
+    afterRemove.setIncludeBuiltins(false);
+    check(afterRemove.load()&&afterRemove.entries().size()==1&&afterRemove.entries().front()==denoise,
+          "video clean-up: the newest sidecar is read after removal");
+
+    const auto preset=scratch(L"video-cleanup.vpreset");
+    PresetLibrary exporter(scratch(L"video-cleanup-export.v1"));exporter.setIncludeBuiltins(false);
+    PresetLibrary imported(scratch(L"video-cleanup-import.v1"));imported.setIncludeBuiltins(false);
+    std::wstring importedName;
+    check(exporter.load()&&exporter.put(cleanup)&&exporter.exportEntry(0,preset)&&readBytes(preset).starts_with("VEYRA_PRESET_LIBRARY 38\n")&&
+          imported.load()&&imported.importFile(preset,importedName)&&imported.entries().size()==1&&imported.entries().front()==cleanup,
+          "video clean-up: individual preset export/import round trip");
+    auto corrupt=readBytes(preset);
+    // ... chroma, then sharp chroma, deblock, deband, sharpen.
+    const auto at=corrupt.find(" 1 0.25 0.5 0.75 1 ");
+    check(at!=std::string::npos,"video clean-up: stored strengths are visible in the file");
+    if(at!=std::string::npos){
+        corrupt.replace(at+3,4,"1.25");
+        const auto damaged=scratch(L"video-cleanup-damaged.vpreset");
+        {std::ofstream f(damaged,std::ios::binary|std::ios::trunc);f<<corrupt;}
+        PresetLibrary strict(scratch(L"video-cleanup-strict.v1"));strict.setIncludeBuiltins(false);
+        std::wstring ignored;
+        check(strict.load()&&!strict.importFile(damaged,ignored)&&strict.entries().empty(),
+              "video clean-up: an out-of-range stored strength is rejected");
+    }
+
+    const auto sessionPath=scratch(L"video-cleanup-session.v1");
+    auto session=std::make_unique<ChainSession>(ChainSession::initial({}));
+    ChainSessionStore writer(sessionPath);
+    check(writer.save(*session),"video clean-up: seed a legacy session");
+    const auto saved=readBytes(sessionPath);
+    session=std::make_unique<ChainSession>(ChainSession::initial(settings));
+    const auto next=std::filesystem::path(sessionPath).concat(L".vclean");
+    check(writer.save(*session)&&readBytes(sessionPath)==saved&&readBytes(next).starts_with("VEYRA_CHAIN_SESSION 33\n"),
+          "video clean-up: the session upgrades into its own sidecar");
+    ChainSessionStore reader(sessionPath);
+    auto loaded=std::make_unique<ChainSession>();
+    check(reader.load(*loaded)&&*loaded==*session,"video clean-up: list controls restore from the session");
+    *session=ChainSession::initial({});
+    check(reader.save(*session)&&ChainSessionStore(sessionPath).load(*loaded)&&*loaded==*session,
+          "video clean-up: turning clean-up off cannot resurrect the stored controls");
+}
+
 __declspec(noinline) void testNrResidualStackStorage() {
     EnhancementSettings settings;
     settings.nr=true;
@@ -2309,6 +2383,7 @@ int main(int argc,char** argv) {
     testPresetTuningStorage();
     testNvidiaFlowGridStorage();
     testVideoDenoiseStorage();
+    testVideoCleanupStorage();
     testCompactSidecar();
     testFrameGenerationOffPreset();
     testDisabledFrameGenerationMatch();
