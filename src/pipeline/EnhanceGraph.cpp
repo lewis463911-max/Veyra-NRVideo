@@ -6041,7 +6041,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                     tracker_.transition(list,layer->finalRgba(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
                     amdHdrRestorePass_.bind(list,dimensions,gpuHandleOf(amdHdrRestorePass_,4*UINT(layerIndex)).ptr,gpuHandleOf(amdHdrRestorePass_,4*UINT(layerIndex)+3).ptr);
                     list->Dispatch((nrW+15)/16,(nrH+15)/16,1);
-                    tracker_.uavBarrier(list,layer->finalRgba());
+                    // The UAV -> shader-resource transition right below orders these writes.
                 }
                 tracker_.transition(list,layer->finalRgba(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
                 if(reset||!layer->historyValid)
