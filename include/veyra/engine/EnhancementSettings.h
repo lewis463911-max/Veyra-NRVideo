@@ -676,6 +676,12 @@ struct EnhancementSettings {
     // UI "帧节奏修复" (engine/FramePacingRepair.h, from PushFPS): even times for a locked
     // game whose frames arrive unevenly (17/50 ms). Re-times frames on the engine thread only.
     bool pacingRepair=false;
+    // UI "补帧精确时限" (from isaac-cheng-if/Veyra-NRVideo 7b809182): on the deduplicated
+    // content clock (live capture, 自动识别帧率) a late generated frame keeps the plain 10 ms
+    // grace (kLiveGeneratedGrace100ns) instead of 10 ms plus however late its callback came
+    // after the content anchor. Changes nothing under 60→30 or without dedup. Read by the
+    // engine loop each pair, like fgAdaptive; a global control kept in shell preferences.
+    bool fgTightGrace=false;
     // UI "HUD 自动锁定" (pipeline/HudLock.h, from PushFPS): a per-pixel HUD mask found every
     // frame. The selected scope restores either generated frames or every output.
     bool hudLock=false;
@@ -820,6 +826,7 @@ struct EnhancementSettings {
             active.fgSmooth=defaults.fgSmooth;
         if(!(multiplier>2))active.fgAdaptive=defaults.fgAdaptive;
         if(!(multiplier>1))active.pacingRepair=defaults.pacingRepair;
+        if(!(multiplier>1))active.fgTightGrace=defaults.fgTightGrace;
         // With the default scope, XeSS generates the frames inside its own presenter.
         if(!hudAllEffects&&!(multiplier>1&&frameGenerationBackend!=FrameGenerationBackend::XeSS)){
             active.hudLock=defaults.hudLock;
@@ -852,6 +859,7 @@ struct EnhancementSettings {
         active.captureFlipVertical=target.captureFlipVertical;active.exportBitrateMbps=target.exportBitrateMbps;
         // Read by the engine loop each pair; no graph update or NR history reset.
         active.fgAdaptive=target.fgAdaptive;active.pacingRepair=target.pacingRepair;
+        active.fgTightGrace=target.fgTightGrace;
         if(isCaptureHalfRate(active.content)&&isCaptureHalfRate(target.content))active.content=target.content;
         return active==target;
     }
@@ -869,6 +877,8 @@ struct EnhancementSettings {
         // Adaptive multiplier and pacing repair: chosen per pair inside the running graph.
         video.fgAdaptive=target.fgAdaptive;
         video.pacingRepair=target.pacingRepair;
+        // 补帧精确时限: the late-frame grace is chosen per pair as well.
+        video.fgTightGrace=target.fgTightGrace;
         // Half-rate variants use the same graph and differ only at sample admission.
         if(isCaptureHalfRate(video.content)&&isCaptureHalfRate(target.content))video.content=target.content;
         // Colour grade: parameters are uniform-only (never a rebuild), but the

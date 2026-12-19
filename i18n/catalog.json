@@ -30354,6 +30354,20 @@
    "tr": "Motor akıcı kare üretimi ayarını kabul etmedi; önceki ayar korundu"
   },
   {
+   "zh": "引擎未接受补帧精确时限，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受補幀精確時限，原設定保留",
+   "en": "The engine did not accept the strict late-frame limit; the previous setting is kept",
+   "ja": "エンジンが補間フレームの厳密な期限を受け付けなかったため、元の設定のままです",
+   "ko": "엔진이 보간 프레임 엄격 기한을 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó el límite estricto de fotogramas tardíos; se mantiene el ajuste anterior",
+   "fr": "Le moteur n'a pas accepté le délai strict des images générées ; le réglage précédent est conservé",
+   "de": "Die Engine hat die strikte Frist für generierte Frames nicht übernommen; die vorherige Einstellung bleibt",
+   "pt-BR": "O mecanismo não aceitou o prazo estrito de quadros gerados; a configuração anterior foi mantida",
+   "ru": "Движок не принял строгий срок для сгенерированных кадров; прежняя настройка сохранена",
+   "tr": "Motor üretilen kareler için sıkı süreyi kabul etmedi; önceki ayar korundu"
+  },
+  {
    "zh": "引擎未接受补帧细节匹配，原设置保留",
    "src": "src/ui/bridge/FrameGeneration.cpp",
    "zh-TW": "引擎未接受補幀細節匹配，原設定保留",
@@ -56283,6 +56297,20 @@
    "tr": "Kare üretimi modeli ve kalitesi seçiliyor"
   },
   {
+   "zh": "补帧精确时限",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "補幀精確時限",
+   "en": "Strict Late-Frame Limit",
+   "ja": "補間フレームの厳密な期限",
+   "ko": "보간 프레임 엄격 기한",
+   "es": "Límite estricto de fotogramas tardíos",
+   "fr": "Délai strict des images générées",
+   "de": "Strikte Frist für generierte Frames",
+   "pt-BR": "Prazo estrito de quadros gerados",
+   "ru": "Строгий срок для сгенерированных кадров",
+   "tr": "Üretilen Kareler İçin Sıkı Süre"
+  },
+  {
    "zh": "补帧细节匹配",
    "src": "qml/HudProtectControl.qml",
    "zh-TW": "補幀細節匹配",
@@ -69805,6 +69833,20 @@
    "pt-BR": "Desligado por omissão. Aplica-se a NVIDIA HDR10 geração de quadros; utiliza cerca de 32 MiB de VRAM extra a 4K e pode aumentar GPU trabalho. A mudança pode pausar brevemente a imagem.",
    "ru": "По умолчанию. Применяется для NVIDIA HDR10 генерации кадров; использует около 32 МБ дополнительной VRAM при 4К и может увеличить GPU работу. Переключение может ненадолго приостановить картину.",
    "tr": "Varsayılan olarak kapalı. NVIDIA HDR10 kare üretimine uygulanır; 4K'da yaklaşık 32 MiB fazladan VRAM kullanır ve GPU yükünü artırabilir. Değiştirmek görüntüyü kısa süre duraklatabilir."
+  },
+  {
+   "zh": "默认关闭。仅采集卡「自动识别帧率」去重时生效，「60→30」不受影响：迟到的补出帧最多再等 10 ms，不再按采集回调迟到的时间放宽，避免画面队列长期落后、延迟升高；代价是偶尔多丢一帧迟到的补出帧。XeSS 补帧不适用。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。僅擷取卡「自動識別幀率」去重時生效，「60→30」不受影響：遲到的補出幀最多再等 10 ms，不再按擷取回呼遲到的時間放寬，避免畫面佇列長期落後、延遲升高；代價是偶爾多丟一幀遲到的補出幀。XeSS 補幀不適用。",
+   "en": "Off by default. Only applies to capture-card deduplication with \"Auto-Detect Frame Rate\"; \"60→30\" is not affected: a late generated frame waits at most 10 ms more instead of being allowed extra time for a late capture callback, so the display queue cannot stay behind and raise latency; the cost is an occasional extra late generated frame dropped. Not applicable to XeSS FG.",
+   "ja": "既定ではオフ。キャプチャーカードの「フレームレート自動検出」重複除去時のみ有効で、「60→30」には影響しません：遅れた補間フレームの待ち時間を最大 10 ms に固定し、キャプチャーのコールバックの遅れ分だけ延長しないため、表示キューが遅れたままになって遅延が増えるのを防ぎます。代償として遅れた補間フレームをたまに 1 枚多く破棄します。XeSS 補間には適用されません。",
+   "ko": "기본 꺼짐. 캡처 카드의 '프레임률 자동 감지' 중복 제거에서만 적용되며 '60→30'에는 영향이 없습니다. 늦게 도착한 보간 프레임은 최대 10 ms만 더 기다리고 캡처 콜백이 늦은 만큼 기한을 늘리지 않아 표시 대기열이 계속 뒤처져 지연이 늘어나는 것을 막습니다. 대신 늦은 보간 프레임을 가끔 한 장 더 버립니다. XeSS 보간에는 적용되지 않습니다.",
+   "es": "Desactivado por defecto. Solo se aplica a la deduplicación de capturadora con «Detectar FPS automáticamente»; «60→30» no se ve afectado: un fotograma generado tardío espera como máximo 10 ms más, sin ampliar el plazo por el retraso de la llamada de captura, para que la cola de presentación no se quede atrás y suba la latencia; a cambio, de vez en cuando se descarta un fotograma generado tardío más. No se aplica a XeSS FG.",
+   "fr": "Désactivé par défaut. Ne s'applique qu'à la déduplication de carte de capture en « Détection auto de la cadence » ; « 60→30 » n'est pas concerné : une image générée en retard attend au plus 10 ms de plus, sans délai supplémentaire pour un rappel de capture tardif, afin que la file d'affichage ne reste pas en retard et n'augmente pas la latence ; en contrepartie, une image générée tardive de plus est parfois abandonnée. Ne s'applique pas à XeSS FG.",
+   "de": "Standardmäßig aus. Gilt nur für die Duplikatentfernung der Capture-Card mit „Bildrate automatisch erkennen“; „60→30“ ist nicht betroffen: Ein verspäteter generierter Frame wartet höchstens 10 ms länger, statt zusätzlich die Verspätung des Capture-Callbacks zu bekommen, damit die Anzeigewarteschlange nicht dauerhaft zurückliegt und die Latenz steigt; dafür wird gelegentlich ein verspäteter generierter Frame mehr verworfen. Gilt nicht für XeSS-FG.",
+   "pt-BR": "Desativado por padrão. Só se aplica à remoção de duplicados da placa de captura com \"Detectar FPS automaticamente\"; \"60→30\" não é afetado: um quadro gerado atrasado espera no máximo mais 10 ms, sem prazo extra pelo atraso do retorno de captura, para que a fila de exibição não fique para trás e aumente a latência; em troca, às vezes um quadro gerado atrasado a mais é descartado. Não se aplica ao XeSS FG.",
+   "ru": "По умолчанию выкл. Действует только при удалении повторов с карты захвата в режиме «Автоопределение FPS»; «60→30» не затрагивается: опоздавший сгенерированный кадр ждёт не более 10 мс сверх срока, без продления на опоздание обратного вызова захвата, чтобы очередь показа не отставала надолго и задержка не росла; цена — иногда отбрасывается на один опоздавший сгенерированный кадр больше. Не применяется к XeSS FG.",
+   "tr": "Varsayılan olarak kapalı. Yalnızca yakalama kartında \"Kare Hızını Otomatik Algıla\" ile yineleme kaldırmada geçerlidir; \"60→30\" etkilenmez: geciken üretilmiş kare en fazla 10 ms daha bekler, yakalama geri çağrısının gecikmesi kadar ek süre verilmez; böylece gösterim kuyruğu uzun süre geride kalıp gecikmeyi artırmaz. Bedeli, ara sıra geciken bir üretilmiş karenin daha atılmasıdır. XeSS FG için geçerli değildir."
   },
   {
    "zh": "默认关闭。开启使用 DeckLink 原生接口，关闭使用 DirectShow。需安装 Desktop Video 驱动；切换后重新选择设备和格式并连接，不写入驱动永久配置。",

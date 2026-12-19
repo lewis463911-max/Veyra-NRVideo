@@ -199,6 +199,18 @@ private:
 // its own callback gives. A late callback must not expire more frames than it did.
 inline constexpr int64_t kLiveGeneratedGrace100ns=100000;
 inline int64_t liveGeneratedGrace100ns(int64_t callback,int64_t anchor){return kLiveGeneratedGrace100ns+std::max<int64_t>(0,callback-anchor);}
+// 补帧精确时限 (EnhancementSettings::fgTightGrace, opt-in; from isaac-cheng-if/Veyra-NRVideo
+// 7b809182 "Live FG: plain 10 ms grace on the content clock"). With deduplicated 30-in-60
+// input the content anchor sits on one of two sample phases; widening the grace by
+// callback-after-anchor there (18.8 ms in that report) let frames two refreshes late still be
+// shown, and the queue stayed behind for minutes (capture-to-present P95 46.7 -> 32.5 ms with
+// the plain bound). contentClock is smoothContentAnchor; off, or on any other clock, this is
+// liveGeneratedGrace100ns(callback,anchor) unchanged. anchor is the presented anchor, which
+// already carries the fixed-refresh VBlank nudge: the nudge still moves the expiry with the
+// deadline, only the callback term is dropped.
+inline int64_t liveGeneratedGrace100ns(int64_t callback,int64_t anchor,bool contentClock,bool plainOnContentClock){
+    return contentClock&&plainOnContentClock?kLiveGeneratedGrace100ns:liveGeneratedGrace100ns(callback,anchor);
+}
 // Live VFG 2X: a generated frame is ready base + model time after the callback,
 // its real frame is due an interval + base after it, and the panel shows one of
 // them per refresh. With model time above half the interval they are closer than

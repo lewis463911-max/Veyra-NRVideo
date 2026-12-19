@@ -2184,6 +2184,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // A/B: the capacity wait before it followed the measured callback jitter.
             static const bool fixedCapacityWait=GetEnvironmentVariableW(L"VEYRA_TEST_FIXED_CAPACITY_WAIT",nullptr,0)>0;
             LiveArrivalSmoother liveArrival;int64_t liveGeneratedGrace=kLiveGeneratedGrace100ns,nextLiveAnchorLog=0;
+            // 补帧精确时限 (fgTightGrace): content-clock pairs seen with it on, and those whose
+            // grace it narrowed (late callback), for the periodic live-fg-grace log line.
+            uint64_t tightGracePairs=0,tightGraceNarrowed=0;
             LiveCapturePacer capturePacer;
             bool capturePacerActive=false;
             FgCostSettling vfgCostSettling;
@@ -5984,7 +5987,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             }else vblankNudge100ns=std::max<int64_t>(0,vblankNudge100ns-2000);
                         }else vblankNudge100ns=0;
                         const auto presentAnchor=fgHeld?liveInputReady:(smoothedAnchor+vblankNudge100ns);
-                        liveGeneratedGrace=liveGeneratedGrace100ns(liveInputReady,presentAnchor);
+                        // 补帧精确时限 (fgTightGrace, off by default): on the content clock keep the plain
+                        // 10 ms grace (LivePresentationTiming.h). Off, this is the callback-widened grace.
+                        liveGeneratedGrace=liveGeneratedGrace100ns(liveInputReady,presentAnchor,smoothContentAnchor,options.settings.fgTightGrace);
+                        if(options.settings.fgTightGrace&&smoothContentAnchor){
+                            ++tightGracePairs;
+                            tightGraceNarrowed+=liveGeneratedGrace<liveGeneratedGrace100ns(liveInputReady,presentAnchor);
+                        }
                         liveTimeline.resetPair(out.batch.identity.epoch,out.batch.b100ns,presentAnchor,options.fg&&!fgHeld?pairDelay:0,paceSourcePts);
                         paceRephasedReal=!fgHeld&&precedingHalfRatePair&&precedingHalfRatePair->anchored(out.batch.identity.epoch)&&
                             (capturePairDecision==pipeline::EnhanceGraph::FgDecision::Skip||capturePairDecision==pipeline::EnhanceGraph::FgDecision::Seed)&&out.batch.count==1;
@@ -5992,6 +6001,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         if(smoothedCapacity&&host100ns()>=nextLiveAnchorLog){
                             nextLiveAnchorLog=host100ns()+10000000;
                             veyra::log::info("live-anchor",std::format("revision={} contentClock={} callbackJitterMs={:.3f} clockDriftPpm={:.0f} snaps={} callbackMinusAnchorMs={:.3f} phaseMs={:.3f} deadlineExtraMs={:.3f} fgPhaseAllowanceMs={:.3f} contentLagReserveMs={:.3f} fgHeld={} capacityWaitMs={:.2f} (presentation anchor: source or deduplicated content PTS on the tracked capture clock; fgHeld: real frame shown when ready, phase unused; capacity wait applies under explicit VSync)",options.settings.revision,smoothContentAnchor,liveArrival.jitterMs(),liveArrival.driftPpm(smoothContentAnchor?transportInterval:nominalPhaseInterval),liveArrival.snaps(),double(liveInputReady-presentAnchor)/10000,double(pairDelay)/10000,double(pairExtra)/10000,double(fgPhaseAllowance)/10000,double(reserve)/10000,fgHeld,liveSmoothedCapacityWaitMs(double(nominalPhaseInterval)/10000/std::max(1u,previewFgMultiplier),fixedCapacityWait?0:liveArrival.jitterMs())));
+                            if(options.settings.fgTightGrace&&smoothContentAnchor)
+                                veyra::log::info("live-fg-grace",std::format("revision={} tightGrace=1 graceMs={:.1f} pairs={} narrowedPairs={} (补帧精确时限: plain 10 ms late-frame grace on the content clock; session totals)",
+                                    options.settings.revision,double(liveGeneratedGrace)/10000,tightGracePairs,tightGraceNarrowed));
                         }
                     }
                     else if(!liveTimeline.anchored(out.batch.identity.epoch,paceSourcePts))liveTimeline.reset(out.batch.identity.epoch,out.batch.b100ns,liveInputReady,options.fg?duration100ns:0,paceSourcePts);

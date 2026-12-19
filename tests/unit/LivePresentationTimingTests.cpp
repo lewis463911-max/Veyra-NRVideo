@@ -596,6 +596,32 @@ int main(){
         using veyra::engine::liveGeneratedGrace100ns;
         check(liveGeneratedGrace100ns(1000000,1000000)==100000&&liveGeneratedGrace100ns(1000000,1010000)==100000,"on time or early callback: a generated frame keeps 10 ms from its due time");
         check(liveGeneratedGrace100ns(1030000,1000000)==130000,"late callback: its frame expires when it did on the callback anchor");
+        {// 补帧精确时限 (EnhancementSettings::fgTightGrace; isaac-cheng-if/Veyra-NRVideo 7b809182).
+            using veyra::engine::kLiveGeneratedGrace100ns;
+            bool unchanged=true;
+            for(int64_t late=-20000;late<=200000;late+=5000)for(const bool content:{false,true})
+                unchanged=unchanged&&liveGeneratedGrace100ns(1000000+late,1000000,content,false)==liveGeneratedGrace100ns(1000000+late,1000000);
+            check(unchanged,"fgTightGrace off: the callback-widened grace is unchanged on the content and transport clocks");
+            check(liveGeneratedGrace100ns(1030000,1000000,false,true)==130000,"fgTightGrace on: the transport clock (60->30, no dedup) keeps the callback-widened grace");
+            // 30-in-60 dedup: a content frame first sampled one capture slot before the kept sample
+            // is anchored half a slot before its callback (LiveArrivalSmoother::contentAnchor).
+            LiveArrivalSmoother clock;const int64_t slot=166667;
+            for(int i=0;i<40;++i)clock.anchor(i*slot,i*slot+20000,slot);
+            const int64_t sample=40*slot,callback=sample+20000;
+            const auto earlier=clock.contentAnchor(sample-slot,sample,callback,slot);
+            const auto widened=liveGeneratedGrace100ns(callback,earlier,true,false);
+            check(widened>=185000&&widened<=190000,"content clock, earlier sample phase: the default grace widens to ~18.8 ms");
+            check(liveGeneratedGrace100ns(callback,earlier,true,true)==kLiveGeneratedGrace100ns,"fgTightGrace on: that pair keeps the plain 10 ms grace");
+            const auto later=clock.contentAnchor(sample,sample,callback,slot);
+            check(liveGeneratedGrace100ns(callback,later,true,false)==kLiveGeneratedGrace100ns&&liveGeneratedGrace100ns(callback,later,true,true)==kLiveGeneratedGrace100ns,
+                  "content clock, later sample phase: 10 ms with fgTightGrace on or off");
+            // The presented anchor carries the fixed-refresh VBlank nudge (up to 2.2 ms): off, the
+            // callback term shrinks by it; on, the grace stays 10 ms past the nudged deadline.
+            const int64_t smoothed=1000000,nudge=22000;
+            check(liveGeneratedGrace100ns(smoothed+30000,smoothed+nudge,true,false)==kLiveGeneratedGrace100ns+8000&&
+                  liveGeneratedGrace100ns(smoothed+30000,smoothed+nudge,true,true)==kLiveGeneratedGrace100ns,
+                  "VBlank nudge: off subtracts it from the callback term, fgTightGrace keeps 10 ms past the nudged anchor");
+        }
         using veyra::engine::liveFramesShareRefresh;
         const double refresh=166667;
         check(liveFramesShareRefresh(1020000,1100000,1000000,refresh,10000),"no vblank between the two presents: one refresh shows them");

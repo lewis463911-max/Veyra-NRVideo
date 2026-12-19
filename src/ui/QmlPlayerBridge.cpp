@@ -361,6 +361,11 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             const float strength = float(percent) / 100.0f;
             if (s.fgDetailMatchStrength != strength) { s.fgDetailMatchStrength = strength; changed = true; }
         }
+        // 补帧精确时限: a shell preference (not part of presets).
+        if (p.contains(QStringLiteral("fgTightGrace"))) {
+            const bool on = p.value(QStringLiteral("fgTightGrace")).toBool();
+            if (s.fgTightGrace != on) { s.fgTightGrace = on; changed = true; }
+        }
         if(p.contains(QStringLiteral("hudProtect"))){
             const int mode=p.value(QStringLiteral("hudProtect"),-1).toInt();
             if(mode>=0&&mode<=int(engine::HudProtectMode::Regions)&&int(s.hudProtect)!=mode){

@@ -520,6 +520,18 @@ void QmlPlayerBridge::setPacingRepair(bool value) {
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "frame pacing repair not saved");
     emit settingsChanged();
 }
+// 补帧精确时限 (from isaac-cheng-if/Veyra-NRVideo 7b809182): like fgAdaptive, only changes
+// what the engine loop reads per pair; a shell preference, not part of presets.
+bool QmlPlayerBridge::fgTightGrace() const { return settings().fgTightGrace; }
+void QmlPlayerBridge::setFgTightGrace(bool value) {
+    auto s = settings();
+    if (s.fgTightGrace == value) return;
+    s.fgTightGrace = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧精确时限，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("fgTightGrace")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "tight late-frame grace not saved");
+    emit settingsChanged();
+}
 bool QmlPlayerBridge::hudAllEffects() const { return settings().hudAllEffects; }
 void QmlPlayerBridge::setHudAllEffects(bool value) {
     auto s = settings();

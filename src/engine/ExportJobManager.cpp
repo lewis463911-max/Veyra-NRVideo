@@ -45,7 +45,8 @@ struct Shared {
     // 23: Unified VFG "性能优化版" toggle (vfgPerfOptimized) in EnhancementSettings / ChainGlobalSettings.
     // 24: post-FG highlight stabiliser (fgHighlightClamp / fgHighlightStrength).
     // 25: post-FG detail match (fgDetailMatch / fgDetailMatchStrength).
-    static constexpr DWORD kVersion=25;
+    // 26: 补帧精确时限 (fgTightGrace) changes the settings layout.
+    static constexpr DWORD kVersion=26;
     DWORD signature=magic,version=kVersion,bytes=sizeof(Shared);
     EnhancementSettings settings;
     EffectChain chain;

@@ -588,6 +588,9 @@ class QmlPlayerBridge : public QObject {
     // fgAdaptive, pacingRepair and hudLock, global controls kept in shell preferences.
     Q_PROPERTY(bool fgAdaptive READ fgAdaptive WRITE setFgAdaptive NOTIFY settingsChanged)
     Q_PROPERTY(bool pacingRepair READ pacingRepair WRITE setPacingRepair NOTIFY settingsChanged)
+    // 补帧精确时限: EnhancementSettings::fgTightGrace (from isaac-cheng-if/Veyra-NRVideo
+    // 7b809182), read by the engine loop each pair; a shell preference, not part of presets.
+    Q_PROPERTY(bool fgTightGrace READ fgTightGrace WRITE setFgTightGrace NOTIFY settingsChanged)
     Q_PROPERTY(bool hudAllEffects READ hudAllEffects WRITE setHudAllEffects NOTIFY settingsChanged)
     Q_PROPERTY(bool hudLock READ hudLock WRITE setHudLock NOTIFY settingsChanged)
     Q_PROPERTY(int hudProtect READ hudProtect WRITE setHudProtect NOTIFY settingsChanged)
@@ -1452,6 +1455,8 @@ public:
     void setFgAdaptive(bool value);
     bool pacingRepair() const;
     void setPacingRepair(bool value);
+    bool fgTightGrace() const;
+    void setFgTightGrace(bool value);
     bool hudAllEffects() const;
     void setHudAllEffects(bool value);
     bool hudLock() const;

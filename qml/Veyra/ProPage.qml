@@ -2766,6 +2766,20 @@ VPage {
                                     onToggled: v => { veyra.fgSmooth = v }
                                 }
                             }
+                            // From isaac-cheng-if/Veyra-NRVideo 7b809182. Default off.
+                            VRow {
+                                objectName: "list-fg-tight-grace"
+                                visible: veyra.fgEnabled
+                                enabled: veyra.fgBackendName !== "xess"
+                                opacity: enabled ? 1 : 0.45
+                                label: qsTr("补帧精确时限")
+                                hint: qsTr("默认关闭。仅采集卡「自动识别帧率」去重时生效，「60→30」不受影响：迟到的补出帧最多再等 10 ms，不再按采集回调迟到的时间放宽，避免画面队列长期落后、延迟升高；代价是偶尔多丢一帧迟到的补出帧。XeSS 补帧不适用。")
+                                VSwitch {
+                                    objectName: "list-fg-tight-grace-switch"
+                                    checked: veyra.fgTightGrace === true
+                                    onToggled: v => { veyra.fgTightGrace = v }
+                                }
+                            }
                             VRow {
                                 visible: veyra.fgEnabled
                                 enabled: veyra.fgBackendName !== "xess"
