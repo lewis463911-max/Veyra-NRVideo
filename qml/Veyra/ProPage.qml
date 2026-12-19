@@ -1991,6 +1991,35 @@ VPage {
                                 onEdited: (channel, amount) => veyra.setVideoDenoiseStrength(channel, amount)
                             }
                         }
+                        // 画面防闪烁 (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): on the real frames, at
+                        // source size right after the optical flow, before the clean-up node, NR, SR and FG.
+                        // A global preference (also in the node view's input box), default off.
+                        VAccordion {
+                            objectName: "list-source-deflicker"
+                            Layout.fillWidth: true
+                            glyph: "activity"
+                            hue: "#9AD57A"
+                            title: qsTr("画面防闪烁")
+                            summary: veyra.sourceDeflicker === true ? qsTr("已开启") + " · " + veyra.sourceDeflickerStrength + "%" : qsTr("已关闭")
+                            switchObjectName: "list-source-deflicker-switch"
+                            on: veyra.sourceDeflicker === true
+                            onToggled: on => veyra.sourceDeflicker = on
+                            VRow {
+                                label: qsTr("强度")
+                                enabled: veyra.sourceDeflicker === true
+                                opacity: enabled ? 1 : 0.45
+                                hint: qsTr("稳住细线、栅栏、树叶和远处细节在真实帧之间的忽明忽暗：沿光流比较连续三帧，只把来回跳动的像素取中间值，其余像素不变，不增加延迟。在降噪、超分和补帧之前处理。需要光流，开关会重建画面管线")
+                                VSlider {
+                                    objectName: "list-source-deflicker-strength"
+                                    implicitWidth: 110
+                                    valueFromModel: true
+                                    resettable: true; defaultValue: 100
+                                    from: 0; to: 100; stepSize: 5
+                                    value: veyra.sourceDeflickerStrength ?? 100
+                                    onMoved: value => veyra.sourceDeflickerStrength = Math.round(value)
+                                }
+                            }
+                        }
                         // Spatial anti-aliasing (#53) runs at source size right after the
                         // input conversion, in front of SR, so jaggies are never enlarged.
                         VAccordion {

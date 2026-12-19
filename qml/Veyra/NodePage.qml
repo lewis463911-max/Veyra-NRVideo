@@ -787,6 +787,27 @@ VPage {
                             NodeLabel { Layout.fillWidth: true; text: qsTr("边缘神盾（防果冻）") }
                             VSwitch { objectName: "node-edge-aegis"; checked: veyra.edgeAegis; onToggled: checked => veyra.edgeAegis = checked }
                         }
+                        // 画面防闪烁: on the real frames right after this optical flow, before every node.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            NodeLabel { Layout.fillWidth: true; text: qsTr("画面防闪烁") }
+                            VSwitch { objectName: "node-source-deflicker"; checked: veyra.sourceDeflicker === true; onToggled: checked => veyra.sourceDeflicker = checked }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            visible: veyra.sourceDeflicker === true
+                            NodeLabel { text: qsTr("强度") }
+                            VSlider {
+                                id: nodeDeflickerStrength
+                                objectName: "node-source-deflicker-strength"
+                                Layout.fillWidth: true
+                                from: 0; to: 100; stepSize: 5
+                                value: veyra.sourceDeflickerStrength ?? 100
+                                valueFromModel: true; resettable: true; defaultValue: 100
+                                onMoved: value => veyra.sourceDeflickerStrength = Math.round(value)
+                            }
+                            VSliderValue { slider: nodeDeflickerStrength; text: veyra.sourceDeflickerStrength + "%"; color: Theme.t2; pixelSize: 10 }
+                        }
                         NodeLabel { text: qsTr("运动估算质量") }
                         VSeg {
                             objectName: "node-flow-quality"

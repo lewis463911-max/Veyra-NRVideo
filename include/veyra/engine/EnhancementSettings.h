@@ -653,6 +653,14 @@ struct EnhancementSettings {
     // global preference, default off. On/off rebuilds; strength (real-frame share) is live.
     bool fgDetailMatch=false;
     float fgDetailMatchStrength=0.7f; // 0..1
+    // UI "画面防闪烁" (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61, LxDeflicker): real-frame
+    // anti-flicker. Pixels whose brightness goes up and down again over three real frames
+    // (fences, wires, foliage, crawling distant detail) are averaged 1-2-1 along the optical
+    // flow, on the source before the clean-up node, NR, SR and FG. No added delay; history is
+    // dropped on every reset (seek, scene cut, gap). Global preference, default off.
+    // On/off rebuilds (needs the optical flow); strength is live.
+    bool sourceDeflicker=false;
+    float sourceDeflickerStrength=1.0f; // 0..1
     // UI "DLSS 性能模式": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
     // DLSS frame generation only. A global control kept in shell preferences.
     bool dlssgLite=false;
@@ -809,7 +817,9 @@ struct EnhancementSettings {
             (sr&&temporalSr()&&motionUsesFlow(srMotion))||
             fgFlowUsed||
             borderGuardUsed||
-            highlightFlowUsed;
+            highlightFlowUsed||
+            sourceDeflicker; // 画面防闪烁 follows real-frame pixels along the optical flow
+        if(!sourceDeflicker)active.sourceDeflickerStrength=defaults.sourceDeflickerStrength;
         if(!flowUsed){active.flow=defaults.flow;active.opticalFlowBackend=defaults.opticalFlowBackend;active.amdFlowHalfResolution=defaults.amdFlowHalfResolution;active.amdFlowPyramid=defaults.amdFlowPyramid;}
         if(!flowUsed||opticalFlowBackend!=OpticalFlowBackend::Nvidia)active.nvidiaFlowGrid=defaults.nvidiaFlowGrid;
         // Every frame generation that takes its motion from optical flow reads the refined
@@ -986,6 +996,7 @@ struct EnhancementSettings {
         if(!range(nrHoldTolerance,1))return "output stabiliser tolerance out of range";
         if(!range(fgHighlightStrength,1))return "highlight stabiliser strength out of range";
         if(!range(fgDetailMatchStrength,1))return "detail match strength out of range";
+        if(!range(sourceDeflickerStrength,1))return "anti-flicker strength out of range";
         if(!validNrReuseMode(nrReuse))return "invalid NR inference reuse mode";
         if(!range(model.intensity,1)||!range(model.tone,1)||!range(model.structure,1))return "model parameter out of range";
         if(model.skin!=-1&&!range(model.skin,2))return "skin parameter out of range";

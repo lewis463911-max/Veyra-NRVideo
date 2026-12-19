@@ -370,6 +370,16 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             const bool on = p.value(QStringLiteral("fgMedianHeadroom")).toBool();
             if (s.fgMedianHeadroom != on) { s.fgMedianHeadroom = on; changed = true; }
         }
+        // 画面防闪烁: shell preferences too.
+        if (p.contains(QStringLiteral("sourceDeflicker"))) {
+            const bool on = p.value(QStringLiteral("sourceDeflicker")).toBool();
+            if (s.sourceDeflicker != on) { s.sourceDeflicker = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("sourceDeflickerStrength"))) {
+            const int percent = std::clamp(p.value(QStringLiteral("sourceDeflickerStrength")).toInt(), 0, 100);
+            const float strength = float(percent) / 100.0f;
+            if (s.sourceDeflickerStrength != strength) { s.sourceDeflickerStrength = strength; changed = true; }
+        }
         if(p.contains(QStringLiteral("hudProtect"))){
             const int mode=p.value(QStringLiteral("hudProtect"),-1).toInt();
             if(mode>=0&&mode<=int(engine::HudProtectMode::Regions)&&int(s.hudProtect)!=mode){

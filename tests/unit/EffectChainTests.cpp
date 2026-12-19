@@ -2506,6 +2506,40 @@ int main() {
         veyra::pipeline::EnhanceGraphDesc dmDesc;
         describeStages(afReq,dm1,dmDesc);
         check(dmDesc.fgDetailMatch&&!dmDesc.borderGuardOwnHalfFlow,"FgDetailMatch: propagates without forcing optical flow");
+        // Real-frame anti-flicker 画面防闪烁 (from 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): default
+        // off, on/off rebuilds, strength live, independent of FG; as the only flow consumer it
+        // takes the reduced flow extent without the border guard's own-flow mode.
+        EnhancementSettings df0;
+        check(!df0.sourceDeflicker&&df0.sourceDeflickerStrength==1.0f,"SourceDeflicker: off by default at full strength");
+        auto df1=df0;df1.sourceDeflicker=true;
+        check(requiresGraphRebuild(df0,df1)&&requiresGraphRebuild(df1,df0),"SourceDeflicker: toggling triggers graph rebuild");
+        auto dfLive=df1;dfLive.sourceDeflickerStrength=0.4f;
+        check(!requiresGraphRebuild(df1,dfLive),"SourceDeflicker: strength is live");
+        check(df1.validate().empty()&&dfLive.validate().empty(),"SourceDeflicker: defaults validate");
+        auto dfBad=df1;dfBad.sourceDeflickerStrength=1.5f;
+        check(!dfBad.validate().empty(),"SourceDeflicker: strength above 1 rejected");
+        auto dfNan=df1;dfNan.sourceDeflickerStrength=std::numeric_limits<float>::quiet_NaN();
+        check(!dfNan.validate().empty(),"SourceDeflicker: NaN strength rejected");
+        auto dfFgOff=df1;dfFgOff.multiplier=1;
+        check(dfFgOff.activeVideoSettings().sourceDeflicker,"SourceDeflicker: active without frame generation");
+        auto dfQuiet=df0;dfQuiet.sourceDeflickerStrength=0.4f;
+        check(df0.sameActiveVideoParameters(dfQuiet),"SourceDeflicker: strength ignored while off");
+        StageRequest dfReq;dfReq.width=3840;dfReq.height=2160;dfReq.nvidiaAdapter=true;
+        veyra::pipeline::EnhanceGraphDesc dfDesc;
+        describeStages(dfReq,df1,dfDesc);
+        check(dfDesc.sourceDeflicker&&dfDesc.sourceDeflickerStrength==1.0f&&!dfDesc.borderGuardOwnHalfFlow&&
+              dfDesc.flowWidth==960&&dfDesc.flowHeight==540,"SourceDeflicker: sole flow consumer takes the reduced flow extent");
+        veyra::pipeline::EnhanceGraphDesc dfOffDesc;
+        describeStages(dfReq,df0,dfOffDesc);
+        check(!dfOffDesc.sourceDeflicker&&dfOffDesc.flowWidth==3840&&dfOffDesc.flowHeight==2160,"SourceDeflicker: off leaves the flow plan unchanged");
+        auto dfExport=dfReq;dfExport.exportJob=true;
+        veyra::pipeline::EnhanceGraphDesc dfExportDesc;
+        describeStages(dfExport,df1,dfExportDesc);
+        check(dfExportDesc.sourceDeflicker&&dfExportDesc.flowWidth==3840,"SourceDeflicker: export keeps the full flow extent");
+        auto dfGuard=hc1;dfGuard.sourceDeflicker=true;
+        veyra::pipeline::EnhanceGraphDesc dfGuardDesc;
+        describeStages(afReq,dfGuard,dfGuardDesc);
+        check(dfGuardDesc.sourceDeflicker&&dfGuardDesc.fgHighlightClamp&&dfGuardDesc.borderGuardOwnHalfFlow,"SourceDeflicker: shares the reduced post-FG flow plan");
     }
     {
         EnhancementSettings s;

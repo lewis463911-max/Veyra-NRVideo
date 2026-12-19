@@ -577,6 +577,10 @@ class QmlPlayerBridge : public QObject {
     // fgDetailMatchStrength, percent). From jlrouzies-fr/Veyra-NRVideo 5b08d375.
     Q_PROPERTY(bool fgDetailMatch READ fgDetailMatch WRITE setFgDetailMatch NOTIFY settingsChanged)
     Q_PROPERTY(int fgDetailMatchStrength READ fgDetailMatchStrength WRITE setFgDetailMatchStrength NOTIFY settingsChanged)
+    // 画面防闪烁: real-frame anti-flicker (EnhancementSettings::sourceDeflicker /
+    // sourceDeflickerStrength, percent). From 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61.
+    Q_PROPERTY(bool sourceDeflicker READ sourceDeflicker WRITE setSourceDeflicker NOTIFY settingsChanged)
+    Q_PROPERTY(int sourceDeflickerStrength READ sourceDeflickerStrength WRITE setSourceDeflickerStrength NOTIFY settingsChanged)
     // DLSS 性能模式: NVIDIA's DLSS-G performance mode (EnhancementSettings::dlssgLite);
     // available when the package carries its runtime (runtime/experimental/dlssg-lite).
     Q_PROPERTY(bool dlssgLite READ dlssgLite WRITE setDlssgLite NOTIFY settingsChanged)
@@ -1448,6 +1452,10 @@ public:
     void setFgDetailMatch(bool value);
     int fgDetailMatchStrength() const;
     void setFgDetailMatchStrength(int percent);
+    bool sourceDeflicker() const;
+    void setSourceDeflicker(bool value);
+    int sourceDeflickerStrength() const;
+    void setSourceDeflickerStrength(int percent);
     bool dlssgLite() const;
     void setDlssgLite(bool value);
     bool vfgAutoRegulate() const;

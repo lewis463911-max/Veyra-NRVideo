@@ -88,6 +88,7 @@ class BorderGuard;
 class FgAntiFlicker;
 class FgHighlightClamp;
 class FgDetailMatch;
+class SourceDeflicker;
 class HudProtect;
 struct ColorDescription;
 // Decoded-surface view for the D3D11VA ingress (defined in FramePacket.h).
@@ -241,6 +242,11 @@ struct EnhanceGraphDesc {
     // detail, softens real frames where a gap remains. Default OFF; strength live.
     bool fgDetailMatch=false;
     float fgDetailMatchStrength=0.7f;
+    // Real-frame anti-flicker (UI "画面防闪烁", 8BiTw0LF/Veyra-NRVideo_Linux 0de87b61): calms
+    // pixels that flicker between real frames along the optical flow, on the source before the
+    // clean-up node, NR, SR and FG. Default OFF; strength live.
+    bool sourceDeflicker=false;
+    float sourceDeflickerStrength=1.0f;
     bool borderGuardOwnHalfFlow=false;
     // DLSS-G performance mode (ngx/DlssgLite.h): DLSS frame generation only.
     bool dlssgLite=false;
@@ -1493,6 +1499,10 @@ private:
                                  ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0);
     std::unique_ptr<FgDetailMatch> fgDetailMatch_;
     bool initFgDetailMatch();
+    std::unique_ptr<SourceDeflicker> sourceDeflicker_;
+    bool initSourceDeflicker();
+    // The real-frame anti-flicker reads this frame's optical flow (flowTex_/confTex_).
+    bool sourceDeflickerWanted() const;
     // Real output frame of a parity before detail match (after exclusion).
     ID3D12Resource* realOutputBeforeDetail(unsigned parity) const;
     // The presented real output frame of a parity.

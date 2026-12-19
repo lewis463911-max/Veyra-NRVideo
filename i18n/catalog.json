@@ -30354,6 +30354,20 @@
    "tr": "Motor ekran kenarı onarımını kabul etmedi; önceki ayar korundu"
   },
   {
+   "zh": "引擎未接受画面防闪烁，原设置保留",
+   "src": "src/ui/bridge/Enhancement.cpp",
+   "zh-TW": "引擎未接受畫面防閃爍，原設定保留",
+   "en": "The engine did not accept picture anti-flicker; the previous setting is kept",
+   "ja": "エンジンが映像ちらつき防止を受け付けませんでした。以前の設定を維持します",
+   "ko": "엔진이 화면 깜빡임 방지를 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó el antiparpadeo de imagen; se mantiene la configuración anterior",
+   "fr": "Le moteur n'a pas accepté l'antiscintillement de l'image ; le réglage précédent est conservé",
+   "de": "Die Engine hat den Bild-Flimmerschutz nicht übernommen; die vorherige Einstellung bleibt erhalten",
+   "pt-BR": "O mecanismo não aceitou a anticintilação da imagem; a configuração anterior foi mantida",
+   "ru": "Движок не принял защиту изображения от мерцания; сохранена прежняя настройка",
+   "tr": "Motor görüntü titreşim önlemeyi kabul etmedi; önceki ayar korunuyor"
+  },
+  {
    "zh": "引擎未接受自适应倍率，原设置保留",
    "src": "src/ui/bridge/FrameGeneration.cpp",
    "zh-TW": "引擎未接受自適應倍率，原設定保留",
@@ -49045,6 +49059,20 @@
    "tr": "Keskinleştirme (NVIDIA NIS)"
   },
   {
+   "zh": "画面防闪烁",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "畫面防閃爍",
+   "en": "Picture Anti-Flicker",
+   "ja": "映像ちらつき防止",
+   "ko": "화면 깜빡임 방지",
+   "es": "Antiparpadeo de imagen",
+   "fr": "Antiscintillement de l'image",
+   "de": "Bild-Flimmerschutz",
+   "pt-BR": "Anticintilação da imagem",
+   "ru": "Защита изображения от мерцания",
+   "tr": "Görüntü Titreşim Önleme"
+  },
+  {
    "zh": "画面顺时针旋转 90°",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "畫面順時針旋轉 90°",
@@ -50765,6 +50793,20 @@
    "pt-BR": "Depois",
    "ru": "Позже",
    "tr": "Daha sonra"
+  },
+  {
+   "zh": "稳住细线、栅栏、树叶和远处细节在真实帧之间的忽明忽暗：沿光流比较连续三帧，只把来回跳动的像素取中间值，其余像素不变，不增加延迟。在降噪、超分和补帧之前处理。需要光流，开关会重建画面管线",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "穩住細線、柵欄、樹葉和遠處細節在真實幀之間的忽明忽暗：沿光流比較連續三幀，只把來回跳動的像素取中間值，其餘像素不變，不增加延遲。在降噪、超解析度和補幀之前處理。需要光流，開關會重建畫面管線",
+   "en": "Steadies thin lines, fences, foliage and distant detail that flicker between real frames: compares three consecutive frames along the optical flow and only sets pixels that jump back and forth to their middle value; other pixels stay as they are, with no added latency. Runs before denoising, super resolution and frame generation. Needs optical flow; switching it on or off rebuilds the video pipeline",
+   "ja": "細い線、フェンス、木の葉、遠くの細部が実フレーム間で明滅するのを抑えます。オプティカルフローに沿って連続する3フレームを比較し、行き来して跳ねるピクセルだけを中間値にします。ほかのピクセルは変えず、遅延も増えません。ノイズ除去、超解像、フレーム補間の前に処理します。オプティカルフローが必要で、オン/オフで映像パイプラインを再構築します",
+   "ko": "가는 선, 울타리, 나뭇잎, 먼 곳의 디테일이 실제 프레임 사이에서 깜빡이는 것을 잡아 줍니다. 옵티컬 플로를 따라 연속된 세 프레임을 비교해 오락가락 튀는 픽셀만 중간값으로 맞추고 나머지 픽셀은 그대로 두며 지연도 늘지 않습니다. 노이즈 제거, 초해상도, 프레임 보간 전에 처리합니다. 옵티컬 플로가 필요하며 켜고 끌 때 영상 파이프라인을 다시 구성합니다",
+   "es": "Estabiliza líneas finas, vallas, follaje y detalles lejanos que parpadean entre fotogramas reales: compara tres fotogramas consecutivos siguiendo el flujo óptico y solo lleva a su valor intermedio los píxeles que saltan de un lado a otro; el resto de píxeles no cambia y no se añade latencia. Se aplica antes de la reducción de ruido, la superresolución y la generación de fotogramas. Requiere flujo óptico; activarlo o desactivarlo reconstruye la canalización de vídeo",
+   "fr": "Stabilise les lignes fines, clôtures, feuillages et détails lointains qui scintillent d'une image réelle à l'autre : compare trois images consécutives le long du flux optique et ne ramène à leur valeur médiane que les pixels qui sautent d'avant en arrière ; les autres pixels restent inchangés, sans latence supplémentaire. S'applique avant la réduction du bruit, la super-résolution et la génération d'images. Nécessite le flux optique ; l'activer ou le désactiver reconstruit le pipeline vidéo",
+   "de": "Beruhigt dünne Linien, Zäune, Laub und entfernte Details, die zwischen echten Frames flimmern: vergleicht drei aufeinanderfolgende Frames entlang des optischen Flusses und setzt nur hin- und herspringende Pixel auf ihren Mittelwert; alle anderen Pixel bleiben unverändert, ohne zusätzliche Latenz. Läuft vor Entrauschung, Super-Resolution und Frame Generation. Benötigt optischen Fluss; Ein- oder Ausschalten baut die Videopipeline neu auf",
+   "pt-BR": "Estabiliza linhas finas, cercas, folhagem e detalhes distantes que cintilam entre quadros reais: compara três quadros consecutivos ao longo do fluxo óptico e leva ao valor intermediário apenas os pixels que oscilam de um lado para o outro; os demais pixels não mudam e não há latência extra. Atua antes da redução de ruído, da super-resolução e da geração de quadros. Requer fluxo óptico; ligar ou desligar reconstrói o pipeline de vídeo",
+   "ru": "Успокаивает тонкие линии, заборы, листву и дальние детали, мерцающие между реальными кадрами: сравнивает три последовательных кадра вдоль оптического потока и приводит к среднему значению только пиксели, скачущие туда и обратно; остальные пиксели не меняются, задержка не добавляется. Работает до шумоподавления, суперразрешения и генерации кадров. Нужен оптический поток; включение и выключение перестраивает видеоконвейер",
+   "tr": "Gerçek kareler arasında titreyen ince çizgileri, çitleri, yaprakları ve uzaktaki ayrıntıları sabitler: optik akış boyunca art arda üç kareyi karşılaştırır ve yalnızca ileri geri sıçrayan pikselleri ara değerlerine getirir; diğer pikseller değişmez, ek gecikme olmaz. Gürültü azaltma, süper çözünürlük ve kare üretiminden önce çalışır. Optik akış gerektirir; açıp kapatmak video hattını yeniden kurar"
   },
   {
    "zh": "稳定 30 帧",

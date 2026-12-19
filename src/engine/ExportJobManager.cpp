@@ -47,7 +47,8 @@ struct Shared {
     // 25: post-FG detail match (fgDetailMatch / fgDetailMatchStrength).
     // 26: 补帧精确时限 (fgTightGrace) changes the settings layout.
     // 27: 保持补帧倍数 (fgMedianHeadroom) changes the settings layout.
-    static constexpr DWORD kVersion=27;
+    // 28: real-frame anti-flicker (sourceDeflicker / sourceDeflickerStrength).
+    static constexpr DWORD kVersion=28;
     DWORD signature=magic,version=kVersion,bytes=sizeof(Shared);
     EnhancementSettings settings;
     EffectChain chain;
