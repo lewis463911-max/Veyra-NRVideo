@@ -45,7 +45,7 @@ public:
     static constexpr unsigned kCleanToClear=8;      // clean promoted groups in a row clear the backoff
     static constexpr std::size_t kSamples=16;
     static constexpr int64_t kPromptRead100ns=80000;   // 8 ms: half a 60 Hz field
-    static constexpr int64_t kFollowWindow=700000;     // 70 ms: the next two 30 fps pairs
+    static constexpr int64_t kFollowWindow=1200000;    // 120 ms: the next pairs, incl. 50/17/33 ms runs
 
     static constexpr bool promptRead(int64_t readAge100ns){return readAge100ns<=kPromptRead100ns;}
     // A promoted group was submitted; processStart is its processing start.
@@ -59,6 +59,15 @@ public:
         return observeOutcome(now,droppedGenerated);
     }
     uint64_t followingMisses()const{return followingMisses_;}
+    // Session-wide deadline drops seen by the processing loop since its last pair. Any
+    // within kDropWindow of a promotion count against it, whichever job lost them
+    // (backstop for jobs whose own outcome is not reported).
+    static constexpr int64_t kDropWindow=2500000;      // 250 ms
+    bool observeDrops(int64_t now,unsigned drops){
+        if(drops==0||lastPromoted_<=0||now<lastPromoted_||now-lastPromoted_>kDropWindow)return false;
+        ++followingMisses_;
+        return observeOutcome(now,drops);
+    }
 
     // A promoted group finished on the GPU. fgMs is the whole FG batch (both generated
     // frames), firstFgMs the first generated frame. Warmup or reset groups are not passed.

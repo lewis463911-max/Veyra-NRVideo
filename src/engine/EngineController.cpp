@@ -2241,7 +2241,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             uint64_t fgSmoothPromoted3x=0,fgSmoothFallback2x=0,fgSmoothUnfit=0,fgSmoothPausedPairs=0,fgSmoothLateRead=0;
             int64_t nextFgSmoothLog=0;
             // 补帧丝滑: measured cost and outcome of promoted 3X groups (FgSmoothPromotion.h).
-            FgSmoothPromotionGuard fgSmoothGuard;
+            FgSmoothPromotionGuard fgSmoothGuard;uint64_t fgSmoothDropsSeen=0;
             auto setDisplayLockActive=[&](bool active){
                 if(displayLockActive!=active){
                     displayLockActive=active;
@@ -5039,6 +5039,15 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const bool smoothPromotable=fgSmoothSession&&stretchedPair&&
                     !historyReset&&!gapCandidate&&dedupHoldInterval100ns==0&&!rereadCached&&
                     liveInterval<=nominalPhaseInterval*7/4;
+                if(generatedDropDeadline!=fgSmoothDropsSeen){
+                    if(fgSmoothSession&&generatedDropDeadline>fgSmoothDropsSeen){
+                        const auto dropNow=host100ns();
+                        if(fgSmoothGuard.observeDrops(dropNow,unsigned(std::min<uint64_t>(generatedDropDeadline-fgSmoothDropsSeen,1000u))))
+                            veyra::log::info("fg-smooth-guard",std::format("revision={} pausedMs={} lateGroups={} pauses={} (generated frames lost right after a 3X promotion; stretched pairs stay at the set 2X until the pause ends)",
+                                options.settings.revision,fgSmoothGuard.lastPause()/10000,fgSmoothGuard.lateGroups(),fgSmoothGuard.pauses()));
+                    }
+                    fgSmoothDropsSeen=generatedDropDeadline;
+                }
                 const bool smoothPaused=smoothPromotable&&fgSmoothGuard.paused(host100ns());
                 if(smoothPaused)++fgSmoothPausedPairs;
                 // Read age of this pair: callback to the start of processing (~1 ms when the
@@ -6780,7 +6789,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         // 补帧丝滑: did the promoted group show both generated frames? Cancelled
                         // jobs (reset, settings change) say nothing about the budget.
                         const bool promotedOutcome=watch->smoothPromoted3x&&batch.fgEvaluated==2u&&!batch.fgReduced;
-                        if(s.handled>=batch.batch.count&&(promotedOutcome||s.dropped>0)){
+                        // A job cut short by the next group (the 50/17 ms pair pattern) still
+                        // reports the generated frames it lost; only a clean verdict needs the
+                        // whole group (field log 22:31, build 47a1fca: ~5 lost frames a second,
+                        // lateGroups=1).
+                        if(s.dropped>0||(promotedOutcome&&s.handled>=batch.batch.count)){
                             const auto outcomeNow=host100ns();
                             const auto outcomeStart=std::chrono::duration_cast<std::chrono::nanoseconds>(watch->processStart.time_since_epoch()).count()/100;
                             if(promotedOutcome?fgSmoothGuard.observeOutcome(outcomeNow,unsigned(s.dropped)):
