@@ -181,6 +181,15 @@ jobs:
           }
           Copy-Item C:\v\installed\x64-windows\bin\*.dll $stage
           Copy-Item C:\dovi\bin\*.dll $stage
+          # OpenSSL is found by CMake outside vcpkg (runner install), so its DLLs are not in
+          # x64-windows\bin: without libcrypto the exe does not load at all.
+          $sslInclude = (Select-String -Path C:\b\CMakeCache.txt -Pattern '^OPENSSL_INCLUDE_DIR:PATH=(.+)$').Matches[0].Groups[1].Value
+          $sslRoot = Split-Path $sslInclude
+          foreach ($dll in 'libcrypto-3-x64.dll', 'libssl-3-x64.dll') {
+            $src = Get-ChildItem -LiteralPath $sslRoot -Recurse -Filter $dll -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($src) { Copy-Item $src.FullName $stage }
+            elseif ($dll -eq 'libcrypto-3-x64.dll') { throw "OpenSSL $dll not found under $sslRoot" }
+          }
           $savedPath = $env:PATH
           try {
             $env:PATH = "$env:QT_ROOT_DIR\bin;$env:SystemRoot\System32;$env:SystemRoot"
