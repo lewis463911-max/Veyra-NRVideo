@@ -415,9 +415,9 @@ float DitherOffset(uint2 pixel)
 // whose offset is fixed per pixel, so there are no repeated copies of small
 // bright objects and nothing in the pattern changes from frame to frame.
 // Flags: 2048 = on, 4096 = output holds PQ codes, 8192 = output is linear scRGB
-// (neither = SDR sRGB codes unless flag 1 encodes from linear).
-float SrgbToLinear(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
-float LinearToSrgb(float c){c=max(c,0.0);return c<=0.0031308?c*12.92:1.055*pow(c,1.0/2.4)-0.055;}
+// (neither = SDR sRGB codes unless flag 1 encodes from linear). The decode and
+// encode live in AmbientLight.hlsli, shared with the edge-history composite.
+#include "AmbientLight.hlsli"
 float4 AmbientEdge(float2 v,float2 picture,float2 maxOver,uint flags,float2 pixel)
 {
     const float aspect=picture.x/max(picture.y,1.0);
@@ -444,20 +444,12 @@ float4 AmbientEdge(float2 v,float2 picture,float2 maxOver,uint flags,float2 pixe
             sum+=sourceTex.SampleLevel(linearClamp,tap,0).rgb*w;total+=w;
         }
     }
-    float3 color=sum/total;
-    const bool pqCodes=(flags&(32|4096))!=0;
-    const bool srgbCodes=!pqCodes&&!(flags&1)&&!(flags&8192);
-    if(pqCodes)color=HdrDecodePq(color);
-    else if(srgbCodes)color=float3(SrgbToLinear(color.r),SrgbToLinear(color.g),SrgbToLinear(color.b));
-    if(flags&8)color*=203.0/80.0;
+    float3 color=AmbientDecode(sum/total,flags);
     // Bright next to the picture, fading towards the screen edge. In HDR the glow
     // never passes 160 nits, so it cannot outshine the picture or flash in the
     // periphery.
     color*=lerp(0.5,0.12,smoothstep(0.0,1.0,t));
-    if(flags&(4|4096|8192)){const float peak=max(color.r,max(color.g,color.b));if(peak>2.0)color*=2.0/peak;}
-    if(flags&(4|4096))color=HdrEncodePq(color);
-    else if((flags&1)||srgbCodes)color=float3(LinearToSrgb(color.r),LinearToSrgb(color.g),LinearToSrgb(color.b));
-    return float4(color,1);
+    return float4(AmbientEncode(AmbientCap(color,flags,2.0),flags),1);
 }
 #endif
 
