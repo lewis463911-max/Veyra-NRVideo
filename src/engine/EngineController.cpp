@@ -25,6 +25,7 @@
 #include "veyra/engine/AutoNrReuseController.h"
 #include "veyra/engine/LiveFgAdmission.h"
 #include "veyra/engine/FgRecoveryBudget.h"
+#include "veyra/engine/FgSmoothPromotion.h"
 #include "veyra/engine/GpuOverloadGuard.h"
 #include "veyra/gfx/GpuSchedulingPriority.h"
 #include "veyra/engine/VfgQueueBudget.h"
@@ -2237,8 +2238,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             const auto sliceGuard=CudaSliceGuard::fromEnvironment();
             uint64_t sliceHoldCount=0,slicePrepareSkips=0;
             int64_t nextSliceLog=0;
-            uint64_t fgSmoothPromoted3x=0,fgSmoothFallback2x=0;
+            uint64_t fgSmoothPromoted3x=0,fgSmoothFallback2x=0,fgSmoothUnfit=0,fgSmoothPausedPairs=0;
             int64_t nextFgSmoothLog=0;
+            // 补帧丝滑: measured cost and outcome of promoted 3X groups (FgSmoothPromotion.h).
+            FgSmoothPromotionGuard fgSmoothGuard;
             auto setDisplayLockActive=[&](bool active){
                 if(displayLockActive!=active){
                     displayLockActive=active;
@@ -2516,6 +2519,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 deblurOverBudgetFrames=0;
                             }
                         }
+                        // A full-model promoted 3X group: what two generated frames really cost here.
+                        if(watch.smoothPromoted3x&&batch.fgEvaluated==2u&&!batch.fgReduced&&!batch.fgFast&&!batch.fgMixedFallback&&
+                           !batch.historyReset&&!batch.fgRecovery&&!costSettling)
+                            fgSmoothGuard.observeCost(completedAt,watch.fgExecutionMs,watch.firstFgExecutionMs);
                         if(!(watch.smoothPromoted3x&&!watch.fgExecutionMs)){
                             fgBudget.complete(watch.gpuExecutionMs,batch.fgEvaluated>0,batch.historyReset||batch.fgRecovery||costSettling||fileWarmup,completedAt,watch.fgExecutionMs,!batch.fgReduced&&!batch.fgFast&&!batch.fgMixedFallback&&!watch.smoothPromoted3x);
                         }
@@ -3902,7 +3909,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         }
                         options=next;gd=nextDesc;transaction=true;pendingSettingsAck=true;reset=true;
                         clearFullTierBackoff();clearFgStepState();
-                        vfgChosenFgMs=vfgFastFgMs=vfgMixedFgMs=0;vfgChosenAt=0;
+                        vfgChosenFgMs=vfgFastFgMs=vfgMixedFgMs=0;vfgChosenAt=0;fgSmoothGuard.reset();
                         lastPreviewFgMultiplier=options.fgMultiplier;
                         {
                             std::lock_guard lock(mutex_);
@@ -4898,7 +4905,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const bool fgCostReset=fgBudgetRevision!=options.settings.revision||(hardFrameReset&&(fgCostExtent!=fgBudgetExtent||legacyRejectionHold));
                 if(fgCostReset||hardFrameReset){
                     pairBudgetClock.reset();
-                    if(fgCostReset){fgBudget.reset();recentNominal.reset();phaseHysteresis.reset();vfgOverload.reset();vfgCostSettling.reset();vfgChosenFgMs=vfgFastFgMs=vfgMixedFgMs=0;vfgChosenAt=0;clearFullTierBackoff();clearFgStepState();++fgCostResets;}
+                    if(fgCostReset){fgBudget.reset();recentNominal.reset();phaseHysteresis.reset();vfgOverload.reset();vfgCostSettling.reset();vfgChosenFgMs=vfgFastFgMs=vfgMixedFgMs=0;vfgChosenAt=0;fgSmoothGuard.reset();clearFullTierBackoff();clearFgStepState();++fgCostResets;}
                     else ++fgAnchorResets;
                     liveArrival.reset();pairLatency.reset();contentLagReserve.reset();lastContentLagReserve100ns=0;vblankNudge100ns=0;deadlineMargin.reset();fgRejectionHold.reset();resetDisplayLock();fgBudgetRevision=options.settings.revision;fgBudgetExtent=fgCostExtent;fileFgWarmGroups=0;displayFgGate.reset();
                 }
@@ -4967,7 +4974,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     lastPreviewFgMultiplier=previewFgMultiplier;
                     pairBudgetClock.reset();
                     fgBudget.reset();recentNominal.reset();phaseHysteresis.reset();vfgOverload.reset();vfgCostSettling.reset();
-                    vfgChosenFgMs=vfgFastFgMs=vfgMixedFgMs=0;vfgChosenAt=0;
+                    vfgChosenFgMs=vfgFastFgMs=vfgMixedFgMs=0;vfgChosenAt=0;fgSmoothGuard.reset();
                     clearFullTierBackoff();clearFgStepState();resetDisplayLock();
                 }
                 // Live output hint: the panel cannot show more than one new picture
@@ -5027,9 +5034,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     options.settings.frameGenerationBackend==FrameGenerationBackend::Vfg&&
                     previewFgMultiplier==2u&&
                     !presentSinkFrameGeneration(options.settings.frameGenerationBackend);
-                const bool smoothPromoted3x=fgSmoothSession&&stretchedPair&&
+                // While FgSmoothPromotionGuard has paused promotion (promoted groups kept
+                // missing their slots), a stretched pair stays the user's 2X.
+                const bool smoothPromotable=fgSmoothSession&&stretchedPair&&
                     !historyReset&&!gapCandidate&&dedupHoldInterval100ns==0&&!rereadCached&&
                     liveInterval<=nominalPhaseInterval*7/4;
+                const bool smoothPaused=smoothPromotable&&fgSmoothGuard.paused(host100ns());
+                if(smoothPaused)++fgSmoothPausedPairs;
+                const bool smoothPromoted3x=smoothPromotable&&!smoothPaused;
                 const unsigned pairFgMultiplier=smoothPromoted3x?3u:previewFgMultiplier;
                 lastNominalPhaseInterval100ns=nominalPhaseInterval;
                 if(isLiveStream&&!rereadCached){
@@ -5171,7 +5183,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                     }else{
                                         const auto pred=fgBudget.predicted(start,previous->output.historyReset||previous->output.fgRecovery);
                                         const double singleFg=vfgChosenFgMs>0.0?vfgChosenFgMs:std::max(0.0,pred.value_or(b)-b);
-                                        cost=(pred||vfgChosenFgMs>0.0)?std::optional<double>{b+2.0*singleFg}:pred;
+                                        // A promoted group's measured cost when known: the low-envelope
+                                        // single cost doubled under-counted the queue behind it.
+                                        const double groupFg=std::max(2.0*singleFg,fgSmoothGuard.fgCost(start).value_or(0.0));
+                                        cost=(pred||vfgChosenFgMs>0.0)?std::optional<double>{b+groupFg}:pred;
                                     }
                                 }else if(previous->output.fgMixedFallback&&!previous->output.fgReduced&&vfgMixedFgMs>0.0){
                                     cost=b+vfgMixedFgMs;
@@ -5293,14 +5308,22 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                 if(warmingHistory){
                                     admitted=deadline>=earliest;
                                 }else{
-                                    const double singleFg=vfgChosenFgMs>0.0?vfgChosenFgMs:std::max(0.0,fgBudget.predicted(now,false).value_or(base)-base);
-                                    const double costG1Ms=std::max(0.0,captureQueuedGpuMs+base+singleFg-progress)+blit;
-                                    const double costG2Ms=std::max(0.0,captureQueuedGpuMs+base+2.0*singleFg-progress)+blit;
-                                    const bool g1Fits=double(g1Deadline-now)/10000.0+10.0>=costG1Ms;
-                                    const bool g2Fits=double(deadline-now)/10000.0+10.0>=costG2Ms;
-                                    const bool smooth3xSustainable=(base+2.0*singleFg+blit)<=liveIntervalMs*1.04;
-                                    const bool smoothQueueOk=captureQueuedGpuMs<=liveIntervalMs*0.35;
-                                    admitted=g1Fits&&g2Fits&&smooth3xSustainable&&smoothQueueOk;
+                                    // Costs no lower than the 2X path's own p95 and, once measured,
+                                    // what promoted groups really cost (FgSmoothPromotion.h). The
+                                    // low-envelope vfgChosenFgMs doubled admitted 3X at the edge.
+                                    FgSmoothFitInput fit;
+                                    fit.queuedMs=captureQueuedGpuMs;fit.baseMs=base;fit.progressMs=progress;fit.blitMs=blit;
+                                    fit.chosenSingleFgMs=vfgChosenFgMs;
+                                    fit.p95SingleFgMs=std::max(0.0,fgBudget.predicted(now,false).value_or(base)-base);
+                                    fit.measuredGroupFgMs=fgSmoothGuard.fgCost(now);
+                                    fit.measuredFirstFgMs=fgSmoothGuard.firstFgCost(now);
+                                    fit.remainingG1Ms=double(g1Deadline-now)/10000.0;
+                                    fit.remainingG2Ms=double(deadline-now)/10000.0;
+                                    fit.graceMs=double(kLiveGeneratedGrace100ns)/10000.0;
+                                    fit.pairIntervalMs=liveIntervalMs;
+                                    const auto smoothFit=fgSmoothPromotionFits(fit);
+                                    admitted=smoothFit.fits;
+                                    if(!admitted)++fgSmoothUnfit;
                                 }
                             }
                         }else{
@@ -5341,7 +5364,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                            options.settings.frameGenerationBackend==FrameGenerationBackend::Vfg&&
                            options.settings.vfgQuality==2&&pairFgMultiplier>=3&&graph->vfgFastReady()){
                             const double chosenEst=std::max(0.0,fgBudget.predicted(now,false).value_or(base)-base);
-                            const double singleHigh=smoothPromoted3x&&vfgChosenFgMs>0.0?vfgChosenFgMs:chosenEst/double(std::max(1u,previewFgMultiplier-1));
+                            // A promoted pair's High frame at no less than the 2X p95 (see FgSmoothPromotion.h).
+                            const double singleHigh=smoothPromoted3x?std::max(vfgChosenFgMs,chosenEst):chosenEst/double(std::max(1u,previewFgMultiplier-1));
                             const double singleMed=smoothPromoted3x&&vfgFastFgMs>0.0?vfgFastFgMs:singleHigh*0.35;
                             const double mixedEst=(!smoothPromoted3x&&vfgMixedFgMs>0.0)?vfgMixedFgMs:(singleHigh+double(pairFgMultiplier-2)*singleMed);
                             const bool mixedFitsG1=!smoothPromoted3x||(double(g1Deadline-now)/10000.0+10.0>=std::max(0.0,captureQueuedGpuMs+base+singleMed-progress)+blit);
@@ -5912,8 +5936,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     const auto smoothNow=host100ns();
                     if(smoothNow>=nextFgSmoothLog){
                         nextFgSmoothLog=smoothNow+100000000;
-                        veyra::log::info("fg-smooth",std::format("promoted3x={} fallback2x={} phaseOffsetMs={:.2f} safeCapMs={:.2f}",
-                            fgSmoothPromoted3x,fgSmoothFallback2x,double(smoothPhaseOffset)/10000.0,double(schedulerSafeCap)/10000.0));
+                        veyra::log::info("fg-smooth",std::format("promoted3x={} fallback2x={} unfit={} pausedPairs={} lateGroups={} pauses={} measuredGroupFgMs={:.2f} phaseOffsetMs={:.2f} safeCapMs={:.2f}",
+                            fgSmoothPromoted3x,fgSmoothFallback2x,fgSmoothUnfit,fgSmoothPausedPairs,fgSmoothGuard.lateGroups(),fgSmoothGuard.pauses(),
+                            fgSmoothGuard.fgCost(smoothNow).value_or(-1.0),double(smoothPhaseOffset)/10000.0,double(schedulerSafeCap)/10000.0));
                     }
                 }
                 if(options.fg&&out.fgCandidates>0){
@@ -6745,6 +6770,15 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         flow->update([&](auto& m){m.counters.cancelledBeforePresent+=batch.batch.count-s.handled;m.gpuReadyWaitMs=s.readyMs;m.deadlineWaitMs=s.waitMs;if(s.count)m.captureArrivalToPresentReturnMs=s.ageMs;m.counters.generatedExpiredAfterEval+=s.dropped;});
                         if(flow!=frameFlow)return;
                         liveStats.submitted+=s.count;liveStats.expired+=s.dropped;
+                        // 补帧丝滑: did the promoted group show both generated frames? Cancelled
+                        // jobs (reset, settings change) say nothing about the budget.
+                        if(watch->smoothPromoted3x&&batch.fgEvaluated==2u&&!batch.fgReduced&&s.handled>=batch.batch.count){
+                            const auto outcomeNow=host100ns();
+                            if(fgSmoothGuard.observeOutcome(outcomeNow,unsigned(s.dropped)))
+                                veyra::log::info("fg-smooth-guard",std::format("revision={} pausedMs={} lateGroups={} pauses={} measuredGroupFgMs={:.2f} measuredFirstFgMs={:.2f} chosenFgMs={:.2f} (promoted 3X groups kept missing their slots; stretched pairs stay at the set 2X until the pause ends)",
+                                    batch.batch.identity.settingsRevision,fgSmoothGuard.lastPause()/10000,fgSmoothGuard.lateGroups(),fgSmoothGuard.pauses(),
+                                    fgSmoothGuard.fgCost(outcomeNow).value_or(-1.0),fgSmoothGuard.firstFgCost(outcomeNow).value_or(-1.0),vfgChosenFgMs));
+                        }
                         if(s.count){liveStats.waitMs=s.waitMs;liveStats.presentMs=s.presentMs;liveStats.ageMs=s.ageMs;liveStats.blit=s.blit;
                             liveAges.add(s.ageMs);liveWaits.add(s.waitMs);liveStats.ageP95=liveAges.p95();liveStats.waitP95=liveWaits.p95();liveStats.presentP95=livePresent.p95();
                             // An early (B1) present learns its GPU-ready time in the completion poll.
