@@ -15,6 +15,7 @@
 #include "veyra/engine/ProtectionCodec.h"
 #include "BorderGuard.h"
 #include "FgAntiFlicker.h"
+#include "FgHighlightClamp.h"
 #include "HudProtect.h"
 #include "veyra/pipeline/Rdna3NrBackend.h"
 #include "veyra/pipeline/AmdNrProvider.h"
@@ -1163,7 +1164,9 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         BorderGuard::estimatedVramBytes(workW_,workH_,outputFormat(),nvofW_,nvofH_):0;
     const uint64_t fgAntiFlickerBytes=(fgEnabled_&&!presentSinkFg()&&desc_.fgAntiFlicker&&!desc_.stillImage&&!desc_.noFeatures)?
         FgAntiFlicker::estimatedVramBytes(workW_,workH_,outputFormat()):0;
-    const uint64_t estimate=videoDenoiseBytes+rifeBytes+amdVfgBytes+borderGuardBytes+fgAntiFlickerBytes+((desc_.restoresHud()||(desc_.subtitleHold&&(fgEnabled_||presentSinkFg())))?uint64_t(workW_)*workH_*outputBytes*2:0)+hudBytes+spatialSrBytes+reuseBytes+temporalHdrBytes+dlaaBytes+vfxSrBytes+firstSrMotionBytes+dualBytes+supersampleBytes+uint64_t(workW_)*workH_*(76u+4u*generatedTextures)+vfgSharedBytes
+    const bool postFgQuality=fgEnabled_&&!presentSinkFg()&&!desc_.stillImage&&!desc_.noFeatures;
+    const uint64_t fgQualityBytes=(postFgQuality&&desc_.fgHighlightClamp?FgHighlightClamp::estimatedVramBytes(workW_,workH_,outputFormat()):0);
+    const uint64_t estimate=videoDenoiseBytes+rifeBytes+amdVfgBytes+borderGuardBytes+fgAntiFlickerBytes+fgQualityBytes+((desc_.restoresHud()||(desc_.subtitleHold&&(fgEnabled_||presentSinkFg())))?uint64_t(workW_)*workH_*outputBytes*2:0)+hudBytes+spatialSrBytes+reuseBytes+temporalHdrBytes+dlaaBytes+vfxSrBytes+firstSrMotionBytes+dualBytes+supersampleBytes+uint64_t(workW_)*workH_*(76u+4u*generatedTextures)+vfgSharedBytes
         +nrTextureBytes+fullLayerBytes+extraGridBytes
         +uint64_t(srcW_)*srcH_*(32u+(desc_.protectionBeforeSr()?8u:0u))+temporalBytes+tailColorBytes+interProtectionBytes
         +(flowRefine_?uint64_t(nvofW_)*nvofH_*(flowConsistency_?13u:flowClaims_?18u:12u)+uint64_t(workW_)*workH_*4u:0)
@@ -1259,6 +1262,7 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
     if (supersededAt("after-ngx-features")) return false;
     if (!initBorderGuard()) return false;
     if (!initFgAntiFlicker()) return false;
+    if (!initFgHighlightClamp()) return false;
     failedBackend_=engine::FailedBackend::Infrastructure;
     if(desc_.hdrWorking()){
         const bool finalTemporal=fsrSrBackend_||xessSrBackend_||fsr4SrBackend_||(srBackend_&&srBackend_->created());
@@ -1768,8 +1772,9 @@ bool EnhanceGraph::needsExternalFlow() const
     const bool dmlVfgNativeBorder=fgEnabled_&&(amdVfgEnabled()||(desc_.frameGenerationBackend==engine::FrameGenerationBackend::Vfg&&vfgShouldUseDml()));
     const bool borderGuardFlow=fgEnabled_&&!presentSinkFg()&&desc_.fgBorderGuard&&!dmlVfgNativeBorder&&!desc_.stillImage&&!borderGuardUsesOwnFastFlow();
     // DLAA takes its motion from the same flow.
+    // 补帧高光稳定 matches generated pixels to the real frames along this flow.
     return !desc_.noFeatures && !desc_.stillImage && (nvofStandalone_ ||
-        (presentSinkFg() && desc_.fgUsesFlow()) || inGraphFgFlow || borderGuardFlow ||
+        (presentSinkFg() && desc_.fgUsesFlow()) || inGraphFgFlow || borderGuardFlow || fgHighlightClampWanted() ||
         (srEnabled_ && desc_.srUsesFlow() && temporalSrPass(desc_)) || dlaaRequested());
 }
 
@@ -2377,6 +2382,44 @@ void EnhanceGraph::composeFgAntiFlicker(ID3D12GraphicsCommandList* list, unsigne
                             float(subframe) / float(multiplier),
                             predicationBuffer, predicationOffset, disableFlag);
     if (subframe == 1u) gpuTimer_.mark(list, GpuStage::FgAntiFlicker, true);
+}
+
+// 补帧高光稳定 (jlrouzies-fr/Veyra-NRVideo 36c86a2a): opt-in, in-graph FG only.
+bool EnhanceGraph::fgHighlightClampWanted() const {
+    return desc_.fgHighlightClamp && fgEnabled_ && !presentSinkFg() && !desc_.stillImage && !desc_.noFeatures;
+}
+
+bool EnhanceGraph::initFgHighlightClamp() {
+    fgHighlightClamp_.reset();
+    if (!fgHighlightClampWanted()) return true;
+    if (!fgCreated()) return true;
+    const char* backendName = vfgBackend_ ? "vfg" : amdVfgBackend_ ? "amd-vfg" : fsrFgBackend_ ? "fsr" : amfFrc_ ? "amf-frc" : rife_ ? "rife"
+        : desc_.frameGenerationBackend == engine::FrameGenerationBackend::Anr ? "anr" : "dlss";
+    auto pass = std::make_unique<FgHighlightClamp>();
+    if (!pass->initialize(context_.device(), outputFormat(), workW_, workH_, nvofW_, nvofH_,
+                          hdr10Output() ? 2u : desc_.hdrOutput ? 1u : 0u,
+                          kGeneratedPoolSlots, backendName)) {
+        veyra::log::warn("fg-highlight", "could not allocate highlight stabiliser passes; frame generation runs without it");
+        return true;
+    }
+    fgHighlightClamp_ = std::move(pass);
+    return true;
+}
+
+void EnhanceGraph::composeFgHighlightClamp(ID3D12GraphicsCommandList* list, unsigned generatedSlot,
+                                           unsigned subframe, unsigned multiplier,
+                                           ID3D12Resource* predicationBuffer, UINT64 predicationOffset) {
+    // Without this pair's flow the real frames cannot be matched to the generated one:
+    // leave the frame as generated rather than clamp it in place.
+    if (!fgHighlightClamp_ || !frameFlowValid_ || multiplier == 0u) return;
+    fgHighlightClamp_->compose(list, tracker_, generatedSlot, genFrame_[generatedSlot].Get(),
+                               float(subframe) / float(multiplier), true, desc_.fgHighlightStrength,
+                               predicationBuffer, predicationOffset);
+}
+
+ID3D12Resource* EnhanceGraph::realOutput(unsigned parity) const {
+    parity &= 1u;
+    return exclusionVideo_[parity] ? exclusionVideo_[parity].Get() : videoFrame_[parity].Get();
 }
 
 bool EnhanceGraph::initHudLock() {
@@ -3540,6 +3583,13 @@ bool EnhanceGraph::createViews()
         const bool hasDisable=!fsrFgBackend_&&!vfgBackend_&&!amdVfgBackend_&&!amfFrc_&&!rife_;
         ID3D12Resource* const disables[2]={hasDisable?fgDisable_[0].Get():nullptr,hasDisable?fgDisable_[1].Get():nullptr};
         fgAntiFlicker_->createViews(context_.device(),stager_,real,generated.data(),disables);
+    }
+    if(fgHighlightClamp_){
+        // The frames FG interpolated between (HUD-free inputs where HUD protection makes them).
+        ID3D12Resource* const real[2]={fgInput(0),fgInput(1)};
+        std::array<ID3D12Resource*,kGeneratedPoolSlots> generated{};
+        for(size_t i=0;i<kGeneratedPoolSlots;++i)generated[i]=genFrame_[i].Get();
+        fgHighlightClamp_->createViews(context_.device(),stager_,real,generated.data(),flowTex_.Get());
     }
     // Descriptor initialization is DEFAULT ON since the RAW-upload-SRV removal
     // (2026-09-06): texture SRV/UAV views keep the device alive and NVOF
@@ -5168,11 +5218,15 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     uint64_t pendingBorderGuardNvofValue = 0;
     const bool flowSwap = nvofSwap_;
     const bool borderGuardFlow = borderGuard_ != nullptr && !borderGuard_->usesOwnFastFlow();
-    const bool borderGuardFlowOnly = borderGuard_ != nullptr && borderGuardFlow && nvof_ && nvof_->initialized() &&
+    // 补帧高光稳定 reads flowTex_ only from the generated-frame lists, like the border guard,
+    // so it shares the deferred NVOF finish (OFA runs under SR/NR/FG instead of ahead of them).
+    const bool highlightFlow = fgHighlightClamp_ != nullptr;
+    const bool postFgFlow = borderGuardFlow || highlightFlow;
+    const bool borderGuardFlowOnly = postFgFlow && nvof_ && nvof_->initialized() &&
         !gpuDis_ && !amdOf_ && !nvofStandalone_ && !desc_.fgUsesFlow() &&
         !(nrEnabled_ && (desc_.nrUsesFlow() || nrReusePass_ != nullptr)) &&
         !(srEnabled_ && desc_.srUsesFlow() && temporalSrPass(desc_)) && !dlaaRequested();
-    const bool runMotion = nvofStandalone_ || (presentSinkFg()&&effectiveFgUsesFlow()) || (fgEnabled_&&effectiveFgUsesFlow()) || borderGuardFlow || (srEnabled_&&desc_.srUsesFlow()&&temporalSrPass(desc_)) || dlaaRequested();
+    const bool runMotion = nvofStandalone_ || (presentSinkFg()&&effectiveFgUsesFlow()) || (fgEnabled_&&effectiveFgUsesFlow()) || postFgFlow || (srEnabled_&&desc_.srUsesFlow()&&temporalSrPass(desc_)) || dlaaRequested();
     // The pair straddling a cut is not dispatched. Drop CPU history as soon
     // as it is skipped so the first pair in the new scene never reads it.
     if(amdPyr_&&(reset||!prevValid_||!runMotion)){
@@ -5182,7 +5236,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     const bool needNrFlowForMotion = nrEnabled_ && (desc_.nrUsesFlow() || nrReusePass_ != nullptr);
     const bool needBaseFlowForMotion = (!flowRefine_ && !amdPlaneMotionActive() && effectiveFgUsesFlow() && (presentSinkFg() || fgEnabled_ || hudProtect_ != nullptr)) ||
         (srEnabled_ && desc_.srUsesFlow() && desc_.finalSrQuality() == 0);
-    const bool needDenseFlow = (!flowRefine_ && !amdPlaneMotionActive()) || nvofStandalone_ || borderGuard_ != nullptr ||
+    const bool needDenseFlow = (!flowRefine_ && !amdPlaneMotionActive()) || nvofStandalone_ || borderGuard_ != nullptr || highlightFlow ||
         needNrFlowForMotion || needBaseFlowForMotion || (srEnabled_ && desc_.srUsesFlow() && temporalSrPass(desc_)) ||
         firstSrFlow_ != nullptr || secondSrFlow_ != nullptr || dlaaRequested();
     auto finishBorderGuardNvof=[&](ID3D12GraphicsCommandList* targetList){
@@ -5206,7 +5260,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         tracker_.queueTransition(targetList,flowTex_.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         tracker_.queueTransition(targetList,confTex_.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         tracker_.flushBarriers(targetList);
-        borderGuard_->recordFlow(targetList,tracker_,parity,true,reset);
+        if(borderGuardFlow)borderGuard_->recordFlow(targetList,tracker_,parity,true,reset);
         tracker_.transition(targetList,confTex_.Get(),D3D12_RESOURCE_STATE_COMMON);
         gpuTimer_.mark(targetList,GpuStage::Flow,true);
     };
@@ -6486,6 +6540,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             if(!resetFg&&copied){
                 composeBorderGuard(flist,generatedSlot,parity,sub,outputMultiplier);
                 composeFgAntiFlicker(flist,generatedSlot,parity,sub,outputMultiplier);
+                composeFgHighlightClamp(flist,generatedSlot,sub,outputMultiplier);
             }
             composeHudLock(flist,generatedSlot,resetFg?parity:1-parity,useNewerHud,float(sub)/float(outputMultiplier));
             if(!resetFg)composeHudProtect(flist,generatedSlot,parity,sub,outputMultiplier);
@@ -6519,6 +6574,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             if(!resetFg){
                 composeBorderGuard(flist,generatedSlot,parity,sub,outputMultiplier);
                 composeFgAntiFlicker(flist,generatedSlot,parity,sub,outputMultiplier);
+                composeFgHighlightClamp(flist,generatedSlot,sub,outputMultiplier);
             }
             composeHudLock(flist,generatedSlot,1-parity,useNewerHud,float(sub)/float(outputMultiplier));
             if(!resetFg)composeHudProtect(flist,generatedSlot,parity,sub,outputMultiplier);
@@ -6565,6 +6621,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 auto* cutResults=amdVfgBackend_->shotChangeResults();
                 composeBorderGuard(flist,generatedSlot,parity,sub,outputMultiplier,cutResults,UINT64(generatedSlot%2)*8u,nullptr);
                 composeFgAntiFlicker(flist,generatedSlot,parity,sub,outputMultiplier,cutResults,UINT64(generatedSlot%2)*8u,nullptr);
+                composeFgHighlightClamp(flist,generatedSlot,sub,outputMultiplier,cutResults,UINT64(generatedSlot%2)*8u);
             }
             composeHudLock(flist,generatedSlot,1-parity,useNewerHud,float(sub)/float(outputMultiplier));
             composeHudProtect(flist,generatedSlot,parity,sub,outputMultiplier);
@@ -6612,6 +6669,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 auto* cutResults=vfgBackend_->shotChangeResults();
                 composeBorderGuard(flist,generatedSlot,parity,sub,outputMultiplier,cutResults,UINT64(generatedSlot%2)*8u,nullptr);
                 composeFgAntiFlicker(flist,generatedSlot,parity,sub,outputMultiplier,cutResults,UINT64(generatedSlot%2)*8u,nullptr);
+                composeFgHighlightClamp(flist,generatedSlot,sub,outputMultiplier,cutResults,UINT64(generatedSlot%2)*8u);
             }
             composeHudLock(flist,generatedSlot,resetFg?parity:1-parity,useNewerHud,float(sub)/float(outputMultiplier));
             if(!resetFg)composeHudProtect(flist,generatedSlot,parity,sub,outputMultiplier);
@@ -6690,7 +6748,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 failedBackend_=engine::FailedBackend::Fg;return false;
             }
         }else if(!fgBackend_->evaluate(flist,ngxParams_,fe,st)){failedBackend_=engine::FailedBackend::Fg;return false;}
-        if((desc_.writesProtectedOutput()||hudProtect_||hudLock_||subtitleHold_||borderGuard_||fgAntiFlicker_)&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Anr){
+        if((desc_.writesProtectedOutput()||hudProtect_||hudLock_||subtitleHold_||borderGuard_||fgAntiFlicker_||fgHighlightClamp_)&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Anr){
             // ANR's Vulkan bridge fulfills the recorded evaluation when this
             // list is submitted. Post-generation composition in the same list
             // runs before that output exists and is then overwritten. Submit
@@ -6712,6 +6770,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         if(!resetFg){
             composeBorderGuard(flist,generatedSlot,parity,sub,outputMultiplier,nullptr,0,!fsrFgBackend_?fgDisable_[parity].Get():nullptr);
             composeFgAntiFlicker(flist,generatedSlot,parity,sub,outputMultiplier,nullptr,0,!fsrFgBackend_?fgDisable_[parity].Get():nullptr);
+            composeFgHighlightClamp(flist,generatedSlot,sub,outputMultiplier);
         }
         if(sub==fgCalls)gpuTimer_.mark(flist,GpuStage::FgBatch,true);
         composeHudLock(flist,generatedSlot,resetFg?parity:1-parity,useNewerHud,float(sub)/float(outputMultiplier));
@@ -6776,10 +6835,13 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         (borderGuard_&&!resetFg&&!hudProtect_&&!subtitleHold_&&!(hudLock_&&hudLock_->input(0)))||
         (!desc_.hudAllEffects&&hudLock_)||
         (hudProtect_&&!resetFg)||
-        subtitleHold_;
+        subtitleHold_||
+        // 补帧高光稳定 reads the FG inputs from the generated-frame lists; when the presented
+        // real frame is one of them, publish it after those lists like the border guard does.
+        (fgHighlightClamp_&&!resetFg&&fgInput(parity)==realOutput(parity));
     const uint64_t realReadyFence=(runFg&&fgCreated()&&(!preCopiedFgBackend||realOverlayTouchesVideo))
         ?uploadFences_[parity]:out.videoFenceValue;
-    BatchFrame real;real.identity=out.batch.identity;real.pts100ns=out.batch.b100ns;real.lease=std::make_shared<FrameLease>();real.lease->texture=exclusionVideo_[parity]?exclusionVideo_[parity]:videoFrame_[parity];real.lease->sourceReference=sourceReferences_[parity];real.lease->baseReference=baseReferences_[parity];real.lease->slot=parity;real.lease->readyFence=realReadyFence;real.lease->readyFenceObject=out.videoFenceObject;real.lease->referencesValid=retainReferences&&sourceReferences_[parity]&&baseReferences_[parity];realLeases_[parity]=real.lease;out.batch.append(std::move(real));
+    BatchFrame real;real.identity=out.batch.identity;real.pts100ns=out.batch.b100ns;real.lease=std::make_shared<FrameLease>();real.lease->texture=realOutput(parity);real.lease->sourceReference=sourceReferences_[parity];real.lease->baseReference=baseReferences_[parity];real.lease->slot=parity;real.lease->readyFence=realReadyFence;real.lease->readyFenceObject=out.videoFenceObject;real.lease->referencesValid=retainReferences&&sourceReferences_[parity]&&baseReferences_[parity];realLeases_[parity]=real.lease;out.batch.append(std::move(real));
     if(veyra::log::verboseFrameLogs())veyra::log::info("frame-batch",std::format("batch={} epoch={} revision={} source={} a={} b={} count={} realSlot={} realFence={} genSlot={} genFence={}",out.batch.batchId,epoch_,out.batch.identity.settingsRevision,out.batch.identity.sourceFrameId,out.batch.a100ns,out.batch.b100ns,out.batch.count,parity,out.videoFenceValue,out.genSlot,out.genFenceValue));
     if(pausedEligible&&lastAppliedSettings_){
         pausedNrCacheValid_=true;pausedNrFrame_=frame;pausedNrSourceId_=sourceFrameId;pausedNrPts_=ptsMs;
@@ -6907,7 +6969,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     const auto requestedFlow=(context_.adapter().vendorId==0x1002||context_.adapter().vendorId==0x8086)&&s.opticalFlowBackend==engine::OpticalFlowBackend::Nvidia
         ?engine::OpticalFlowBackend::AmdFidelityFx:s.opticalFlowBackend;
     const bool usesSharedFlow=dlaaRequested()||nvofStandalone_||(desc_.enableFg&&desc_.fgUsesFlow())||
-        (srEnabled_&&desc_.srUsesFlow()&&temporalSrPass(desc_))||borderGuard_!=nullptr;
+        (srEnabled_&&desc_.srUsesFlow()&&temporalSrPass(desc_))||borderGuard_!=nullptr||fgHighlightClamp_!=nullptr;
     if(usesSharedFlow&&(requestedFlow!=desc_.opticalFlowBackend||
         (requestedFlow==engine::OpticalFlowBackend::AmdFidelityFx&&(s.amdFlowHalfResolution!=desc_.amdFlowHalfResolution||s.amdFlowPyramid!=desc_.amdFlowPyramid))))return false;
     if(usesSharedFlow&&nvof_&&context_.adapter().isNvidia&&s.nvidiaFlowGrid!=desc_.nvidiaFlowGrid)return false;
@@ -6919,6 +6981,8 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     if(amdRdna4Flow_&&nrEnabled_&&nvofStandalone_&&s.fgMotionRefine!=desc_.fgMotionRefine)return false;
     if(desc_.enableFg&&!presentSinkFg()&&s.fgBorderGuard!=desc_.fgBorderGuard)return false;
     if(desc_.enableFg&&!presentSinkFg()&&s.fgAntiFlicker!=desc_.fgAntiFlicker)return false;
+    // 补帧高光稳定 owns a pass, a texture and the optical flow: on/off rebuilds, strength is live.
+    if(desc_.enableFg&&!presentSinkFg()&&s.fgHighlightClamp!=desc_.fgHighlightClamp)return false;
     // The DLSS-G performance mode selects the runtime and a create-time parameter.
     if(desc_.enableFg&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Dlss&&s.dlssgLite!=desc_.dlssgLite)return false;
     // The FSR SR provider generation is fixed when the context is created, so a
@@ -7042,6 +7106,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     desc_.contentRate=s.content;desc_.model=s.model;desc_.residual=s.residual;desc_.protection=s.protection;desc_.exclusion=s.exclusion;desc_.hudProtect=s.hudProtect;desc_.settingsRevision=s.revision;
     if(hudProtect_)hudProtect_->setRegionFeather(s.exclusion.featherPixels);
     desc_.nrHoldStrength=s.nrHoldStrength;desc_.nrHoldTolerance=s.nrHoldTolerance;
+    desc_.fgHighlightStrength=s.fgHighlightStrength;
     if(desc_.nrReusePreview&&s.nr){
         const auto previousReuse=desc_.nrReuse;desc_.nrReuse=s.nrReuse;
         if(nrReusePass_&&desc_.nrReuse!=previousReuse){
@@ -7171,7 +7236,7 @@ uint64_t EnhanceGraph::nvofNextOutValue() const
 
 ID3D12Resource* EnhanceGraph::videoFrameResource(uint32_t slot) const
 {
-    return slot<2?(exclusionVideo_[slot]?exclusionVideo_[slot].Get():videoFrame_[slot].Get()):nullptr;
+    return slot<2?realOutput(slot):nullptr;
 }
 
 ID3D12Resource* EnhanceGraph::generatedFrameResource(uint32_t slot) const
@@ -7480,6 +7545,7 @@ void EnhanceGraph::shutdown()
     fgFlowClaims_.Reset();fgFlowAgreement_.Reset();flowClaimPass_={};flowClaims_=false;
     borderGuard_.reset();
     fgAntiFlicker_.reset();
+    fgHighlightClamp_.reset();
     for(unsigned i=0;i<kGeneratedPoolSlots;++i){if(fgDisableMapped_[i]&&fgDisableReadback_[i]){D3D12_RANGE written{0,0};fgDisableReadback_[i]->Unmap(0,&written);}fgDisableMapped_[i]=nullptr;fgDisable_[i].Reset();fgDisableReadback_[i].Reset();generatedLeases_[i].reset();genFrame_[i].Reset();}for(auto& lease:realLeases_)lease.reset();fgDisableInit_.Reset();
     encPass_ = ComputePass{};
     blitPass_ = ComputePass{};hdrVideoSrPass_={};srPrescalePass_={};workReducePass_={};srResolvePass_={};firstSrRestorePass_={};smartSrPass_={};

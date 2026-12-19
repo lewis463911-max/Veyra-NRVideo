@@ -641,6 +641,12 @@ struct EnhancementSettings {
     // caused by nonlinear (sRGB / ST.2084 PQ) interpolation on generated frames across all
     // in-graph FG backends. Present-sink XeSS FG is not supported. Global preference, default off.
     bool fgAntiFlicker=false;
+    // UI "补帧高光稳定" (from jlrouzies-fr/Veyra-NRVideo 36c86a2a): clamps bright pixels of
+    // generated frames to the real frames before and after along the optical flow, against
+    // HDR highlight shimmer through foliage. In-graph FG only; global preference, default off.
+    // On/off rebuilds (needs the optical flow); strength is live.
+    bool fgHighlightClamp=false;
+    float fgHighlightStrength=0.5f; // 0 loose (3x3 neighbourhoods), 1 tight (between the two real values)
     // UI "DLSS 性能模式": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
     // DLSS frame generation only. A global control kept in shell preferences.
     bool dlssgLite=false;
@@ -778,10 +784,13 @@ struct EnhancementSettings {
         if (usesAmdPlaneFlow()) active.fgMotion = effectiveFgMotion();
         const bool fgFlowUsed = multiplier > 1 && motionUsesFlow(active.fgMotion, frameGenerationBackend);
         const bool borderGuardUsed=multiplier>1&&!presentSinkFrameGeneration(frameGenerationBackend)&&fgBorderGuard;
+        // 补帧高光稳定 follows the generated pixels along the optical flow.
+        const bool highlightFlowUsed=multiplier>1&&!presentSinkFrameGeneration(frameGenerationBackend)&&fgHighlightClamp;
         const bool flowUsed=usesDlaa()||(nr&&(motionUsesFlow(nrMotion)||usesNrTemporal()))||
             (sr&&temporalSr()&&motionUsesFlow(srMotion))||
             fgFlowUsed||
-            borderGuardUsed;
+            borderGuardUsed||
+            highlightFlowUsed;
         if(!flowUsed){active.flow=defaults.flow;active.opticalFlowBackend=defaults.opticalFlowBackend;active.amdFlowHalfResolution=defaults.amdFlowHalfResolution;active.amdFlowPyramid=defaults.amdFlowPyramid;}
         if(!flowUsed||opticalFlowBackend!=OpticalFlowBackend::Nvidia)active.nvidiaFlowGrid=defaults.nvidiaFlowGrid;
         // Every frame generation that takes its motion from optical flow reads the refined
@@ -791,6 +800,8 @@ struct EnhancementSettings {
         if(!(multiplier>1&&!presentSinkFrameGeneration(frameGenerationBackend))){
             active.fgBorderGuard=defaults.fgBorderGuard;
             active.fgAntiFlicker=defaults.fgAntiFlicker;
+            active.fgHighlightClamp=defaults.fgHighlightClamp;
+            active.fgHighlightStrength=defaults.fgHighlightStrength;
         }
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Dlss))active.dlssgLite=defaults.dlssgLite;
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Vfg)){
@@ -945,6 +956,7 @@ struct EnhancementSettings {
         // a relative box-luma delta, so anything above 1 would hold every pixel.
         if(!range(nrHoldStrength,1))return "output stabiliser strength out of range";
         if(!range(nrHoldTolerance,1))return "output stabiliser tolerance out of range";
+        if(!range(fgHighlightStrength,1))return "highlight stabiliser strength out of range";
         if(!validNrReuseMode(nrReuse))return "invalid NR inference reuse mode";
         if(!range(model.intensity,1)||!range(model.tone,1)||!range(model.structure,1))return "model parameter out of range";
         if(model.skin!=-1&&!range(model.skin,2))return "skin parameter out of range";

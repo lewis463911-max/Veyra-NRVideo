@@ -193,7 +193,7 @@ QString QmlPlayerBridge::flowBackend() const {
     const bool flowUsed = a.usesDlaa() || (a.nr && (engine::motionUsesFlow(a.nrMotion) || a.usesNrTemporal())) ||
         (a.sr && a.temporalSr() && engine::motionUsesFlow(a.srMotion)) ||
         (a.multiplier > 1 && (engine::motionUsesFlow(a.fgMotion, a.frameGenerationBackend) ||
-            (a.fgBorderGuard && !engine::presentSinkFrameGeneration(a.frameGenerationBackend))));
+            ((a.fgBorderGuard || a.fgHighlightClamp) && !engine::presentSinkFrameGeneration(a.frameGenerationBackend))));
     if (!flowUsed && s.flowPerf == 0) return {};
     switch (a.opticalFlowBackend) {
     case engine::OpticalFlowBackend::Nvidia: return tr("NVIDIA 光流");

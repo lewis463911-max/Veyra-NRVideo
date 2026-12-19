@@ -569,6 +569,10 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(bool edgeRepair READ edgeRepair WRITE setEdgeRepair NOTIFY settingsChanged)
     // 补帧防闪烁: post-FG detail anti-flicker (EnhancementSettings::fgAntiFlicker).
     Q_PROPERTY(bool fgAntiFlicker READ fgAntiFlicker WRITE setFgAntiFlicker NOTIFY settingsChanged)
+    // 补帧高光稳定: post-FG highlight stabiliser (EnhancementSettings::fgHighlightClamp /
+    // fgHighlightStrength, percent). From jlrouzies-fr/Veyra-NRVideo 36c86a2a.
+    Q_PROPERTY(bool fgHighlightClamp READ fgHighlightClamp WRITE setFgHighlightClamp NOTIFY settingsChanged)
+    Q_PROPERTY(int fgHighlightStrength READ fgHighlightStrength WRITE setFgHighlightStrength NOTIFY settingsChanged)
     // DLSS 性能模式: NVIDIA's DLSS-G performance mode (EnhancementSettings::dlssgLite);
     // available when the package carries its runtime (runtime/experimental/dlssg-lite).
     Q_PROPERTY(bool dlssgLite READ dlssgLite WRITE setDlssgLite NOTIFY settingsChanged)
@@ -1423,6 +1427,10 @@ public:
     void setEdgeRepair(bool value);
     bool fgAntiFlicker() const;
     void setFgAntiFlicker(bool value);
+    bool fgHighlightClamp() const;
+    void setFgHighlightClamp(bool value);
+    int fgHighlightStrength() const;
+    void setFgHighlightStrength(int percent);
     bool dlssgLite() const;
     void setDlssgLite(bool value);
     bool vfgAutoRegulate() const;

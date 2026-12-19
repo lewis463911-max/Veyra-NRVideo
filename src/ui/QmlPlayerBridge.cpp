@@ -342,6 +342,16 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             auto& target = s.*flag.field;
             if (target != on) { target = on; changed = true; }
         }
+        // 补帧高光稳定: shell preferences (not part of presets).
+        if (p.contains(QStringLiteral("fgHighlightClamp"))) {
+            const bool on = p.value(QStringLiteral("fgHighlightClamp")).toBool();
+            if (s.fgHighlightClamp != on) { s.fgHighlightClamp = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("fgHighlightStrength"))) {
+            const int percent = std::clamp(p.value(QStringLiteral("fgHighlightStrength")).toInt(), 0, 100);
+            const float strength = float(percent) / 100.0f;
+            if (s.fgHighlightStrength != strength) { s.fgHighlightStrength = strength; changed = true; }
+        }
         if(p.contains(QStringLiteral("hudProtect"))){
             const int mode=p.value(QStringLiteral("hudProtect"),-1).toInt();
             if(mode>=0&&mode<=int(engine::HudProtectMode::Regions)&&int(s.hudProtect)!=mode){

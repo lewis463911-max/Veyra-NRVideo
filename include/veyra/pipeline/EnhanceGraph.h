@@ -86,6 +86,7 @@ namespace veyra::pipeline {
 struct CaptureUploadFrame;
 class BorderGuard;
 class FgAntiFlicker;
+class FgHighlightClamp;
 class HudProtect;
 struct ColorDescription;
 // Decoded-surface view for the D3D11VA ingress (defined in FramePacket.h).
@@ -231,6 +232,10 @@ struct EnhanceGraphDesc {
     // Post-FG detail anti-flicker (UI "补帧防闪烁"): motion-gated anti-ringing sharpness
     // restoration + linear-light luminance conservation for in-graph FG backends (unsupported on XeSS).
     bool fgAntiFlicker=false;
+    // Post-FG highlight stabiliser (UI "补帧高光稳定", jlrouzies-fr 36c86a2a): clamps bright
+    // generated pixels to the real frames along the optical flow. Default OFF; strength live.
+    bool fgHighlightClamp=false;
+    float fgHighlightStrength=0.5f;
     bool borderGuardOwnHalfFlow=false;
     // DLSS-G performance mode (ngx/DlssgLite.h): DLSS frame generation only.
     bool dlssgLite=false;
@@ -1471,6 +1476,14 @@ private:
                             ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0,ID3D12Resource* disableFlag=nullptr);
     std::unique_ptr<FgAntiFlicker> fgAntiFlicker_;
     bool initFgAntiFlicker();
+    std::unique_ptr<FgHighlightClamp> fgHighlightClamp_;
+    bool initFgHighlightClamp();
+    // The highlight stabiliser reads this frame's optical flow (flowTex_).
+    bool fgHighlightClampWanted() const;
+    void composeFgHighlightClamp(ID3D12GraphicsCommandList*,unsigned generatedSlot,unsigned subframe,unsigned multiplier,
+                                 ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0);
+    // The presented real output frame of a parity.
+    ID3D12Resource* realOutput(unsigned parity) const;
     void composeFgAntiFlicker(ID3D12GraphicsCommandList*,unsigned generatedSlot,unsigned parity,unsigned subframe,unsigned multiplier,
                               ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0,ID3D12Resource* disableFlag=nullptr);
     void composeHudLock(ID3D12GraphicsCommandList* list,unsigned generatedSlot,unsigned heldParity,bool useNewerHud,float t);

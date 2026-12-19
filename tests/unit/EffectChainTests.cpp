@@ -2481,6 +2481,22 @@ int main() {
         veyra::pipeline::EnhanceGraphDesc afDesc;
         describeStages(afReq,af1,afDesc);
         check(afDesc.fgAntiFlicker&&!afDesc.borderGuardOwnHalfFlow,"FgAntiFlicker: propagates into EnhanceGraphDesc without forcing optical flow");
+        // Highlight stabiliser (from jlrouzies-fr 36c86a2a): default off, on/off rebuilds,
+        // strength live, in-graph FG only.
+        check(!af0.fgHighlightClamp,"FgHighlightClamp: off by default");
+        auto hc1=af0;hc1.fgHighlightClamp=true;
+        check(requiresGraphRebuild(af0,hc1),"FgHighlightClamp: toggling triggers graph rebuild");
+        auto hcLive=hc1;hcLive.fgHighlightStrength=0.8f;
+        check(!requiresGraphRebuild(hc1,hcLive),"FgHighlightClamp: strength is live");
+        check(hc1.validate().empty(),"FgHighlightClamp: defaults validate");
+        auto hcBad=hc1;hcBad.fgHighlightStrength=1.5f;
+        check(!hcBad.validate().empty(),"FgHighlightClamp: strength above 1 rejected");
+        auto hcXess=hc1;hcXess.frameGenerationBackend=FrameGenerationBackend::XeSS;
+        check(!hcXess.activeVideoSettings().fgHighlightClamp,"FgHighlightClamp: inactive on present-sink XeSS");
+        check(hc1.activeVideoSettings().fgHighlightClamp,"FgHighlightClamp: active for in-graph VFG");
+        veyra::pipeline::EnhanceGraphDesc hcDesc;
+        describeStages(afReq,hc1,hcDesc);
+        check(hcDesc.fgHighlightClamp&&hcDesc.borderGuardOwnHalfFlow,"FgHighlightClamp: propagates with the reduced post-FG flow plan");
     }
     {
         EnhancementSettings s;

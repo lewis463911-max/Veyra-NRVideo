@@ -317,7 +317,7 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
     desc.nvidiaFlowGrid=settings.nvidiaFlowGrid;
     desc.contentRate=settings.content;
     desc.opticalFlowBackend=effectiveFlowBackend;
-    desc.amdFlowHalfResolution=settings.amdFlowHalfResolution;desc.amdFlowPyramid=settings.amdFlowPyramid;desc.fgMotionRefine=settings.fgMotionRefine;desc.fgBorderGuard=settings.fgBorderGuard;desc.fgAntiFlicker=settings.fgAntiFlicker;desc.borderGuardOwnHalfFlow=false;desc.dlssgLite=settings.dlssgLite;desc.vfgAutoRegulate=settings.vfgAutoRegulate;desc.hudLock=settings.hudLock;desc.hudProtect=settings.hudProtect;
+    desc.amdFlowHalfResolution=settings.amdFlowHalfResolution;desc.amdFlowPyramid=settings.amdFlowPyramid;desc.fgMotionRefine=settings.fgMotionRefine;desc.fgBorderGuard=settings.fgBorderGuard;desc.fgAntiFlicker=settings.fgAntiFlicker;desc.fgHighlightClamp=settings.fgHighlightClamp;desc.fgHighlightStrength=settings.fgHighlightStrength;desc.borderGuardOwnHalfFlow=false;desc.dlssgLite=settings.dlssgLite;desc.vfgAutoRegulate=settings.vfgAutoRegulate;desc.hudLock=settings.hudLock;desc.hudProtect=settings.hudProtect;
     desc.subtitleHold=settings.subtitleHold;desc.dynamicHud=settings.dynamicHud;desc.hudAllEffects=settings.hudAllEffects;
     desc.nrLayersExtent.clear();
     for(uint32_t i=0;i<chain.nodeCount;++i){
@@ -373,8 +373,10 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
             for(const auto& a:desc.antiAlias)if(a.enabled&&a.method==AntiAliasMethod::Dlaa)hasDlaaFlow=true;
         const bool hasFgFlow=desc.enableFg&&desc.fgUsesFlow();
         const bool hasSrFlow=desc.enableSr&&desc.srUsesFlow();
+        // 补帧高光稳定 (fgHighlightClamp) reads the flow from the generated-frame lists only, like
+        // the border guard, so it takes the same reduced post-FG flow plan.
         const bool borderGuardFlow=desc.enableFg&&!engine::presentSinkFrameGeneration(desc.frameGenerationBackend)&&
-            desc.fgBorderGuard&&!request.stillImage;
+            (desc.fgBorderGuard||desc.fgHighlightClamp)&&!request.stillImage;
         const bool nrOnlyFlow=desc.enableNr&&!hasFgFlow&&!hasSrFlow&&!hasDlaaFlow;
         const bool nonNvidiaFlow=!request.nvidiaAdapter||settings.opticalFlowBackend!=OpticalFlowBackend::Nvidia;
         if(borderGuardFlow&&!desc.enableNvofStandalone&&!hasFgFlow&&!hasSrFlow&&!hasDlaaFlow&&!request.exportJob){

@@ -420,6 +420,29 @@ void QmlPlayerBridge::setFgAntiFlicker(bool value) {
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "FG anti-flicker preference not saved");
     emit settingsChanged();
 }
+// 补帧高光稳定 (from jlrouzies-fr/Veyra-NRVideo 36c86a2a): shell preferences like
+// 补帧防闪烁. On/off rebuilds the graph; the strength is live.
+bool QmlPlayerBridge::fgHighlightClamp() const { return settings().fgHighlightClamp; }
+void QmlPlayerBridge::setFgHighlightClamp(bool value) {
+    auto s = settings();
+    if (s.fgHighlightClamp == value) return;
+    s.fgHighlightClamp = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧高光稳定，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("fgHighlightClamp")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "highlight stabiliser not saved");
+    emit settingsChanged();
+}
+int QmlPlayerBridge::fgHighlightStrength() const { return int(std::lround(settings().fgHighlightStrength * 100.0f)); }
+void QmlPlayerBridge::setFgHighlightStrength(int percent) {
+    percent = std::clamp(percent, 0, 100);
+    auto s = settings();
+    if (int(std::lround(s.fgHighlightStrength * 100.0f)) == percent) return;
+    s.fgHighlightStrength = float(percent) / 100.0f;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧高光稳定，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("fgHighlightStrength")] = percent;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "highlight stabiliser strength not saved");
+    emit settingsChanged();
+}
 bool QmlPlayerBridge::dlssgLite() const { return settings().dlssgLite; }
 void QmlPlayerBridge::setDlssgLite(bool value) {
     auto s = settings();

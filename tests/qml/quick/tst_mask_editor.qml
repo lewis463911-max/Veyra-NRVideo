@@ -17,6 +17,8 @@ Item {
         property bool dynamicHud: false
         property bool subtitleHold: false
         property bool fgAntiFlicker: false
+        property bool fgHighlightClamp: false
+        property int fgHighlightStrength: 50
         property string fgBackendName: "vfg"
         property var edits: []
         function patch(all, fields) {
