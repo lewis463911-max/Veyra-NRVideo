@@ -17082,6 +17082,20 @@
    "tr": "Görüntü ön ayarını değiştir"
   },
   {
+   "zh": "切换画面比例：适应 / 环境光边缘 / 均衡铺满",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "切換畫面比例：適應 / 環境光邊緣 / 均衡鋪滿",
+   "en": "Cycle picture aspect: Fit / Ambient edges / Even fill",
+   "ja": "アスペクト比の切替：フィット / アンビエントエッジ / 均等フィル",
+   "ko": "화면 비율 전환: 화면에 맞춤 / 앰비언트 가장자리 / 균등 채우기",
+   "es": "Cambiar relación de aspecto: Ajustar / Bordes ambientales / Relleno uniforme",
+   "fr": "Changer le format d'image : Ajuster / Bords d’ambiance / Remplissage uniforme",
+   "de": "Bildformat wechseln: Einpassen / Ambiente-Ränder / Gleichmäßig füllen",
+   "pt-BR": "Alternar proporção: Ajustar / Bordas ambiente / Preenchimento uniforme",
+   "ru": "Переключить формат: Вписать / Фоновая подсветка краёв / Равномерное заполнение",
+   "tr": "En boy oranını değiştir: Sığdır / Ortam kenarları / Dengeli doldurma"
+  },
+  {
    "zh": "切换补帧倍率",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "切換補幀倍率",

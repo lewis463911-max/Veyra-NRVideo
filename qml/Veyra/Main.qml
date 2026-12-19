@@ -1450,6 +1450,24 @@ Window {
             else root.toggleFullscreen()
         }
     }
+    // Ctrl+F5 cycles the picture between the three undistorted ultrawide-friendly
+    // modes: 适应 (0, fit) -> 环境光边缘 (8, ambient edges) -> 均衡铺满 (9, even fill)
+    // -> 适应. Any other mode starts the cycle at 适应. Same saved aspectMode as
+    // 专业 > 显示 > 画面比例. Ported from eureak2023/Veyra-NRVideo 25591b76, which
+    // cycled crop/stretch/fit instead.
+    Shortcut {
+        sequence: "Ctrl+F5"
+        autoRepeat: false
+        enabled: veyra.hasSource && dialogs.dialog === "" && !root.capturingShortcut && !screenCrop.editing
+                 && !root.ps5InputLocked && !veyra.moonlightCaptured
+        onActivated: {
+            const next = veyra.aspectMode === 0 ? 8 : veyra.aspectMode === 8 ? 9 : 0
+            veyra.aspectMode = next
+            const name = next === 8 ? qsTr("环境光边缘") : next === 9 ? qsTr("均衡铺满") : qsTr("适应")
+            toast.show(qsTr("画面比例") + " · " + name, false)
+            veyra.logUi("ui-aspect", "Ctrl+F5 -> mode " + next)
+        }
+    }
     // Home: the fullscreen quick-adjust panel, from 极简 or 专业 (list or node view).
     Shortcut {
         sequence: "Home"
