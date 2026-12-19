@@ -44,10 +44,12 @@ ColumnLayout {
         }
         VRow {
             label: qsTr("画面比例")
-            hint: veyra.aspectMode === 1 ? qsTr("原始 = 一个输出像素对一个屏幕像素") : veyra.aspectMode === 2 ? qsTr("填满窗口，超出部分裁掉") : ""
+            hint: veyra.aspectMode === 1 ? qsTr("原始 = 一个输出像素对一个屏幕像素") : veyra.aspectMode === 2 ? qsTr("填满窗口，超出部分裁掉")
+                : veyra.aspectMode === 8 ? qsTr("画面保持原比例不变形，两侧用画面边缘的柔和光晕填充")
+                : veyra.aspectMode === 9 ? qsTr("整体均匀拉宽并少量裁切上下，没有局部变形") : ""
             VSelect {
                 objectName: "display-aspect"
-                options: [{ id: "0", label: qsTr("适应") }, { id: "1", label: qsTr("原始像素") }, { id: "2", label: qsTr("填充裁切") }, { id: "3", label: qsTr("拉伸铺满") }, { id: "4", label: "16:9" }, { id: "5", label: "4:3" }, { id: "6", label: "21:9" }, { id: "7", label: qsTr("自适应超宽屏") }]
+                options: [{ id: "0", label: qsTr("适应") }, { id: "1", label: qsTr("原始像素") }, { id: "2", label: qsTr("填充裁切") }, { id: "3", label: qsTr("拉伸铺满") }, { id: "4", label: "16:9" }, { id: "5", label: "4:3" }, { id: "6", label: "21:9" }, { id: "7", label: qsTr("自适应超宽屏") }, { id: "8", label: qsTr("环境光边缘") }, { id: "9", label: qsTr("均衡铺满") }]
                 value: options[veyra.aspectMode]?.label ?? options[0].label
                 onPicked: id => veyra.aspectMode = Number(id)
             }
@@ -85,6 +87,24 @@ ColumnLayout {
                 stepSize: 1
                 value: veyra.adaptiveZoom
                 onMoved: value => veyra.adaptiveZoom = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 9
+            label: qsTr("拉伸比例")
+            hint: qsTr("0% 只裁切不拉伸，100% 只拉伸不裁切。")
+            value: veyra.balancedStretch + "%"
+            VSlider {
+                objectName: "balanced-stretch"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 50
+                from: 0
+                to: 100
+                stepSize: 1
+                value: veyra.balancedStretch
+                onMoved: value => veyra.balancedStretch = Math.round(value)
             }
         }
         VRow {

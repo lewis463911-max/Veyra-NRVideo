@@ -407,6 +407,58 @@ float DitherOffset(uint2 pixel)
     return (noise - 0.5) / 1023.0;
 }
 
+#ifdef VEYRA_AMBIENT_EDGES
+// Custom (2026-12-19): ambient edges for ultrawide screens. The picture keeps its
+// exact geometry; each bar pixel shows a wide, soft, dimmed blur of the picture
+// edge nearest to it, so the side areas carry the scene's light and colour with
+// no stretched detail moving in the periphery. Taps are a stratified 8x8 lattice
+// whose offset is fixed per pixel, so there are no repeated copies of small
+// bright objects and nothing in the pattern changes from frame to frame.
+// Flags: 2048 = on, 4096 = output holds PQ codes, 8192 = output is linear scRGB
+// (neither = SDR sRGB codes unless flag 1 encodes from linear).
+float SrgbToLinear(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
+float LinearToSrgb(float c){c=max(c,0.0);return c<=0.0031308?c*12.92:1.055*pow(c,1.0/2.4)-0.055;}
+float4 AmbientEdge(float2 v,float2 picture,float2 maxOver,uint flags,float2 pixel)
+{
+    const float aspect=picture.x/max(picture.y,1.0);
+    const float2 over=max(max(-v,v-1.0),0.0);
+    // Distance from the picture in picture heights, and 0..1 across the bar.
+    const float dist=length(over*float2(aspect,1.0));
+    const float2 t2=over/max(maxOver,1e-4);
+    const float t=saturate(max(t2.x,t2.y));
+    // Reflect into the picture at half rate: the glow follows the edge band.
+    const float2 c=clamp(v,0.0,1.0)+sign(clamp(v,0.0,1.0)-v)*0.5*over;
+    const float r=0.06+0.45*dist;
+    const float2 radius=float2(r/aspect,r);
+    const float jx=frac(52.9829189*frac(dot(pixel,float2(0.06711056,0.00583715))));
+    const float jy=frac(52.9829189*frac(dot(pixel.yx+17.0,float2(0.06711056,0.00583715))));
+    const uint turns=(flags>>6)&3;
+    float3 sum=0;float total=0;
+    [unroll]for(int j=0;j<8;++j){
+        [unroll]for(int i=0;i<8;++i){
+            const float2 o=(float2(i+jx,j+jy)/8.0)*2.0-1.0;
+            const float w=exp(-2.0*dot(o,o));
+            const float2 tap=PresentationSourceUv(c+o*radius,turns);
+            sum+=sourceTex.SampleLevel(linearClamp,tap,0).rgb*w;total+=w;
+        }
+    }
+    float3 color=sum/total;
+    const bool pqCodes=(flags&(32|4096))!=0;
+    const bool srgbCodes=!pqCodes&&!(flags&1)&&!(flags&8192);
+    if(pqCodes)color=HdrDecodePq(color);
+    else if(srgbCodes)color=float3(SrgbToLinear(color.r),SrgbToLinear(color.g),SrgbToLinear(color.b));
+    if(flags&8)color*=203.0/80.0;
+    // Bright next to the picture, fading towards the screen edge. In HDR the glow
+    // never passes 160 nits, so it cannot outshine the picture or flash in the
+    // periphery.
+    color*=lerp(0.32,0.06,smoothstep(0.0,1.0,t));
+    if(flags&(4|4096|8192)){const float peak=max(color.r,max(color.g,color.b));if(peak>2.0)color*=2.0/peak;}
+    if(flags&(4|4096))color=HdrEncodePq(color);
+    else if((flags&1)||srgbCodes)color=float3(LinearToSrgb(color.r),LinearToSrgb(color.g),LinearToSrgb(color.b));
+    return float4(color,1);
+}
+#endif
+
 float4 psMain(VSOut input) : SV_Target
 {
     // zoom==0 retains the original contract for diagnostic harness callers.
@@ -417,6 +469,7 @@ float4 psMain(VSOut input) : SV_Target
         uv=(input.uv-.5)*dstDims.xy/(srcDims.xy*fit)+dstDims.zw;
         outside=any(uv<0)||any(uv>1);
     }
+    const float2 viewUv=uv;
     uint flags=uint(srcDims.z+0.5);
 #ifdef VEYRA_ADAPTIVE_WIDTH
     uv.x=PresentationRemapWidth(uv.x,curve1.z);
@@ -429,6 +482,14 @@ float4 psMain(VSOut input) : SV_Target
     const float2 size=float2(width,height);
     const float2 p=uv*size-0.5;
     const float2 dx=ddx(p),dy=ddy(p);
+#ifdef VEYRA_AMBIENT_EDGES
+    if(outside&&(flags&2048)&&!(flags&256)){
+        const float fit=min(dstDims.x/srcDims.x,dstDims.y/srcDims.y)*srcDims.w;
+        const float2 picture=srcDims.xy*fit;
+        const float2 maxOver=max(0.5*(dstDims.xy/picture-1.0),0.0)+abs(dstDims.zw-0.5);
+        return AmbientEdge(viewUv,picture,maxOver,flags,input.pos.xy);
+    }
+#endif
     if(outside)return float4(0,0,0,(flags&256)?0:1);
     float4 color;
     if(flags&2){

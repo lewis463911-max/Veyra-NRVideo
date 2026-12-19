@@ -459,9 +459,10 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             pr.latencyProfile = engine::savedLatencyProfile(saved.value(QStringLiteral("latencyProfile"), 0).toInt());
         }
         if (pr.valid()) impl_->engine.requestPresentation(pr);
-        impl_->aspectMode = std::clamp(impl_->prefs.value(QStringLiteral("aspect")).toInt(), 0, engine::PreviewView::kAdaptiveWideMode);
+        impl_->aspectMode = std::clamp(impl_->prefs.value(QStringLiteral("aspect")).toInt(), 0, engine::PreviewView::kMaxMode);
         impl_->adaptivePreservation = std::clamp(impl_->prefInt("adaptivePreservation", 87), 0, 100);
         impl_->adaptiveZoom = std::clamp(impl_->prefInt("adaptiveZoom", 0), 0, 15);
+        impl_->balancedStretch = std::clamp(impl_->prefInt("balancedStretch", 50), 0, 100);
     }
     impl_->sessionSaveTimer = new QTimer(this);
     impl_->sessionSaveTimer->setSingleShot(true);

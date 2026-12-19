@@ -14,7 +14,15 @@ struct PreviewView {
     // Session-local user offset; source DAR already includes container rotation.
     unsigned userQuarterTurns=0;
     static constexpr int kAdaptiveWideMode=7;
+    // Fit geometry; the presenter fills the bars with a soft, dim continuation
+    // of the picture edges so the side areas carry colour without any warping.
+    static constexpr int kAmbientEdgesMode=8;
+    // One uniform scale on each axis: part of the gap is closed by an even
+    // horizontal stretch, the rest by a small vertical crop. No spatial warp.
+    static constexpr int kBalancedFillMode=9;
+    static constexpr int kMaxMode=kBalancedFillMode;
     int adaptivePreservation=87,adaptiveZoom=0;
+    int balancedStretch=50;
     unsigned quarterTurns()const {
         const int angle=((rotationDegrees%360)+360)%360;
         return ((angle%90==0?unsigned(angle/90):0)+userQuarterTurns)%4;
@@ -61,6 +69,13 @@ struct PreviewView {
         const float virtualW=float(aspect(iw,ih))*orientedH;
         const float viewZoom=mode==kAdaptiveWideMode?zoom*(1.0f+adaptiveZoom*.01f):zoom;
         if(mode==kAdaptiveWideMode&&cw*orientedH>ch*virtualW)return {cw*viewZoom,ch*viewZoom};
+        if(mode==kBalancedFillMode&&cw*orientedH>ch*virtualW&&virtualW>0){
+            // k = how much wider the client is than the picture. Width always
+            // fills; height grows by k^(1-b), so the stretch is k^b overall.
+            const float k=(cw*orientedH)/(ch*virtualW);
+            const float b=std::clamp(balancedStretch,0,100)/100.0f;
+            return {cw*zoom,ch*std::pow(k,1.0f-b)*zoom};
+        }
         const float scale=(mode==2?std::max(cw/virtualW,ch/orientedH):std::min(cw/virtualW,ch/orientedH))*viewZoom;
         return {virtualW*scale,orientedH*scale};
     }

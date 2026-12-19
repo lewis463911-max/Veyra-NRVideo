@@ -632,6 +632,7 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(double viewPanY READ viewPanY WRITE setViewPanY NOTIFY compareChanged)
     Q_PROPERTY(int adaptivePreservation READ adaptivePreservation WRITE setAdaptivePreservation NOTIFY compareChanged)
     Q_PROPERTY(int adaptiveZoom READ adaptiveZoom WRITE setAdaptiveZoom NOTIFY compareChanged)
+    Q_PROPERTY(int balancedStretch READ balancedStretch WRITE setBalancedStretch NOTIFY compareChanged)
     // Measured audio/video skew of a live source (ms); unknown otherwise.
     Q_PROPERTY(double audioSkewMs READ audioSkewMs NOTIFY telemetryChanged)
     Q_PROPERTY(bool audioSkewKnown READ audioSkewKnown NOTIFY telemetryChanged)
@@ -1512,6 +1513,8 @@ public:
     void setAdaptivePreservation(int value);
     int adaptiveZoom() const;
     void setAdaptiveZoom(int value);
+    int balancedStretch() const;
+    void setBalancedStretch(int value);
     double audioSkewMs() const;
     bool audioSkewKnown() const;
     QString exportSizeEstimate() const;

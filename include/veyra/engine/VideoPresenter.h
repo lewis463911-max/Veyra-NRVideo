@@ -225,6 +225,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> adaptiveBlit_;
     pipeline::ComputePass adaptiveMotionPass_;
     bool adaptivePassesAttempted_=false;
+    // Ambient-edges aspect mode: the same blit with the bars filled (PresentAmbient_ps).
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> ambientBlit_;
+    bool ambientPassAttempted_=false;
+    bool ensureAmbientPass(gfx::D3D12DeviceContext&,pipeline::EnhanceGraph&);
     pipeline::ComputePass presentMotionPass_;
     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>,2> presentMotion_;
     pipeline::ComputePass amdObjectDepthPass_;

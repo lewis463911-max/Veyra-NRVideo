@@ -236,7 +236,7 @@ Window {
         height: videoHost.height
         active: root.shownPage === root.page && veyra.hasSource
             && (previewHost !== null || (root.fullscreen && root.page !== "home" && root.page !== "set"))
-            && (veyra.aspectMode === 0 || veyra.aspectMode >= 4)
+            && (veyra.aspectMode === 0 || (veyra.aspectMode >= 4 && veyra.aspectMode <= 7))
         pictureAspect: root.reportedAspect
         pixelRatio: root.Screen.devicePixelRatio
         settingsOpen: root.page === "set" && root.settingsSection === "look"

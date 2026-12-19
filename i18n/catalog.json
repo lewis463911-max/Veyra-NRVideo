@@ -1555,6 +1555,20 @@
    "tr": "0 bu katmanı baypas eder, 1 tam etkiyi uygular"
   },
   {
+   "zh": "0% 只裁切不拉伸，100% 只拉伸不裁切。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "0% 只裁切不拉伸，100% 只拉伸不裁切。",
+   "en": "0% crops only, 100% stretches only.",
+   "ja": "0% は切り取りのみ、100% は伸縮のみです。",
+   "ko": "0%는 자르기만, 100%는 늘리기만 합니다.",
+   "es": "0 % solo recorta, 100 % solo estira.",
+   "fr": "0 % recadre seulement, 100 % étire seulement.",
+   "de": "0 % nur beschneiden, 100 % nur dehnen.",
+   "pt-BR": "0% apenas corta, 100% apenas estica.",
+   "ru": "0% — только обрезка, 100% — только растяжение.",
+   "tr": "0% yalnızca kırpar, 100% yalnızca gerer."
+  },
+  {
    "zh": "1 分钟",
    "src": "qml/NetworkSourceDialog.qml",
    "zh-TW": "1 分鐘",
@@ -22164,6 +22178,20 @@
    "tr": "EQ'yu Düzle"
   },
   {
+   "zh": "均衡铺满",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "均衡鋪滿",
+   "en": "Even fill",
+   "ja": "均等フィル",
+   "ko": "균등 채우기",
+   "es": "Relleno uniforme",
+   "fr": "Remplissage uniforme",
+   "de": "Gleichmäßig füllen",
+   "pt-BR": "Preenchimento uniforme",
+   "ru": "Равномерное заполнение",
+   "tr": "Dengeli doldurma"
+  },
+  {
    "zh": "块响应强度",
    "src": "qml/NrBlockEqMatrix.qml",
    "zh-TW": "塊響應強度",
@@ -34541,6 +34569,20 @@
    "tr": "Gölgeleri kaldır"
   },
   {
+   "zh": "拉伸比例",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "拉伸比例",
+   "en": "Stretch share",
+   "ja": "伸縮の割合",
+   "ko": "늘림 비율",
+   "es": "Proporción de estiramiento",
+   "fr": "Part d’étirement",
+   "de": "Dehnungsanteil",
+   "pt-BR": "Proporção de esticamento",
+   "ru": "Доля растяжения",
+   "tr": "Germe payı"
+  },
+  {
    "zh": "拉伸铺满",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "拉伸鋪滿",
@@ -36639,6 +36681,20 @@
    "pt-BR": "Multiplicador geral; ajuste se o efeito da IA parecer forte ou fraco demais (padrão 1.00)",
    "ru": "Общий множитель; измените, если эффект ИИ кажется слишком сильным или слабым (по умолч. 1.00)",
    "tr": "Ana çarpan; yapay zekâ iyileştirmesi fazla güçlü veya hafif gelirse ince ayar yapın (varsayılan 1.00)"
+  },
+  {
+   "zh": "整体均匀拉宽并少量裁切上下，没有局部变形",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "整體均勻拉寬並少量裁切上下，沒有局部變形",
+   "en": "One even stretch across the whole picture plus a small top and bottom crop, with no local warping",
+   "ja": "画面全体を均一に横へ伸ばし、上下を少し切り取ります。部分的な歪みはありません",
+   "ko": "화면 전체를 균일하게 늘리고 위아래를 조금 잘라냅니다. 부분 왜곡은 없습니다",
+   "es": "Un estiramiento uniforme de toda la imagen y un pequeño recorte arriba y abajo, sin deformaciones locales",
+   "fr": "Un étirement uniforme de toute l’image et un léger recadrage en haut et en bas, sans déformation locale",
+   "de": "Gleichmäßige Dehnung des ganzen Bildes plus leichter Beschnitt oben und unten, ohne lokale Verzerrung",
+   "pt-BR": "Um esticamento uniforme em toda a imagem e um pequeno corte em cima e embaixo, sem distorção local",
+   "ru": "Равномерное растяжение всего изображения и небольшая обрезка сверху и снизу, без локальных искажений",
+   "tr": "Tüm görüntüde eşit bir germe ve üstten alttan az bir kırpma; yerel bozulma yok"
   },
   {
    "zh": "整体强度",
@@ -47757,6 +47813,20 @@
    "tr": "Ortam telafisi: aydınlık odada biraz ekleyin; karanlık odada hiç kullanmayın"
   },
   {
+   "zh": "环境光边缘",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "環境光邊緣",
+   "en": "Ambient edges",
+   "ja": "アンビエントエッジ",
+   "ko": "앰비언트 가장자리",
+   "es": "Bordes ambientales",
+   "fr": "Bords d’ambiance",
+   "de": "Ambiente-Ränder",
+   "pt-BR": "Bordas ambiente",
+   "ru": "Фоновая подсветка краёв",
+   "tr": "Ortam kenarları"
+  },
+  {
    "zh": "琥珀橙",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "琥珀橙",
@@ -48399,6 +48469,20 @@
    "pt-BR": "Imagem interrompida; solicitando um quadro de chaves para recuperar...",
    "ru": "Фотография прервана; запросить ключевой кадр для восстановления...",
    "tr": "Görüntü kesildi; kurtarmak için anahtar kare isteniyor…"
+  },
+  {
+   "zh": "画面保持原比例不变形，两侧用画面边缘的柔和光晕填充",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "畫面保持原比例不變形，兩側以畫面邊緣的柔和光暈填充",
+   "en": "The picture keeps its exact shape; the sides fill with a soft glow of the picture's edges",
+   "ja": "画面は元の比率のまま歪みません。両側は画面端の柔らかな光で埋めます",
+   "ko": "화면은 원래 비율 그대로 왜곡되지 않고, 양옆은 화면 가장자리의 부드러운 빛으로 채웁니다",
+   "es": "La imagen conserva su forma exacta; los lados se rellenan con un brillo suave de sus bordes",
+   "fr": "L’image garde sa forme exacte ; les côtés sont remplis d’une lueur douce issue de ses bords",
+   "de": "Das Bild behält seine exakte Form; die Seiten füllt ein sanfter Schein der Bildränder",
+   "pt-BR": "A imagem mantém o formato exato; as laterais são preenchidas com um brilho suave das bordas",
+   "ru": "Изображение сохраняет точные пропорции; боковые поля заполняются мягким свечением его краёв",
+   "tr": "Görüntü tam oranını korur; yanlar görüntü kenarlarının yumuşak ışığıyla doldurulur"
   },
   {
    "zh": "画面偏灰、平淡的老片或转制片：提高对比观感。",

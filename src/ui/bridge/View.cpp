@@ -352,7 +352,7 @@ void QmlPlayerBridge::setCompareSplitAt(double fx) {
 }
 int QmlPlayerBridge::aspectMode() const { return impl_->screenFillActive ? 2 : impl_->aspectMode; }
 void QmlPlayerBridge::setAspectMode(int value) {
-    if (value < 0 || value > engine::PreviewView::kAdaptiveWideMode || (impl_->aspectMode == value && !impl_->screenFillActive)) return;
+    if (value < 0 || value > engine::PreviewView::kMaxMode || (impl_->aspectMode == value && !impl_->screenFillActive)) return;
     impl_->aspectMode = value;
     impl_->screenFillActive = false;
     impl_->prefs[QStringLiteral("aspect")] = value;
@@ -470,6 +470,20 @@ void QmlPlayerBridge::setAdaptiveZoom(int value) {
     i.prefsSaveTimer->start();
     emit compareChanged();
 }
+int QmlPlayerBridge::balancedStretch() const { return impl_->balancedStretch; }
+void QmlPlayerBridge::setBalancedStretch(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 100);
+    if (i.balancedStretch == value) return;
+    i.balancedStretch = value;
+    i.prefs[QStringLiteral("balancedStretch")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kBalancedFillMode) {
+        view.balancedStretch = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
 void QmlPlayerBridge::applyAspect(bool force) {
     auto& i = *impl_;
     const int mode = i.screenCropPreview ? 0 : i.screenFillActive ? 2 : i.aspectMode;
@@ -486,6 +500,7 @@ void QmlPlayerBridge::applyAspect(bool force) {
         view.adaptivePreservation=i.adaptivePreservation;
         view.adaptiveZoom=i.adaptiveZoom;
     }
+    if(mode==engine::PreviewView::kBalancedFillMode)view.balancedStretch=i.balancedStretch;
     view.displayAspect=dar>0&&image.height()>0&&std::abs(dar-double(image.width())/image.height())>.001?dar:0;
     i.engine.previewView(view);
     veyra::log::info("ui-aspect", std::format("mode={} zoom={:.3f} dar={:.4f} client={}x{} image={}x{}",mode,view.zoom,dar,

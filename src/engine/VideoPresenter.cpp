@@ -152,6 +152,19 @@ bool VideoPresenter::ensureAdaptivePasses(gfx::D3D12DeviceContext& ctx,pipeline:
     return true;
 }
 
+bool VideoPresenter::ensureAmbientPass(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph){
+    if(ambientPassAttempted_)return bool(ambientBlit_);
+    ambientPassAttempted_=true;
+    std::vector<uint8_t> vs,ps;
+    if(!pipeline::loadShaderBytes("PresentBlit_vs.dxil",vs)||
+       !pipeline::loadShaderBytes("PresentAmbient_ps.dxil",ps)||
+       !pass_.createPipelineState(ctx.device(),vs,ps,graph.outputFormat(),ambientBlit_)){
+        log::warn("present","ambient edges shader unavailable");
+        return false;
+    }
+    return true;
+}
+
 bool VideoPresenter::prepareOpening(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph,PreparedOpening& opening){
     if(graph.xessEnabled()){
         opening.xess=std::make_unique<gfx::XessPresenter>();
@@ -248,7 +261,7 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     doviTableSlot_=doviTableBound_=0;doviExpansionLive_=false;
     doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;
 
-    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;
+    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;
     if(sink_.xess()){
         presentMotionPass_=std::move(opening.motion);
         presentMotion_=std::move(opening.motionTextures);
@@ -544,7 +557,11 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     view=filmPixelAlignedView(window_,rc.right,rc.bottom,graph.workWidth(),graph.workHeight(),view);
     float widthRatio=view.adaptiveWidthRatio(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight()));
     if(widthRatio!=1.0f&&!ensureAdaptivePasses(ctx,graph)){view.mode=0;widthRatio=1.0f;}
-    auto* blitState=widthRatio!=1.0f?adaptiveBlit_.Get():pass_.pso.Get();
+    // Ambient edges fill the bars of a fitted picture. XeSS interpolates the whole
+    // buffer with letterbox-aware guidance, so it keeps plain black bars.
+    const bool ambientEdges=view.mode==PreviewView::kAmbientEdgesMode&&widthRatio==1.0f&&!sink_.xess()&&
+        ensureAmbientPass(ctx,graph);
+    auto* blitState=widthRatio!=1.0f?adaptiveBlit_.Get():ambientEdges?ambientBlit_.Get():pass_.pso.Get();
     auto hdrBaseline=graph.hdrCurve();
     const auto& metadataBaseline=graph.hdrMetadata();
     const bool needsDisplayPeak=hdrBaseline.enabled||(metadataBaseline.enabled&&
@@ -896,6 +913,11 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // turns that step into noise the eye averages away.
     mainFlags=samplingFlags+curveFlag+(curveFlag&&graph.hdr10Output()?36.0f:0.0f)+ditherFlag;
     dims[0]=renderW;dims[1]=renderH;dims[2]=mainFlags;dims[3]=inverseFit;
+    // 2048 = ambient edges on; 4096/8192 tell it the output encoding (PQ codes /
+    // linear scRGB) so the glow is dimmed in linear light. Only PresentAmbient_ps
+    // reads these bits.
+    if(ambientEdges&&!comparison)
+        dims[2]+=2048.0f+(graph.hdr10Output()?4096.0f:graph.hdrOutput()?8192.0f:0.0f);
     dims[4]=float(rc.right);dims[5]=float(rc.bottom);dims[6]=view.centerX;dims[7]=view.centerY;
     // The blit sees the per-frame curve when Dolby Vision follow is on; every
     // other frame (and every non-DV source) passes the user's settings through.
@@ -1511,7 +1533,7 @@ void VideoPresenter::close(){
     doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;
     peakHistogram_.Reset();peakHistogramReadback_.Reset();contentPeak_.reset();contentPeakNits_=0.0;contentPeakKnown_=false;contentPeakLoggedNits_=0.0;contentPeakSkippedLogged_=false;doviGuardOverflow_=0;doviGuardSamples_=0;
     probeStats_.Reset();probeReadback_.Reset();probeCpuViews_.Reset();probePass_={};probePending_=false;probeFailed_=false;probeNext_={};probeCurve_={};probeIdentity_={};liveCoverage_={};pass_={};frameStats_.resetPass();overlayCompositor_.reset();boundComparisonRefs_={};
-    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;
+    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;
     presentMotionPass_={};presentMotion_={};previousXessWidth_=previousXessHeight_=0;
     amdObjectDepthPass_={};amdObjectDepth_={};amdObjectDepthEnabled_=false;amdObjectDepthView_=-1;
     presentationRing_.shutdown();presentationFence_.Reset();presentationQueue_.Reset();
