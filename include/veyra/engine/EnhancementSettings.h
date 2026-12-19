@@ -647,6 +647,12 @@ struct EnhancementSettings {
     // On/off rebuilds (needs the optical flow); strength is live.
     bool fgHighlightClamp=false;
     float fgHighlightStrength=0.5f; // 0 loose (3x3 neighbourhoods), 1 tight (between the two real values)
+    // UI "补帧细节匹配" (from jlrouzies-fr/Veyra-NRVideo 5b08d375): generated frames lose fine
+    // detail on slow motion, so output frames pulse soft / sharp. Generated frames get their
+    // detail boosted back, real frames give up some where the gap remains. In-graph FG only;
+    // global preference, default off. On/off rebuilds; strength (real-frame share) is live.
+    bool fgDetailMatch=false;
+    float fgDetailMatchStrength=0.7f; // 0..1
     // UI "DLSS 性能模式": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
     // DLSS frame generation only. A global control kept in shell preferences.
     bool dlssgLite=false;
@@ -802,6 +808,8 @@ struct EnhancementSettings {
             active.fgAntiFlicker=defaults.fgAntiFlicker;
             active.fgHighlightClamp=defaults.fgHighlightClamp;
             active.fgHighlightStrength=defaults.fgHighlightStrength;
+            active.fgDetailMatch=defaults.fgDetailMatch;
+            active.fgDetailMatchStrength=defaults.fgDetailMatchStrength;
         }
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Dlss))active.dlssgLite=defaults.dlssgLite;
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Vfg)){
@@ -957,6 +965,7 @@ struct EnhancementSettings {
         if(!range(nrHoldStrength,1))return "output stabiliser strength out of range";
         if(!range(nrHoldTolerance,1))return "output stabiliser tolerance out of range";
         if(!range(fgHighlightStrength,1))return "highlight stabiliser strength out of range";
+        if(!range(fgDetailMatchStrength,1))return "detail match strength out of range";
         if(!validNrReuseMode(nrReuse))return "invalid NR inference reuse mode";
         if(!range(model.intensity,1)||!range(model.tone,1)||!range(model.structure,1))return "model parameter out of range";
         if(model.skin!=-1&&!range(model.skin,2))return "skin parameter out of range";

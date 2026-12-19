@@ -2867,7 +2867,7 @@ VPage {
                             namePrefix: "list"
                             expanded: veyra.hudAllEffects || veyra.hudLock || veyra.hudProtect > 0
                                       || veyra.subtitleHold === true || veyra.fgAntiFlicker === true
-                                      || veyra.fgHighlightClamp === true
+                                      || veyra.fgHighlightClamp === true || veyra.fgDetailMatch === true
                         }
                     }
 

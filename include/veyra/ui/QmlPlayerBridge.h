@@ -573,6 +573,10 @@ class QmlPlayerBridge : public QObject {
     // fgHighlightStrength, percent). From jlrouzies-fr/Veyra-NRVideo 36c86a2a.
     Q_PROPERTY(bool fgHighlightClamp READ fgHighlightClamp WRITE setFgHighlightClamp NOTIFY settingsChanged)
     Q_PROPERTY(int fgHighlightStrength READ fgHighlightStrength WRITE setFgHighlightStrength NOTIFY settingsChanged)
+    // 补帧细节匹配: post-FG detail match (EnhancementSettings::fgDetailMatch /
+    // fgDetailMatchStrength, percent). From jlrouzies-fr/Veyra-NRVideo 5b08d375.
+    Q_PROPERTY(bool fgDetailMatch READ fgDetailMatch WRITE setFgDetailMatch NOTIFY settingsChanged)
+    Q_PROPERTY(int fgDetailMatchStrength READ fgDetailMatchStrength WRITE setFgDetailMatchStrength NOTIFY settingsChanged)
     // DLSS 性能模式: NVIDIA's DLSS-G performance mode (EnhancementSettings::dlssgLite);
     // available when the package carries its runtime (runtime/experimental/dlssg-lite).
     Q_PROPERTY(bool dlssgLite READ dlssgLite WRITE setDlssgLite NOTIFY settingsChanged)
@@ -1431,6 +1435,10 @@ public:
     void setFgHighlightClamp(bool value);
     int fgHighlightStrength() const;
     void setFgHighlightStrength(int percent);
+    bool fgDetailMatch() const;
+    void setFgDetailMatch(bool value);
+    int fgDetailMatchStrength() const;
+    void setFgDetailMatchStrength(int percent);
     bool dlssgLite() const;
     void setDlssgLite(bool value);
     bool vfgAutoRegulate() const;

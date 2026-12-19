@@ -2481,22 +2481,31 @@ int main() {
         veyra::pipeline::EnhanceGraphDesc afDesc;
         describeStages(afReq,af1,afDesc);
         check(afDesc.fgAntiFlicker&&!afDesc.borderGuardOwnHalfFlow,"FgAntiFlicker: propagates into EnhanceGraphDesc without forcing optical flow");
-        // Highlight stabiliser (from jlrouzies-fr 36c86a2a): default off, on/off rebuilds,
-        // strength live, in-graph FG only.
-        check(!af0.fgHighlightClamp,"FgHighlightClamp: off by default");
+        // Highlight stabiliser / detail match (from jlrouzies-fr 36c86a2a / 5b08d375):
+        // default off, on/off rebuilds, strengths live, in-graph FG only.
+        check(!af0.fgHighlightClamp&&!af0.fgDetailMatch,"FG quality passes: off by default");
         auto hc1=af0;hc1.fgHighlightClamp=true;
+        auto dm1=af0;dm1.fgDetailMatch=true;
         check(requiresGraphRebuild(af0,hc1),"FgHighlightClamp: toggling triggers graph rebuild");
+        check(requiresGraphRebuild(af0,dm1),"FgDetailMatch: toggling triggers graph rebuild");
         auto hcLive=hc1;hcLive.fgHighlightStrength=0.8f;
+        auto dmLive=dm1;dmLive.fgDetailMatchStrength=0.3f;
         check(!requiresGraphRebuild(hc1,hcLive),"FgHighlightClamp: strength is live");
-        check(hc1.validate().empty(),"FgHighlightClamp: defaults validate");
+        check(!requiresGraphRebuild(dm1,dmLive),"FgDetailMatch: strength is live");
+        check(hc1.validate().empty()&&dm1.validate().empty(),"FG quality passes: defaults validate");
         auto hcBad=hc1;hcBad.fgHighlightStrength=1.5f;
         check(!hcBad.validate().empty(),"FgHighlightClamp: strength above 1 rejected");
         auto hcXess=hc1;hcXess.frameGenerationBackend=FrameGenerationBackend::XeSS;
         check(!hcXess.activeVideoSettings().fgHighlightClamp,"FgHighlightClamp: inactive on present-sink XeSS");
-        check(hc1.activeVideoSettings().fgHighlightClamp,"FgHighlightClamp: active for in-graph VFG");
+        auto dmOff=dm1;dmOff.multiplier=1;
+        check(!dmOff.activeVideoSettings().fgDetailMatch,"FgDetailMatch: inactive when FG multiplier is 1");
+        check(hc1.activeVideoSettings().fgHighlightClamp&&dm1.activeVideoSettings().fgDetailMatch,"FG quality passes: active for in-graph VFG");
         veyra::pipeline::EnhanceGraphDesc hcDesc;
         describeStages(afReq,hc1,hcDesc);
         check(hcDesc.fgHighlightClamp&&hcDesc.borderGuardOwnHalfFlow,"FgHighlightClamp: propagates with the reduced post-FG flow plan");
+        veyra::pipeline::EnhanceGraphDesc dmDesc;
+        describeStages(afReq,dm1,dmDesc);
+        check(dmDesc.fgDetailMatch&&!dmDesc.borderGuardOwnHalfFlow,"FgDetailMatch: propagates without forcing optical flow");
     }
     {
         EnhancementSettings s;

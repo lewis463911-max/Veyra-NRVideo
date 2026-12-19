@@ -87,6 +87,7 @@ struct CaptureUploadFrame;
 class BorderGuard;
 class FgAntiFlicker;
 class FgHighlightClamp;
+class FgDetailMatch;
 class HudProtect;
 struct ColorDescription;
 // Decoded-surface view for the D3D11VA ingress (defined in FramePacket.h).
@@ -236,6 +237,10 @@ struct EnhanceGraphDesc {
     // generated pixels to the real frames along the optical flow. Default OFF; strength live.
     bool fgHighlightClamp=false;
     float fgHighlightStrength=0.5f;
+    // Post-FG detail match (UI "补帧细节匹配", jlrouzies-fr 5b08d375): boosts generated-frame
+    // detail, softens real frames where a gap remains. Default OFF; strength live.
+    bool fgDetailMatch=false;
+    float fgDetailMatchStrength=0.7f;
     bool borderGuardOwnHalfFlow=false;
     // DLSS-G performance mode (ngx/DlssgLite.h): DLSS frame generation only.
     bool dlssgLite=false;
@@ -1482,6 +1487,10 @@ private:
     bool fgHighlightClampWanted() const;
     void composeFgHighlightClamp(ID3D12GraphicsCommandList*,unsigned generatedSlot,unsigned subframe,unsigned multiplier,
                                  ID3D12Resource* predicationBuffer=nullptr,UINT64 predicationOffset=0);
+    std::unique_ptr<FgDetailMatch> fgDetailMatch_;
+    bool initFgDetailMatch();
+    // Real output frame of a parity before detail match (after exclusion).
+    ID3D12Resource* realOutputBeforeDetail(unsigned parity) const;
     // The presented real output frame of a parity.
     ID3D12Resource* realOutput(unsigned parity) const;
     void composeFgAntiFlicker(ID3D12GraphicsCommandList*,unsigned generatedSlot,unsigned parity,unsigned subframe,unsigned multiplier,

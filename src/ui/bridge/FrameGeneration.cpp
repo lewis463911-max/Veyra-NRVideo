@@ -420,8 +420,8 @@ void QmlPlayerBridge::setFgAntiFlicker(bool value) {
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "FG anti-flicker preference not saved");
     emit settingsChanged();
 }
-// 补帧高光稳定 (from jlrouzies-fr/Veyra-NRVideo 36c86a2a): shell preferences like
-// 补帧防闪烁. On/off rebuilds the graph; the strength is live.
+// 补帧高光稳定 / 补帧细节匹配 (from jlrouzies-fr/Veyra-NRVideo 36c86a2a / 5b08d375): shell
+// preferences like 补帧防闪烁. On/off rebuilds the graph; the strengths are live.
 bool QmlPlayerBridge::fgHighlightClamp() const { return settings().fgHighlightClamp; }
 void QmlPlayerBridge::setFgHighlightClamp(bool value) {
     auto s = settings();
@@ -441,6 +441,27 @@ void QmlPlayerBridge::setFgHighlightStrength(int percent) {
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧高光稳定，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("fgHighlightStrength")] = percent;
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "highlight stabiliser strength not saved");
+    emit settingsChanged();
+}
+bool QmlPlayerBridge::fgDetailMatch() const { return settings().fgDetailMatch; }
+void QmlPlayerBridge::setFgDetailMatch(bool value) {
+    auto s = settings();
+    if (s.fgDetailMatch == value) return;
+    s.fgDetailMatch = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧细节匹配，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("fgDetailMatch")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "detail match not saved");
+    emit settingsChanged();
+}
+int QmlPlayerBridge::fgDetailMatchStrength() const { return int(std::lround(settings().fgDetailMatchStrength * 100.0f)); }
+void QmlPlayerBridge::setFgDetailMatchStrength(int percent) {
+    percent = std::clamp(percent, 0, 100);
+    auto s = settings();
+    if (int(std::lround(s.fgDetailMatchStrength * 100.0f)) == percent) return;
+    s.fgDetailMatchStrength = float(percent) / 100.0f;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受补帧细节匹配，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("fgDetailMatchStrength")] = percent;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "detail match strength not saved");
     emit settingsChanged();
 }
 bool QmlPlayerBridge::dlssgLite() const { return settings().dlssgLite; }

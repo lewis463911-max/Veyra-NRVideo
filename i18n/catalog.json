@@ -30312,6 +30312,20 @@
    "tr": "Motor akıcı kare üretimi ayarını kabul etmedi; önceki ayar korundu"
   },
   {
+   "zh": "引擎未接受补帧细节匹配，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受補幀細節匹配，原設定保留",
+   "en": "The engine did not accept detail match; the previous setting is kept",
+   "ja": "エンジンがディテール合わせを受け付けませんでした。以前の設定を維持します",
+   "ko": "엔진이 디테일 맞춤을 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó igualar el detalle; se mantiene la configuración anterior",
+   "fr": "Le moteur n'a pas accepté l'harmonisation des détails ; le réglage précédent est conservé",
+   "de": "Die Engine hat den Detailangleich nicht übernommen; die vorherige Einstellung bleibt erhalten",
+   "pt-BR": "O mecanismo não aceitou igualar o detalhe; a configuração anterior foi mantida",
+   "ru": "Движок не принял выравнивание детализации; сохранена прежняя настройка",
+   "tr": "Motor ayrıntı eşlemeyi kabul etmedi; önceki ayar korunuyor"
+  },
+  {
    "zh": "引擎未接受补帧防闪烁，原设置保留",
    "src": "src/ui/bridge/FrameGeneration.cpp",
    "zh-TW": "引擎未接受補幀防閃爍，原設定保留",
@@ -50053,6 +50067,20 @@
    "tr": "Gerçek Ekran Çıkışı"
   },
   {
+   "zh": "真实帧为配合补出帧而让出的细节比例：越大越不闪，但真实帧越软",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "真實幀為配合補出幀而讓出的細節比例：越大越不閃，但真實幀越軟",
+   "en": "How much detail the real frames give up to match the generated ones: higher pulses less but real frames get softer",
+   "ja": "実フレームが生成フレームに合わせて手放す細部の割合：大きいほどちらつきは減りますが、実フレームは柔らかくなります",
+   "ko": "실제 프레임이 생성된 프레임에 맞추려고 내려놓는 디테일 비율: 클수록 덜 깜박이지만 실제 프레임이 더 부드러워집니다",
+   "es": "Cuánto detalle ceden los fotogramas reales para igualar a los generados: más alto late menos, pero los reales quedan más suaves",
+   "fr": "Part de détail que les images réelles cèdent pour égaler les images générées : plus élevé pulse moins, mais les images réelles deviennent plus douces",
+   "de": "Wie viel Detail die echten Bilder abgeben, um zu den generierten zu passen: höher pulsiert weniger, die echten Bilder werden aber weicher",
+   "pt-BR": "Quanto detalhe os quadros reais cedem para igualar os gerados: mais alto pulsa menos, mas os quadros reais ficam mais suaves",
+   "ru": "Сколько деталей реальные кадры уступают, чтобы совпасть со сгенерированными: выше — меньше пульсации, но реальные кадры мягче",
+   "tr": "Gerçek karelerin üretilenlere uymak için bıraktığı ayrıntı oranı: yüksek değer daha az nabız atar ama gerçek kareler yumuşar"
+  },
+  {
    "zh": "睡眠（可唤醒）",
    "src": "src/ui/XboxModel.cpp",
    "zh-TW": "睡眠（可喚醒）",
@@ -55863,6 +55891,20 @@
    "tr": "Ağ Pedi"
   },
   {
+   "zh": "补出的帧在缓慢移动时会丢失细节，画面一软一硬地闪烁（脉动）；恢复补出帧的细节，并在仍有差距处让真实帧稍微柔化，使两者一致。开关会重建画面管线",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "補出的幀在緩慢移動時會遺失細節，畫面一軟一硬地閃爍（脈動）；恢復補出幀的細節，並在仍有差距處讓真實幀稍微柔化，使兩者一致。開關會重建畫面管線",
+   "en": "Generated frames lose fine detail on slow movement, so the picture pulses soft / sharp. Restores the generated frames' detail and, where a gap remains, softens the real frames slightly so they match. Switching it rebuilds the picture pipeline",
+   "ja": "生成フレームはゆっくりした動きで細部を失い、映像が柔らかい／鋭いと交互に脈打つようにちらつきます。生成フレームの細部を復元し、差が残る部分では実フレームをわずかに柔らかくして揃えます。切り替えると映像パイプラインを再構築します",
+   "ko": "생성된 프레임은 느린 움직임에서 미세한 디테일을 잃어 화면이 부드러움/선명함을 번갈아 맥동하듯 깜박입니다. 생성된 프레임의 디테일을 되살리고, 차이가 남는 곳에서는 실제 프레임을 약간 부드럽게 해 서로 맞춥니다. 켜고 끄면 화면 파이프라인을 다시 만듭니다",
+   "es": "Los fotogramas generados pierden detalle fino en movimientos lentos, y la imagen late entre suave y nítida. Restaura el detalle de los fotogramas generados y, donde queda diferencia, suaviza un poco los reales para igualarlos. Cambiarlo reconstruye la canalización de imagen",
+   "fr": "Les images générées perdent du détail fin lors des mouvements lents, et l'image pulse entre doux et net. Restaure le détail des images générées et, là où un écart subsiste, adoucit légèrement les images réelles pour les égaliser. L'activer ou le désactiver reconstruit le pipeline d'image",
+   "de": "Generierte Bilder verlieren bei langsamer Bewegung feine Details, sodass das Bild zwischen weich und scharf pulsiert. Stellt die Details der generierten Bilder wieder her und macht die echten Bilder dort, wo ein Unterschied bleibt, leicht weicher. Umschalten baut die Bildpipeline neu auf",
+   "pt-BR": "Quadros gerados perdem detalhes finos em movimentos lentos, e a imagem pulsa entre suave e nítida. Restaura o detalhe dos quadros gerados e, onde ainda houver diferença, suaviza levemente os quadros reais para igualá-los. Alternar reconstrói o pipeline de imagem",
+   "ru": "Сгенерированные кадры теряют мелкие детали при медленном движении, и картинка пульсирует между мягкой и резкой. Восстанавливает детали сгенерированных кадров, а где разница остаётся, слегка смягчает реальные кадры. Переключение перестраивает конвейер изображения",
+   "tr": "Üretilen kareler yavaş harekette ince ayrıntı kaybeder; görüntü yumuşak / keskin arasında nabız gibi atar. Üretilen karelerin ayrıntısını geri getirir, fark kalan yerlerde gerçek kareleri hafifçe yumuşatır. Açıp kapatmak görüntü hattını yeniden kurar"
+  },
+  {
    "zh": "补帧",
    "src": "qml/ProPage.qml",
    "zh-TW": "補幀",
@@ -56197,6 +56239,20 @@
    "pt-BR": "Como escolher o modelo e a qualidade da interpolação",
    "ru": "Как выбрать модель и качество интерполяции",
    "tr": "Kare üretimi modeli ve kalitesi seçiliyor"
+  },
+  {
+   "zh": "补帧细节匹配",
+   "src": "qml/HudProtectControl.qml",
+   "zh-TW": "補幀細節匹配",
+   "en": "Frame Generation Detail Match",
+   "ja": "補間フレームのディテール合わせ",
+   "ko": "보간 프레임 디테일 맞춤",
+   "es": "Igualar el detalle de los fotogramas generados",
+   "fr": "Harmonisation des détails des images générées",
+   "de": "Detailangleich für generierte Bilder",
+   "pt-BR": "Igualar o detalhe dos quadros gerados",
+   "ru": "Выравнивание детализации сгенерированных кадров",
+   "tr": "Üretilen karelerde ayrıntı eşleme"
   },
   {
    "zh": "补帧节点固定在输出前，禁用时也不能移到链路中间",
