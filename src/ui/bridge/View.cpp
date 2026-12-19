@@ -470,6 +470,48 @@ void QmlPlayerBridge::setAdaptiveZoom(int value) {
     i.prefsSaveTimer->start();
     emit compareChanged();
 }
+int QmlPlayerBridge::adaptiveProfile() const { return impl_->adaptiveProfile; }
+void QmlPlayerBridge::setAdaptiveProfile(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 1);
+    if (i.adaptiveProfile == value) return;
+    i.adaptiveProfile = value;
+    i.prefs[QStringLiteral("adaptiveProfile")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAdaptiveWideMode) {
+        view.adaptiveProfile = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::adaptiveCentre() const { return impl_->adaptiveCentre; }
+void QmlPlayerBridge::setAdaptiveCentre(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 80);
+    if (i.adaptiveCentre == value) return;
+    i.adaptiveCentre = value;
+    i.prefs[QStringLiteral("adaptiveCentre")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAdaptiveWideMode) {
+        view.adaptiveCentre = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::adaptiveSoften() const { return impl_->adaptiveSoften; }
+void QmlPlayerBridge::setAdaptiveSoften(int value) {
+    auto& i = *impl_;
+    value = std::clamp(value, 0, 100);
+    if (i.adaptiveSoften == value) return;
+    i.adaptiveSoften = value;
+    i.prefs[QStringLiteral("adaptiveSoften")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAdaptiveWideMode) {
+        view.adaptiveSoften = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
 int QmlPlayerBridge::balancedStretch() const { return impl_->balancedStretch; }
 void QmlPlayerBridge::setBalancedStretch(int value) {
     auto& i = *impl_;
@@ -499,6 +541,9 @@ void QmlPlayerBridge::applyAspect(bool force) {
     if(mode==engine::PreviewView::kAdaptiveWideMode){
         view.adaptivePreservation=i.adaptivePreservation;
         view.adaptiveZoom=i.adaptiveZoom;
+        view.adaptiveProfile=i.adaptiveProfile;
+        view.adaptiveCentre=i.adaptiveCentre;
+        view.adaptiveSoften=i.adaptiveSoften;
     }
     if(mode==engine::PreviewView::kBalancedFillMode)view.balancedStretch=i.balancedStretch;
     view.displayAspect=dar>0&&image.height()>0&&std::abs(dar-double(image.width())/image.height())>.001?dar:0;

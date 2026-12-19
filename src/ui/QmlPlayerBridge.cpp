@@ -463,6 +463,9 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         impl_->adaptivePreservation = std::clamp(impl_->prefInt("adaptivePreservation", 87), 0, 100);
         impl_->adaptiveZoom = std::clamp(impl_->prefInt("adaptiveZoom", 0), 0, 15);
         impl_->balancedStretch = std::clamp(impl_->prefInt("balancedStretch", 50), 0, 100);
+        impl_->adaptiveProfile = std::clamp(impl_->prefInt("adaptiveProfile", 0), 0, 1);
+        impl_->adaptiveCentre = std::clamp(impl_->prefInt("adaptiveCentre", 25), 0, 80);
+        impl_->adaptiveSoften = std::clamp(impl_->prefInt("adaptiveSoften", 50), 0, 100);
     }
     impl_->sessionSaveTimer = new QTimer(this);
     impl_->sessionSaveTimer->setSingleShot(true);

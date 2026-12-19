@@ -229,6 +229,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> ambientBlit_;
     bool ambientPassAttempted_=false;
     bool ensureAmbientPass(gfx::D3D12DeviceContext&,pipeline::EnhanceGraph&);
+    // Comfort adaptive-ultrawide curve with edge calming (PresentComfort_ps).
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> comfortBlit_;
+    bool comfortPassAttempted_=false;
+    bool ensureComfortPass(gfx::D3D12DeviceContext&,pipeline::EnhanceGraph&);
     pipeline::ComputePass presentMotionPass_;
     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>,2> presentMotion_;
     pipeline::ComputePass amdObjectDepthPass_;

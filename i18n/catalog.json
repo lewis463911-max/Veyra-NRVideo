@@ -1793,6 +1793,20 @@
    "tr": "1:1 AI Bulanıklık Giderme etkin (aynı çözünürlükte netlik onarımı)"
   },
   {
+   "zh": "1:1 中心宽度",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "1:1 中心寬度",
+   "en": "1:1 centre width",
+   "ja": "1:1 中央の幅",
+   "ko": "1:1 중앙 너비",
+   "es": "Ancho central 1:1",
+   "fr": "Largeur du centre 1:1",
+   "de": "Breite der 1:1-Mitte",
+   "pt-BR": "Largura do centro 1:1",
+   "ru": "Ширина центра 1:1",
+   "tr": "1:1 merkez genişliği"
+  },
+  {
    "zh": "2 分钟",
    "src": "qml/NetworkSourceDialog.qml",
    "zh-TW": "2 分鐘",
@@ -26126,6 +26140,20 @@
    "tr": "%1 Hz bir ekran en fazla yaklaşık %2X gösterir"
   },
   {
+   "zh": "屏幕中间完全不拉伸的宽度。越宽，两侧拉伸越强。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "螢幕中間完全不拉伸的寬度。越寬，兩側拉伸越強。",
+   "en": "How much of the screen's middle is not stretched at all. Wider means stronger stretch on the sides.",
+   "ja": "画面中央で一切伸ばさない幅です。広いほど両側の伸びが強くなります。",
+   "ko": "화면 중앙에서 전혀 늘리지 않는 너비입니다. 넓을수록 양옆이 더 늘어납니다.",
+   "es": "Ancho del centro de la pantalla que no se estira nada. Cuanto más ancho, más se estiran los lados.",
+   "fr": "Largeur du milieu de l’écran qui n’est pas étirée du tout. Plus elle est large, plus les côtés s’étirent.",
+   "de": "Wie viel der Bildschirmmitte gar nicht gedehnt wird. Breiter heißt stärkere Dehnung an den Seiten.",
+   "pt-BR": "Quanto do meio da tela não é esticado. Quanto maior, mais as laterais se esticam.",
+   "ru": "Ширина середины экрана без растяжения. Чем шире, тем сильнее растяжение по бокам.",
+   "tr": "Ekranın ortasında hiç gerilmeyen genişlik. Ne kadar geniş olursa yanlar o kadar çok gerilir."
+  },
+  {
    "zh": "屏幕可变刷新生效中",
    "src": "src/ui/bridge/Status.cpp",
    "zh-TW": "螢幕可變更新生效中",
@@ -34581,6 +34609,20 @@
    "pt-BR": "Proporção de esticamento",
    "ru": "Доля растяжения",
    "tr": "Germe payı"
+  },
+  {
+   "zh": "拉伸越多的边缘越柔和、略暗，减少余光里的快速细节。中心不受影响。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "拉伸越多的邊緣越柔和、略暗，減少餘光裡的快速細節。中心不受影響。",
+   "en": "The more an edge is stretched, the softer and slightly darker it becomes, reducing fast detail in peripheral vision. The centre is untouched.",
+   "ja": "伸びが大きい端ほど柔らかく少し暗くなり、視界の端の速い細部を減らします。中央は変わりません。",
+   "ko": "많이 늘어난 가장자리일수록 부드럽고 약간 어두워져 주변 시야의 빠른 디테일을 줄입니다. 중앙은 그대로입니다.",
+   "es": "Cuanto más se estira un borde, más suave y algo más oscuro se vuelve, reduciendo el detalle rápido en la visión periférica. El centro no cambia.",
+   "fr": "Plus un bord est étiré, plus il devient doux et légèrement plus sombre, ce qui réduit les détails rapides en vision périphérique. Le centre reste intact.",
+   "de": "Je stärker ein Rand gedehnt ist, desto weicher und etwas dunkler wird er; schnelle Details im Augenwinkel nehmen ab. Die Mitte bleibt unverändert.",
+   "pt-BR": "Quanto mais uma borda é esticada, mais suave e um pouco mais escura fica, reduzindo detalhes rápidos na visão periférica. O centro não muda.",
+   "ru": "Чем сильнее растянут край, тем он мягче и немного темнее — меньше быстрых деталей на периферии. Центр не меняется.",
+   "tr": "Bir kenar ne kadar gerilirse o kadar yumuşak ve biraz daha koyu olur; çevresel görüşteki hızlı ayrıntılar azalır. Merkez etkilenmez."
   },
   {
    "zh": "拉伸铺满",
@@ -52084,6 +52126,20 @@
   },
   {
    "zh": "经典",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "經典",
+   "en": "Classic",
+   "ja": "クラシック",
+   "ko": "클래식",
+   "es": "Clásico",
+   "fr": "Classique",
+   "de": "Klassisch",
+   "pt-BR": "Clássico",
+   "ru": "Классика",
+   "tr": "Klasik"
+  },
+  {
+   "zh": "经典",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "經典",
    "en": "Classic",
@@ -52095,6 +52151,20 @@
    "pt-BR": "Clássico",
    "ru": "Классика",
    "tr": "Klasik"
+  },
+  {
+   "zh": "经典：整个宽度平滑渐变拉伸",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "經典：整個寬度平滑漸變拉伸",
+   "en": "Classic: a smooth, gradual stretch across the whole width",
+   "ja": "クラシック：幅全体を滑らかに徐々に伸ばします",
+   "ko": "클래식: 전체 너비를 부드럽게 점진적으로 늘립니다",
+   "es": "Clásico: estiramiento suave y gradual en todo el ancho",
+   "fr": "Classique : étirement doux et progressif sur toute la largeur",
+   "de": "Klassisch: sanfte, allmähliche Dehnung über die ganze Breite",
+   "pt-BR": "Clássico: esticamento suave e gradual em toda a largura",
+   "ru": "Классика: плавное постепенное растяжение по всей ширине",
+   "tr": "Klasik: tüm genişlikte yumuşak, kademeli germe"
   },
   {
    "zh": "经典：黑灰暗房配色（默认）；浅色：低眩光纸白配色；日落：深靛紫与日落渐变",
@@ -54419,6 +54489,48 @@
    "pt-BR": "Escolha pelo menos um item",
    "ru": "Выберите хотя бы один элемент",
    "tr": "En az bir öğe seçin"
+  },
+  {
+   "zh": "舒适",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "舒適",
+   "en": "Comfort",
+   "ja": "快適",
+   "ko": "편안함",
+   "es": "Confort",
+   "fr": "Confort",
+   "de": "Komfort",
+   "pt-BR": "Conforto",
+   "ru": "Комфорт",
+   "tr": "Konfor"
+  },
+  {
+   "zh": "舒适曲线下只裁切上下，每加一点都会降低两侧拉伸。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "舒適曲線下只裁切上下，每加一點都會降低兩側拉伸。",
+   "en": "With the Comfort curve this only crops the top and bottom, and every step lowers the side stretch.",
+   "ja": "快適曲線では上下だけを切り取り、上げるほど両側の伸びが減ります。",
+   "ko": "편안함 곡선에서는 위아래만 잘라 내며, 올릴수록 양옆 늘어남이 줄어듭니다.",
+   "es": "Con la curva Confort solo recorta arriba y abajo, y cada paso reduce el estiramiento lateral.",
+   "fr": "Avec la courbe Confort, seuls le haut et le bas sont recadrés, et chaque cran réduit l’étirement latéral.",
+   "de": "Mit der Komfort-Kurve wird nur oben und unten beschnitten; jeder Schritt verringert die seitliche Dehnung.",
+   "pt-BR": "Com a curva Conforto, só corta em cima e embaixo, e cada passo reduz o esticamento lateral.",
+   "ru": "С кривой «Комфорт» обрезаются только верх и низ, и каждый шаг уменьшает растяжение по бокам.",
+   "tr": "Konfor eğrisinde yalnızca üst ve alt kırpılır; her adım yanlardaki germeyi azaltır."
+  },
+  {
+   "zh": "舒适：中心严格 1:1 不变形，仅两侧平滑拉伸，并柔化被拉伸的边缘以减轻晕动",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "舒適：中心嚴格 1:1 不變形，僅兩側平滑拉伸，並柔化被拉伸的邊緣以減輕暈動",
+   "en": "Comfort: an exact 1:1 centre, a smooth stretch on the sides only, and softened stretched edges to reduce motion sickness",
+   "ja": "快適：中央は厳密に 1:1 で歪まず、両側だけを滑らかに伸ばし、伸びた端を和らげて酔いを抑えます",
+   "ko": "편안함: 중앙은 정확히 1:1로 왜곡 없이, 양옆만 부드럽게 늘리고 늘어난 가장자리를 부드럽게 해 멀미를 줄입니다",
+   "es": "Confort: centro exacto 1:1, estiramiento suave solo en los lados y bordes estirados suavizados para reducir el mareo",
+   "fr": "Confort : centre exact en 1:1, étirement doux uniquement sur les côtés et bords étirés adoucis pour réduire le mal des transports",
+   "de": "Komfort: exakte 1:1-Mitte, sanfte Dehnung nur an den Seiten und weichere gedehnte Ränder gegen Reiseübelkeit",
+   "pt-BR": "Conforto: centro exato 1:1, esticamento suave só nas laterais e bordas esticadas suavizadas para reduzir o enjoo",
+   "ru": "Комфорт: центр точно 1:1, плавное растяжение только по бокам и смягчённые края против укачивания",
+   "tr": "Konfor: tam 1:1 merkez, yalnızca yanlarda yumuşak germe ve hareket hastalığını azaltmak için yumuşatılmış kenarlar"
   },
   {
    "zh": "色度倾向矢量",
@@ -59979,6 +60091,20 @@
    "tr": "Kullandığım süper çözünürlük ayarı"
   },
   {
+   "zh": "超宽屏曲线",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "超寬螢幕曲線",
+   "en": "Ultrawide curve",
+   "ja": "ウルトラワイド曲線",
+   "ko": "울트라와이드 곡선",
+   "es": "Curva ultrapanorámica",
+   "fr": "Courbe ultra-large",
+   "de": "Ultrawide-Kurve",
+   "pt-BR": "Curva ultrawide",
+   "ru": "Кривая растяжения",
+   "tr": "Ultra geniş eğrisi"
+  },
+  {
    "zh": "超宽屏缩放",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "超寬螢幕縮放",
@@ -61475,6 +61601,20 @@
    "pt-BR": "Suavização das bordas",
    "ru": "Растушёвка краёв",
    "tr": "Kenar yumuşatma geçişi"
+  },
+  {
+   "zh": "边缘舒缓",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "邊緣舒緩",
+   "en": "Edge calming",
+   "ja": "端の緩和",
+   "ko": "가장자리 완화",
+   "es": "Calma de bordes",
+   "fr": "Apaisement des bords",
+   "de": "Randberuhigung",
+   "pt-BR": "Suavização das bordas",
+   "ru": "Смягчение краёв",
+   "tr": "Kenar yatıştırma"
   },
   {
    "zh": "边缘阈值",

@@ -165,6 +165,19 @@ bool VideoPresenter::ensureAmbientPass(gfx::D3D12DeviceContext& ctx,pipeline::En
     return true;
 }
 
+bool VideoPresenter::ensureComfortPass(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph){
+    if(comfortPassAttempted_)return bool(comfortBlit_);
+    comfortPassAttempted_=true;
+    std::vector<uint8_t> vs,ps;
+    if(!pipeline::loadShaderBytes("PresentBlit_vs.dxil",vs)||
+       !pipeline::loadShaderBytes("PresentComfort_ps.dxil",ps)||
+       !pass_.createPipelineState(ctx.device(),vs,ps,graph.outputFormat(),comfortBlit_)){
+        log::warn("present","comfort ultrawide shader unavailable");
+        return false;
+    }
+    return true;
+}
+
 bool VideoPresenter::prepareOpening(gfx::D3D12DeviceContext& ctx,pipeline::EnhanceGraph& graph,PreparedOpening& opening){
     if(graph.xessEnabled()){
         opening.xess=std::make_unique<gfx::XessPresenter>();
@@ -261,7 +274,7 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     doviTableSlot_=doviTableBound_=0;doviExpansionLive_=false;
     doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;
 
-    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;
+    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;comfortBlit_.Reset();comfortPassAttempted_=false;
     if(sink_.xess()){
         presentMotionPass_=std::move(opening.motion);
         presentMotion_=std::move(opening.motionTextures);
@@ -555,13 +568,17 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const bool windowChanging = moving || GetPropW(window_, L"Veyra.DpiTransition");
     if(prepareOnly&&(windowChanging||targetWidth!=sink_.width()||targetHeight!=sink_.height()))return false;
     view=filmPixelAlignedView(window_,rc.right,rc.bottom,graph.workWidth(),graph.workHeight(),view);
+    // The comfort curve has no XeSS motion-guidance variant: XeSS keeps the classic curve.
+    if(view.adaptiveProfile==PreviewView::kAdaptiveComfort&&(sink_.xess()||!ensureComfortPass(ctx,graph)))
+        view.adaptiveProfile=PreviewView::kAdaptiveClassic;
+    const auto comfort=view.comfortCurve(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight()));
     float widthRatio=view.adaptiveWidthRatio(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight()));
     if(widthRatio!=1.0f&&!ensureAdaptivePasses(ctx,graph)){view.mode=0;widthRatio=1.0f;}
     // Ambient edges fill the bars of a fitted picture. XeSS interpolates the whole
     // buffer with letterbox-aware guidance, so it keeps plain black bars.
     const bool ambientEdges=view.mode==PreviewView::kAmbientEdgesMode&&widthRatio==1.0f&&!sink_.xess()&&
         ensureAmbientPass(ctx,graph);
-    auto* blitState=widthRatio!=1.0f?adaptiveBlit_.Get():ambientEdges?ambientBlit_.Get():pass_.pso.Get();
+    auto* blitState=comfort.active()?comfortBlit_.Get():widthRatio!=1.0f?adaptiveBlit_.Get():ambientEdges?ambientBlit_.Get():pass_.pso.Get();
     auto hdrBaseline=graph.hdrCurve();
     const auto& metadataBaseline=graph.hdrMetadata();
     const bool needsDisplayPeak=hdrBaseline.enabled||(metadataBaseline.enabled&&
@@ -836,7 +853,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const auto srcDesc=source->GetDesc();
     const auto bbDesc=bb->GetDesc();
     const bool fastCopy1to1=!copyBeforePresent_&&!sink_.xess()&&!comparison&&
-        widthRatio==1.0f&&view.quarterTurns()==0&&view.zoom==1.0f&&view.centerX==0.5f&&view.centerY==0.5f&&
+        widthRatio==1.0f&&!comfort.active()&&view.quarterTurns()==0&&view.zoom==1.0f&&view.centerX==0.5f&&view.centerY==0.5f&&
         uint32_t(rc.right)==graph.workWidth()&&uint32_t(rc.bottom)==graph.workHeight()&&
         sink_.bufferWidth()==graph.workWidth()&&sink_.bufferHeight()==graph.workHeight()&&
         renderW==float(rc.right)&&renderH==float(rc.bottom)&&curveFlag==0.0f&&ditherFlag==0.0f&&!doviExpansionActive&&
@@ -918,6 +935,8 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // reads these bits.
     if(ambientEdges&&!comparison)
         dims[2]+=2048.0f+(graph.hdr10Output()?4096.0f:graph.hdrOutput()?8192.0f:0.0f);
+    else if(comfort.active())
+        dims[2]+=graph.hdr10Output()?4096.0f:graph.hdrOutput()?8192.0f:0.0f;
     dims[4]=float(rc.right);dims[5]=float(rc.bottom);dims[6]=view.centerX;dims[7]=view.centerY;
     // The blit sees the per-frame curve when Dolby Vision follow is on; every
     // other frame (and every non-DV source) passes the user's settings through.
@@ -969,6 +988,12 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // guard cannot have tripped, so allow.
     dims[18]=(doviExpansionActive&&doviGuardOverflow_==0)?1.0f:0.0f;
     dims[19]=0.0f;
+    // PresentComfort_ps reads curve1.z as the comfort k and extras.w as the centre
+    // fraction plus the whole-number edge-calming percent (both unused otherwise).
+    if(comfort.active()){
+        dims[14]=comfort.k;
+        dims[19]=std::min(comfort.c,0.999f)+float(std::clamp(view.adaptiveSoften,0,100));
+    }
     if(traceDovi){
         // Gated trace: proves the per-frame curve reached the blit constants.
         // Throttled like the source-side dovi-probe so a long file stays small.
@@ -1533,7 +1558,7 @@ void VideoPresenter::close(){
     doviPlan_={};doviPreviousPlan_={};doviPlanTemporal_=false;
     peakHistogram_.Reset();peakHistogramReadback_.Reset();contentPeak_.reset();contentPeakNits_=0.0;contentPeakKnown_=false;contentPeakLoggedNits_=0.0;contentPeakSkippedLogged_=false;doviGuardOverflow_=0;doviGuardSamples_=0;
     probeStats_.Reset();probeReadback_.Reset();probeCpuViews_.Reset();probePass_={};probePending_=false;probeFailed_=false;probeNext_={};probeCurve_={};probeIdentity_={};liveCoverage_={};pass_={};frameStats_.resetPass();overlayCompositor_.reset();boundComparisonRefs_={};
-    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;
+    adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;comfortBlit_.Reset();comfortPassAttempted_=false;
     presentMotionPass_={};presentMotion_={};previousXessWidth_=previousXessHeight_=0;
     amdObjectDepthPass_={};amdObjectDepth_={};amdObjectDepthEnabled_=false;amdObjectDepthView_=-1;
     presentationRing_.shutdown();presentationFence_.Reset();presentationQueue_.Reset();

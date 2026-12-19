@@ -56,6 +56,56 @@ ColumnLayout {
         }
         VRow {
             visible: veyra.aspectMode === 7
+            label: qsTr("超宽屏曲线")
+            hint: veyra.adaptiveProfile === 1
+                ? qsTr("舒适：中心严格 1:1 不变形，仅两侧平滑拉伸，并柔化被拉伸的边缘以减轻晕动")
+                : qsTr("经典：整个宽度平滑渐变拉伸")
+            hintBelow: true
+            VSeg {
+                objectName: "adaptive-profile"
+                options: [{ id: "0", label: qsTr("经典") }, { id: "1", label: qsTr("舒适") }]
+                current: String(veyra.adaptiveProfile)
+                onPicked: id => veyra.adaptiveProfile = Number(id)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 7 && veyra.adaptiveProfile === 1
+            label: qsTr("1:1 中心宽度")
+            hint: qsTr("屏幕中间完全不拉伸的宽度。越宽，两侧拉伸越强。")
+            value: veyra.adaptiveCentre + "%"
+            VSlider {
+                objectName: "adaptive-centre"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 25
+                from: 0
+                to: 80
+                stepSize: 1
+                value: veyra.adaptiveCentre
+                onMoved: value => veyra.adaptiveCentre = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 7 && veyra.adaptiveProfile === 1
+            label: qsTr("边缘舒缓")
+            hint: qsTr("拉伸越多的边缘越柔和、略暗，减少余光里的快速细节。中心不受影响。")
+            value: veyra.adaptiveSoften + "%"
+            VSlider {
+                objectName: "adaptive-soften"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 50
+                from: 0
+                to: 100
+                stepSize: 1
+                value: veyra.adaptiveSoften
+                onMoved: value => veyra.adaptiveSoften = Math.round(value)
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 7 && veyra.adaptiveProfile !== 1
             label: qsTr("中心保形")
             hint: qsTr("窗口比片源宽时，让边缘承担更多横向拉伸。")
             value: veyra.adaptivePreservation + "%"
@@ -75,6 +125,7 @@ ColumnLayout {
         VRow {
             visible: veyra.aspectMode === 7
             label: qsTr("超宽屏缩放")
+            hint: veyra.adaptiveProfile === 1 ? qsTr("舒适曲线下只裁切上下，每加一点都会降低两侧拉伸。") : ""
             value: veyra.adaptiveZoom + "%"
             VSlider {
                 objectName: "adaptive-zoom"
