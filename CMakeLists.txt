@@ -207,6 +207,14 @@ target_include_directories(veyra_elgato_4kpro_tests PRIVATE ${CMAKE_CURRENT_SOUR
 target_compile_options(veyra_elgato_4kpro_tests PRIVATE /utf-8)
 add_test(NAME veyra_elgato_4kpro COMMAND veyra_elgato_4kpro_tests)
 
+# WASAPI capture packet clock: per-packet device positions (Elgato 4K Pro) must
+# not reset capture audio on every packet. Header-only.
+add_executable(veyra_wasapi_packet_clock_tests tests/unit/WasapiPacketClockTests.cpp)
+target_compile_features(veyra_wasapi_packet_clock_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_wasapi_packet_clock_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(veyra_wasapi_packet_clock_tests PRIVATE /utf-8)
+add_test(NAME veyra_wasapi_packet_clock COMMAND veyra_wasapi_packet_clock_tests)
+
 add_executable(veyra_dovi_enhanced_curve_tests tests/unit/DoviEnhancedCurveTests.cpp)
 target_compile_features(veyra_dovi_enhanced_curve_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_dovi_enhanced_curve_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
