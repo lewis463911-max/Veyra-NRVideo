@@ -8527,6 +8527,20 @@
    "tr": "Windows HDR açık"
   },
   {
+   "zh": "Windows HDR 已开启时，「应用」会先切到这张卡的 2160p60 10-bit HDR 格式（HDR · PQ），8-bit 格式无法采集 HDR。",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "Windows HDR 已開啟時，「套用」會先切到這張卡的 2160p60 10-bit HDR 格式（HDR · PQ），8-bit 格式無法擷取 HDR。",
+   "en": "With Windows HDR on, Apply first switches to this card's 2160p60 10-bit HDR format (HDR · PQ); 8-bit formats cannot capture HDR.",
+   "ja": "Windows HDR がオンのとき、「適用」はまずこのカードの 2160p60 10-bit HDR 形式（HDR · PQ）に切り替えます。8-bit 形式では HDR をキャプチャできません。",
+   "ko": "Windows HDR이 켜져 있으면 '적용'은 먼저 이 카드의 2160p60 10-bit HDR 형식(HDR · PQ)으로 바꿉니다. 8-bit 형식으로는 HDR을 캡처할 수 없습니다.",
+   "es": "Con HDR de Windows activado, Aplicar cambia primero al formato HDR de 10 bits 2160p60 de esta tarjeta (HDR · PQ); los formatos de 8 bits no pueden capturar HDR.",
+   "fr": "Avec le HDR Windows activé, Appliquer passe d'abord au format HDR 10 bits 2160p60 de cette carte (HDR · PQ) ; les formats 8 bits ne peuvent pas capturer le HDR.",
+   "de": "Bei eingeschaltetem Windows-HDR wechselt Anwenden zuerst auf das 2160p60-10-Bit-HDR-Format dieser Karte (HDR · PQ); 8-Bit-Formate können kein HDR aufnehmen.",
+   "pt-BR": "Com o HDR do Windows ligado, Aplicar muda primeiro para o formato HDR de 10 bits 2160p60 desta placa (HDR · PQ); formatos de 8 bits não capturam HDR.",
+   "ru": "При включённом HDR в Windows «Применить» сначала переключает карту на формат 2160p60 10-бит HDR (HDR · PQ); 8-битные форматы не могут захватывать HDR.",
+   "tr": "Windows HDR açıkken Uygula önce bu kartın 2160p60 10-bit HDR biçimine (HDR · PQ) geçer; 8-bit biçimler HDR yakalayamaz."
+  },
+  {
    "zh": "Windows HDR 未开启",
    "src": "src/ui/bridge/Capture.cpp",
    "zh-TW": "Windows HDR 未開啟",

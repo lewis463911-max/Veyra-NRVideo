@@ -1309,6 +1309,7 @@ QVariantMap QmlPlayerBridge::elgato4KPro() const {
     out["applied"] = node && node->enabled && node->videoDenoise == source::elgato4KProCleanup(tenBit) &&
                      settings().captureBuffer == source::kElgato4KProBuffer;
     out["tips"] = QStringList{
+        tr("Windows HDR 已开启时，「应用」会先切到这张卡的 2160p60 10-bit HDR 格式（HDR · PQ），8-bit 格式无法采集 HDR。"),
         tr("HDR 10-bit 只在 2160p60 采集；1440p120/144 和 1080p240 是 8-bit SDR。主机开 4K60 HDR 时选「HDR 画面」，120 Hz 游戏选「高刷新率」。"),
         tr("主机的 RGB 范围设为「自动」或「有限」，HDMI 输出关掉 DSC；自动黑位校正会兜底范围设错的画面。"),
         tr("显示器接在卡的直通口（最高 4K240 / VRR / HDR），直通画面不经过采集，不影响 Veyra 里的画质。"),
@@ -1318,6 +1319,16 @@ QVariantMap QmlPlayerBridge::elgato4KPro() const {
 
 bool QmlPlayerBridge::applyElgato4KProQuality() {
     if (!elgato4KPro().value("detected").toBool()) { emit notice(tr("当前选择的采集卡不是 Elgato 4K Pro"), true); return false; }
+    // With Windows HDR on, take the card's 2160p60 10-bit HDR plan first: an 8-bit
+    // format (YUY2 / NV12) cannot carry HDR and an explicit HDR colour on it fails.
+    bool hdrPlan = false;
+    for (const auto& entry : captureAutoAdapt(0).value("plans").toList()) {
+        const auto plan = entry.toMap();
+        if (plan.value("id").toString() != QLatin1String("hdr") || !plan.value("available").toBool()) continue;
+        hdrPlan = plan.value("selected").toBool() ||
+                  applyCaptureAutoAdapt(plan.value("key").toString(), plan.value("colorSpace").toInt(), plan.value("contentRate").toInt());
+        break;
+    }
     const bool tenBit = selectedCaptureTenBit(impl_->captureFormatList, impl_->captureFormatKey);
     if (!videoDenoiseEnabled()) setVideoDenoiseEnabled(true);
     auto* node = impl_->chain.firstOf(engine::EffectType::VideoDenoise);
@@ -1338,8 +1349,8 @@ bool QmlPlayerBridge::applyElgato4KProQuality() {
         emitParameterChanged(&QmlPlayerBridge::videoDenoiseChanged, wasValid);
     }
     setCaptureBufferMode(int(source::kElgato4KProBuffer));
-    veyra::log::info("capture-elgato-4kpro", std::format("quality applied tenBit={} deband={} sharpen={} buffer={}",
-        int(tenBit), tuned.deband, tuned.sharpen, source::captureBufferModeKey(source::kElgato4KProBuffer)));
+    veyra::log::info("capture-elgato-4kpro", std::format("quality applied hdrPlan={} tenBit={} deband={} sharpen={} buffer={}",
+        int(hdrPlan), int(tenBit), tuned.deband, tuned.sharpen, source::captureBufferModeKey(source::kElgato4KProBuffer)));
     emit captureChanged();
     emit notice(tr("已应用 4K Pro 画质设置：锐利色彩边缘、去色带、自适应锐化、自动黑位校正，采集缓冲改为 1 帧（下次连接生效）"), false);
     return true;
