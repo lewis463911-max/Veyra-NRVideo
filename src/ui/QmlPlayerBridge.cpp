@@ -485,6 +485,9 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         impl_->adaptiveProfile = std::clamp(impl_->prefInt("adaptiveProfile", 0), 0, 1);
         impl_->adaptiveCentre = std::clamp(impl_->prefInt("adaptiveCentre", 25), 0, 80);
         impl_->adaptiveSoften = std::clamp(impl_->prefInt("adaptiveSoften", 50), 0, 100);
+        impl_->edgeHistory = impl_->prefBool("edgeHistory", false);
+        impl_->edgeHistoryStrength = engine::PreviewView::clampEdgeHistoryStrength(
+            impl_->prefInt("edgeHistoryStrength", engine::PreviewView::kEdgeHistoryStrengthMax));
     }
     impl_->sessionSaveTimer = new QTimer(this);
     impl_->sessionSaveTimer->setSingleShot(true);

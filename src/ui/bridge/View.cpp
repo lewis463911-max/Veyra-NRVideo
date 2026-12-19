@@ -512,6 +512,33 @@ void QmlPlayerBridge::setAdaptiveSoften(int value) {
     i.prefsSaveTimer->start();
     emit compareChanged();
 }
+bool QmlPlayerBridge::edgeHistory() const { return impl_->edgeHistory; }
+void QmlPlayerBridge::setEdgeHistory(bool value) {
+    auto& i = *impl_;
+    if (i.edgeHistory == value) return;
+    i.edgeHistory = value;
+    i.prefs[QStringLiteral("edgeHistory")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAmbientEdgesMode) {
+        view.edgeHistory = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
+int QmlPlayerBridge::edgeHistoryStrength() const { return impl_->edgeHistoryStrength; }
+void QmlPlayerBridge::setEdgeHistoryStrength(int value) {
+    auto& i = *impl_;
+    value = engine::PreviewView::clampEdgeHistoryStrength(value);
+    if (i.edgeHistoryStrength == value) return;
+    i.edgeHistoryStrength = value;
+    i.prefs[QStringLiteral("edgeHistoryStrength")] = value;
+    if (auto view = i.engine.previewView(); view.mode == engine::PreviewView::kAmbientEdgesMode) {
+        view.edgeHistoryStrength = value;
+        i.engine.previewView(view);
+    }
+    i.prefsSaveTimer->start();
+    emit compareChanged();
+}
 int QmlPlayerBridge::balancedStretch() const { return impl_->balancedStretch; }
 void QmlPlayerBridge::setBalancedStretch(int value) {
     auto& i = *impl_;
@@ -546,6 +573,10 @@ void QmlPlayerBridge::applyAspect(bool force) {
         view.adaptiveSoften=i.adaptiveSoften;
     }
     if(mode==engine::PreviewView::kBalancedFillMode)view.balancedStretch=i.balancedStretch;
+    if(mode==engine::PreviewView::kAmbientEdgesMode){
+        view.edgeHistory=i.edgeHistory;
+        view.edgeHistoryStrength=i.edgeHistoryStrength;
+    }
     view.displayAspect=dar>0&&image.height()>0&&std::abs(dar-double(image.width())/image.height())>.001?dar:0;
     i.engine.previewView(view);
     veyra::log::info("ui-aspect", std::format("mode={} zoom={:.3f} dar={:.4f} client={}x{} image={}x{}",mode,view.zoom,dar,

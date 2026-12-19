@@ -113,6 +113,39 @@ int main() {
         check(!narrow.comfortCurve(1920, 1080, iw, ih).active(), "comfort is inactive on a 16:9 window");
     }
 
+    // Ambient edges' real-scenery history (边缘画面延展): opt-in, clamped, and only
+    // where there are side bars on a native, unrotated picture.
+    {
+        PreviewView view;
+        view.mode = PreviewView::kAmbientEdgesMode;
+        check(!view.edgeHistory, "scenery history is off by default");
+        check(view.edgeHistoryStrength == 100, "scenery history strength defaults to 100%");
+        check(view.edgeHistoryBarExtent(cw, ch, iw, ih) == 0.0f, "no history work while the option is off");
+        view.edgeHistory = true;
+        check(near(view.edgeHistoryBarExtent(cw, ch, iw, ih), (cw / 3840.0f - 1) * .5f, 1e-5f),
+              "each bar reaches 1/6 of the picture width past it on 5120x2160");
+        check(view.edgeHistoryBarExtent(1920, 1080, iw, ih) == 0.0f, "no bars on a 16:9 window, no history");
+        check(view.edgeHistoryBarExtent(3844, 2160, iw, ih) == 0.0f, "bars under 4 px each are left to the glow");
+        PreviewView shifted = view;
+        shifted.centerX = .55f;
+        check(near(shifted.edgeHistoryBarExtent(cw, ch, iw, ih), view.edgeHistoryBarExtent(cw, ch, iw, ih) + .05f, 1e-5f),
+              "a panned picture widens the reach like the glow's");
+        PreviewView rotated = view;
+        rotated.rotateClockwise();
+        check(rotated.edgeHistoryBarExtent(cw, ch, iw, ih) == 0.0f, "rotated presentation keeps the plain glow");
+        PreviewView other = view;
+        other.mode = PreviewView::kBalancedFillMode;
+        check(other.edgeHistoryBarExtent(cw, ch, iw, ih) == 0.0f, "history belongs to ambient edges only");
+        const auto [hw, hh] = view.renderedSize(cw, ch, iw, ih);
+        check(near(hw, aw) && near(hh, ah), "history does not change the fitted geometry");
+        check(PreviewView::clampEdgeHistoryStrength(0) == PreviewView::kEdgeHistoryStrengthMin &&
+              PreviewView::clampEdgeHistoryStrength(250) == 100 && PreviewView::clampEdgeHistoryStrength(55) == 55,
+              "history strength clamps to 10..100%");
+        PreviewView a = view, b = view;
+        b.edgeHistoryStrength = 50;
+        check(!(a == b), "a strength change is a view change (the presenter re-blits)");
+    }
+
     std::printf("%s\n", failures ? "FAILED" : "ALL PASS");
     return failures ? 1 : 0;
 }

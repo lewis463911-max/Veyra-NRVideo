@@ -159,6 +159,35 @@ ColumnLayout {
             }
         }
         VRow {
+            visible: veyra.aspectMode === 8
+            label: qsTr("边缘画面延展")
+            hint: qsTr("镜头移动时，把刚移出画面的真实场景接着显示在两侧，几秒后淡回光晕。只在原画帧上更新；小地图等固定界面不会进入两侧。")
+            hintBelow: true
+            VSwitch {
+                objectName: "edge-history"
+                checked: veyra.edgeHistory
+                onToggled: checked => veyra.edgeHistory = checked
+            }
+        }
+        VRow {
+            visible: veyra.aspectMode === 8 && veyra.edgeHistory
+            label: qsTr("延展强度")
+            hint: qsTr("两侧真实场景盖过光晕的程度。调低更柔和，余光里的运动更少。")
+            value: veyra.edgeHistoryStrength + "%"
+            VSlider {
+                objectName: "edge-history-strength"
+                implicitWidth: 120
+                valueFromModel: true
+                resettable: true
+                defaultValue: 100
+                from: 10
+                to: 100
+                stepSize: 5
+                value: veyra.edgeHistoryStrength
+                onMoved: value => veyra.edgeHistoryStrength = Math.round(value)
+            }
+        }
+        VRow {
             label: qsTr("送显画面缩放")
             hint: qsTr("默认高质量（Lanczos-2 AA 抗混叠），全屏与缩放画面更锐利；显卡吃紧时可切「省性能」使用双线性缩放")
             hintBelow: true

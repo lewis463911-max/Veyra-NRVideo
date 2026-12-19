@@ -11187,6 +11187,20 @@
    "tr": "Düşen %1 · Tekrar %2"
   },
   {
+   "zh": "两侧真实场景盖过光晕的程度。调低更柔和，余光里的运动更少。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "兩側真實場景蓋過光暈的程度。調低更柔和，餘光裡的運動更少。",
+   "en": "How strongly the real scenery covers the glow in the side bars. Lower is softer, with less motion in peripheral vision.",
+   "ja": "両側で実際の風景が光のにじみを覆う度合い。下げるほど柔らかくなり、周辺視野の動きが減ります。",
+   "ko": "양옆에서 실제 장면이 글로우를 덮는 정도입니다. 낮출수록 부드럽고 주변 시야의 움직임이 줄어듭니다.",
+   "es": "Cuánto cubre el escenario real el resplandor de las bandas laterales. Más bajo es más suave, con menos movimiento en la visión periférica.",
+   "fr": "Dans quelle mesure le décor réel recouvre la lueur des bandes latérales. Plus bas, c’est plus doux, avec moins de mouvement en vision périphérique.",
+   "de": "Wie stark die echte Szenerie den Schein in den Seitenbalken überdeckt. Niedriger ist weicher, mit weniger Bewegung im Augenwinkel.",
+   "pt-BR": "Quanto o cenário real cobre o brilho nas barras laterais. Mais baixo é mais suave, com menos movimento na visão periférica.",
+   "ru": "Насколько реальная сцена перекрывает подсветку по бокам. Ниже — мягче и меньше движения в периферийном зрении.",
+   "tr": "Gerçek sahnenin yan bantlardaki ışımayı ne kadar örttüğü. Düşük değer daha yumuşaktır ve çevresel görüşte daha az hareket olur."
+  },
+  {
    "zh": "两台电脑接在同一个局域网，这里会自动出现；也可以在下面手填它的 IP。首次使用需要配对。",
    "src": "qml/PcSourceDialog.qml",
    "zh-TW": "兩台電腦接在同一個區域網路，這裡會自動出現；也可以在下面手填它的 IP。首次使用需要配對。",
@@ -29498,6 +29512,20 @@
    "pt-BR": "Distância da parte de baixo",
    "ru": "Отступ снизу",
    "tr": "Alttan uzaklık"
+  },
+  {
+   "zh": "延展强度",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "延展強度",
+   "en": "Extension strength",
+   "ja": "延長の強さ",
+   "ko": "확장 강도",
+   "es": "Intensidad de la extensión",
+   "fr": "Intensité du prolongement",
+   "de": "Stärke der Verlängerung",
+   "pt-BR": "Intensidade da extensão",
+   "ru": "Сила продления",
+   "tr": "Uzatma gücü"
   },
   {
    "zh": "建筑/周期纹理稳流",
@@ -61687,6 +61715,20 @@
    "tr": "Kenar ve Maske Ağırlığı"
   },
   {
+   "zh": "边缘画面延展",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "邊緣畫面延展",
+   "en": "Extend scenery into edges",
+   "ja": "端に風景を延長",
+   "ko": "가장자리로 장면 확장",
+   "es": "Extender el escenario a los bordes",
+   "fr": "Prolonger le décor dans les bords",
+   "de": "Szenerie in die Ränder verlängern",
+   "pt-BR": "Estender o cenário às bordas",
+   "ru": "Продлевать сцену на края",
+   "tr": "Sahneyi kenarlara uzat"
+  },
+  {
    "zh": "边缘神盾（防果冻）",
    "src": "qml/NodePage.qml",
    "zh-TW": "邊緣神盾（防果凍）",
@@ -65493,6 +65535,20 @@
    "pt-BR": "Se o espelho falhar, o Veyra se conecta diretamente ao GitHub.",
    "ru": "При сбое зеркала Veyra подключится напрямую к GitHub.",
    "tr": "Yansı sunucu başarısız olursa Veyra doğrudan GitHub'a bağlanır."
+  },
+  {
+   "zh": "镜头移动时，把刚移出画面的真实场景接着显示在两侧，几秒后淡回光晕。只在原画帧上更新；小地图等固定界面不会进入两侧。",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "鏡頭移動時，把剛移出畫面的真實場景接著顯示在兩側，幾秒後淡回光暈。只在原畫幀上更新；小地圖等固定介面不會進入兩側。",
+   "en": "When the camera moves, real scenery that just left the picture keeps showing in the side bars, then fades back to the glow after a few seconds. Updated on real frames only; fixed HUD such as a minimap stays out of the bars.",
+   "ja": "カメラが動くと、画面から外れたばかりの実際の風景を両側に表示し、数秒後に光のにじみへ戻します。元のフレームでのみ更新し、ミニマップなどの固定 UI は両側に入りません。",
+   "ko": "카메라가 움직이면 방금 화면 밖으로 나간 실제 장면을 양옆에 이어서 보여 주고, 몇 초 뒤 글로우로 서서히 돌아갑니다. 원본 프레임에서만 갱신되며 미니맵 같은 고정 HUD는 양옆에 들어가지 않습니다.",
+   "es": "Cuando la cámara se mueve, el escenario real que acaba de salir de la imagen sigue visible en las bandas laterales y vuelve al resplandor tras unos segundos. Solo se actualiza con fotogramas reales; el HUD fijo, como un minimapa, no entra en las bandas.",
+   "fr": "Quand la caméra bouge, le décor réel qui vient de sortir de l’image reste visible dans les bandes latérales, puis revient à la lueur après quelques secondes. Mis à jour sur les images réelles uniquement ; l’ATH fixe, comme une mini-carte, reste hors des bandes.",
+   "de": "Bewegt sich die Kamera, bleibt echte Szenerie, die gerade das Bild verlassen hat, in den Seitenbalken sichtbar und blendet nach einigen Sekunden zum Schein zurück. Nur bei echten Bildern aktualisiert; feste HUD-Elemente wie eine Minikarte bleiben draußen.",
+   "pt-BR": "Quando a câmera se move, o cenário real que acabou de sair da imagem continua nas barras laterais e volta ao brilho após alguns segundos. Atualizado só em quadros reais; HUD fixo, como um minimapa, fica fora das barras.",
+   "ru": "Когда камера движется, реальная сцена, только что ушедшая за край кадра, продолжает показываться по бокам и через несколько секунд снова сменяется подсветкой. Обновляется только по настоящим кадрам; неподвижный HUD, например мини-карта, на края не попадает.",
+   "tr": "Kamera hareket ettiğinde resimden yeni çıkan gerçek sahne yan bantlarda görünmeye devam eder ve birkaç saniye sonra ışımaya geri döner. Yalnızca gerçek karelerde güncellenir; mini harita gibi sabit HUD bantlara girmez."
   },
   {
    "zh": "镜头转动速度不稳定。可以换个场景再试，或手动测死区。",

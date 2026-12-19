@@ -29,6 +29,12 @@ struct PreviewView {
     static constexpr int kAdaptiveClassic=0,kAdaptiveComfort=1;
     int adaptiveProfile=kAdaptiveClassic,adaptiveCentre=25,adaptiveSoften=50;
     int balancedStretch=50;
+    // Ambient edges: real scenery history in the side bars (边缘画面延展, EdgeHistory).
+    // Off by default; edgeHistoryStrength is its opacity over the glow in percent.
+    static constexpr int kEdgeHistoryStrengthMin=10,kEdgeHistoryStrengthMax=100;
+    bool edgeHistory=false;
+    int edgeHistoryStrength=kEdgeHistoryStrengthMax;
+    static int clampEdgeHistoryStrength(int v){return std::clamp(v,kEdgeHistoryStrengthMin,kEdgeHistoryStrengthMax);}
     unsigned quarterTurns()const {
         const int angle=((rotationDegrees%360)+360)%360;
         return ((angle%90==0?unsigned(angle/90):0)+userQuarterTurns)%4;
@@ -147,6 +153,15 @@ struct PreviewView {
         }
         const float scale=(mode==2?std::max(cw/virtualW,ch/orientedH):std::min(cw/virtualW,ch/orientedH))*viewZoom;
         return {virtualW*scale,orientedH*scale};
+    }
+    // Ambient edges with the scenery history: how far the widest side bar reaches
+    // past the picture, in picture widths (0 = no side bars to fill). Native,
+    // unrotated presentation only; the bars must be at least 4 px each.
+    float edgeHistoryBarExtent(float cw,float ch,float iw,float ih)const{
+        if(mode!=kAmbientEdgesMode||!edgeHistory||quarterTurns()!=0||cw<=0||ch<=0)return 0.0f;
+        const auto [rw,rh]=renderedSize(cw,ch,iw,ih);
+        if(!(rw>0)||!(rh>0)||rw+8.0f>=cw)return 0.0f;
+        return std::max(.5f*(cw/rw-1.0f),0.0f)+std::abs(centerX-.5f);
     }
     std::pair<float,float> sourcePoint(float x,float y,float cw,float ch,float iw,float ih)const{
         if(cw<=0||ch<=0||iw<=0||ih<=0)return {-1.0f,-1.0f};

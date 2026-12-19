@@ -644,6 +644,9 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(int adaptiveProfile READ adaptiveProfile WRITE setAdaptiveProfile NOTIFY compareChanged)
     Q_PROPERTY(int adaptiveCentre READ adaptiveCentre WRITE setAdaptiveCentre NOTIFY compareChanged)
     Q_PROPERTY(int adaptiveSoften READ adaptiveSoften WRITE setAdaptiveSoften NOTIFY compareChanged)
+    // Ambient edges: real scenery history in the side bars (off by default) and its strength %.
+    Q_PROPERTY(bool edgeHistory READ edgeHistory WRITE setEdgeHistory NOTIFY compareChanged)
+    Q_PROPERTY(int edgeHistoryStrength READ edgeHistoryStrength WRITE setEdgeHistoryStrength NOTIFY compareChanged)
     // Measured audio/video skew of a live source (ms); unknown otherwise.
     Q_PROPERTY(double audioSkewMs READ audioSkewMs NOTIFY telemetryChanged)
     Q_PROPERTY(bool audioSkewKnown READ audioSkewKnown NOTIFY telemetryChanged)
@@ -1540,6 +1543,10 @@ public:
     void setAdaptiveCentre(int value);
     int adaptiveSoften() const;
     void setAdaptiveSoften(int value);
+    bool edgeHistory() const;
+    void setEdgeHistory(bool value);
+    int edgeHistoryStrength() const;
+    void setEdgeHistoryStrength(int value);
     double audioSkewMs() const;
     bool audioSkewKnown() const;
     QString exportSizeEstimate() const;

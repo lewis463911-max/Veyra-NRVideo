@@ -296,6 +296,10 @@ bool VideoPresenter::open(gfx::D3D12DeviceContext& ctx,HWND window,pipeline::Enh
     inc_=ctx.device()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);if(!refresh(ctx.device()))return false;
     veyra::log::info("present-copy",std::format("enabled={} format={} extent={}x{} (GPU-only final composition; no pixel readback)",copyBeforePresent_,unsigned(graph.outputFormat()),sink_.bufferWidth(),sink_.bufferHeight()));
     for(unsigned i=0;i<pipeline::kOutputPoolSlots;++i)pipeline::makeSrv(ctx.device(),i<2?graph.videoFrameResource(i):graph.generatedFrameResource(i-2),graph.outputFormat(),{pass_.heap->GetCPUDescriptorHandleForHeapStart().ptr+size_t(i)*pass_.increment});
+    // Ambient edges' scenery history reads the two real-frame slots of this graph.
+    // Its GPU objects are only created once the option is used.
+    edgeHistory_.bind(ctx.device(),graph.videoFrameResource(0),graph.videoFrameResource(1),graph.outputFormat(),graph.workWidth(),graph.workHeight());
+    edgeHistoryKey_=edgeHistoryFrameId_=~0ull;edgeHistoryRan_=false;
     for(unsigned i=0;i<4;++i){
         auto* ref=i<2?graph.sourceReference(i):graph.baseReference(i-2);
         boundComparisonRefs_[i]=ref;
@@ -579,6 +583,13 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const bool ambientEdges=view.mode==PreviewView::kAmbientEdgesMode&&widthRatio==1.0f&&!sink_.xess()&&
         ensureAmbientPass(ctx,graph);
     auto* blitState=comfort.active()?comfortBlit_.Get():widthRatio!=1.0f?adaptiveBlit_.Get():ambientEdges?ambientBlit_.Get():pass_.pso.Get();
+    // Optional real scenery over the glow (边缘画面延展): native, unrotated, no
+    // comparison. If its passes cannot be created the plain glow stays; the
+    // user's setting is left as it is.
+    const float edgeHistoryExtent=ambientEdges&&!comparison?
+        view.edgeHistoryBarExtent(float(rc.right),float(rc.bottom),float(graph.workWidth()),float(graph.workHeight())):0.0f;
+    const bool edgeHistoryOn=edgeHistoryExtent>0.0f&&edgeHistory_.ensure(graph.outputFormat());
+    if(!edgeHistoryOn)edgeHistoryRan_=false;
     auto hdrBaseline=graph.hdrCurve();
     const auto& metadataBaseline=graph.hdrMetadata();
     const bool needsDisplayPeak=hdrBaseline.enabled||(metadataBaseline.enabled&&
@@ -896,6 +907,20 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         if(probePending_&&pipeline::fenceComplete(fence,probeFenceValue_))publishLiveCoverage(hdrCurve,identity);
         liveCoverage_={};
     } else {
+    // The scenery history advances once per real source frame, never on a
+    // generated one: the slot's producer fence and the source frame id identify
+    // the frame, so a re-blit, a retained repaint or a prepared-then-replaced
+    // present of the same frame does not run it twice (a repeat that slips through
+    // is caught on the GPU as a duplicate and does not advance the history).
+    // Generated presents reuse the bars of the latest real frame.
+    if(edgeHistoryOn&&!generated&&slot<2){
+        const uint64_t key=(graph.presentationReadyFence(slot,false)<<1)|uint64_t(slot);
+        if(key!=edgeHistoryKey_||identity.sourceFrameId!=edgeHistoryFrameId_){
+            edgeHistoryKey_=key;edgeHistoryFrameId_=identity.sourceFrameId;
+            edgeHistory_.update(list,slot,source,graph.hdrOutput()&&!graph.hdr10Output(),!edgeHistoryRan_,edgeHistoryExtent);
+            edgeHistoryRan_=true;
+        }
+    }
     D3D12_RESOURCE_BARRIER barriers[2]{};
     for(auto& b:barriers){b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;b.Transition.StateBefore=D3D12_RESOURCE_STATE_COMMON;b.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;}
     barriers[0].Transition.pResource=source;barriers[0].Transition.StateAfter=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
@@ -1019,6 +1044,22 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     if(doviTable_)list->SetGraphicsRootConstantBufferView(2,doviTable_->GetGPUVirtualAddress()+UINT64(doviTableBound_)*kDoviTableSlotBytes);
     list->SetGraphicsRootDescriptorTable(1,{pass_.heap->GetGPUDescriptorHandleForHeapStart().ptr+size_t(slot+(generated?2:0))*pass_.increment});
     list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);list->DrawInstanced(3,1,0,0);
+    if(edgeHistoryOn&&edgeHistoryRan_){
+        // Scissor the composite to the two side bars (buffer pixels, one pixel of
+        // overlap; the shader leaves the picture alone), then restore the blit.
+        const float bw=float(sink_.bufferWidth()),toBuffer=bw/float(rc.right);
+        const float pictureLeft=(rc.right*.5f-view.centerX*renderW)*toBuffer;
+        const float pictureRight=(rc.right*.5f+(1.0f-view.centerX)*renderW)*toBuffer;
+        const LONG bufferW=LONG(sink_.bufferWidth()),bufferH=LONG(sink_.bufferHeight());
+        const D3D12_RECT leftBar{0,0,std::clamp(LONG(std::ceil(pictureLeft))+1,LONG(0),bufferW),bufferH};
+        const D3D12_RECT rightBar{std::clamp(LONG(std::floor(pictureRight))-1,LONG(0),bufferW),0,bufferW,bufferH};
+        edgeHistory_.compose(list,dims,float(view.edgeHistoryStrength)/100.0f,leftBar,rightBar);
+        list->SetDescriptorHeaps(1,heaps);list->SetGraphicsRootSignature(pass_.rootSig.Get());list->SetPipelineState(blitState);
+        list->SetGraphicsRoot32BitConstants(0,20,dims,0);
+        if(doviTable_)list->SetGraphicsRootConstantBufferView(2,doviTable_->GetGPUVirtualAddress()+UINT64(doviTableBound_)*kDoviTableSlotBytes);
+        list->SetGraphicsRootDescriptorTable(1,{pass_.heap->GetGPUDescriptorHandleForHeapStart().ptr+size_t(slot+(generated?2:0))*pass_.increment});
+        list->RSSetScissorRects(1,&rect);
+    }
     // The probe must run whenever something consumes it, not only while the
     // statistics panel is open.
     //
@@ -1559,6 +1600,7 @@ void VideoPresenter::close(){
     peakHistogram_.Reset();peakHistogramReadback_.Reset();contentPeak_.reset();contentPeakNits_=0.0;contentPeakKnown_=false;contentPeakLoggedNits_=0.0;contentPeakSkippedLogged_=false;doviGuardOverflow_=0;doviGuardSamples_=0;
     probeStats_.Reset();probeReadback_.Reset();probeCpuViews_.Reset();probePass_={};probePending_=false;probeFailed_=false;probeNext_={};probeCurve_={};probeIdentity_={};liveCoverage_={};pass_={};frameStats_.resetPass();overlayCompositor_.reset();boundComparisonRefs_={};
     adaptiveBlit_.Reset();adaptiveMotionPass_={};adaptivePassesAttempted_=false;ambientBlit_.Reset();ambientPassAttempted_=false;comfortBlit_.Reset();comfortPassAttempted_=false;
+    edgeHistory_=EdgeHistory{};edgeHistoryKey_=edgeHistoryFrameId_=~0ull;edgeHistoryRan_=false;
     presentMotionPass_={};presentMotion_={};previousXessWidth_=previousXessHeight_=0;
     amdObjectDepthPass_={};amdObjectDepth_={};amdObjectDepthEnabled_=false;amdObjectDepthView_=-1;
     presentationRing_.shutdown();presentationFence_.Reset();presentationQueue_.Reset();
