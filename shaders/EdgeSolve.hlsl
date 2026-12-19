@@ -92,9 +92,11 @@ void main(uint thread : SV_GroupIndex)
     const bool cut = reset || (quality.x > CUT_COST && quality.z > CUT_COST);
     uint flags = cut ? FLAG_CUT : 0u;
     const float2 canvasSize = float2(ec1.xy);
+    // Pass 1: each edge's refined motion and whether its match is trustworthy.
+    float2 motion[2];
+    bool locked[2];
     [unroll] for (uint e = 0; e < 2; ++e) {
         const uint root = e * 128;
-        float4 track = stateTex[uint2(e ? STATE_EDGE_R : STATE_EDGE_L, 0)];
         const int index = int(bestIndex[root]);
         const int2 cell = int2(index % REFINE_W, index / REFINE_W);
         const float centreCost = bestCost[root];
@@ -107,26 +109,46 @@ void main(uint thread : SV_GroupIndex)
         const float2 shiftHalf = float2(centre + cell - REFINE_R) + sub;
         const float ratio = e ? quality.w : quality.y;
         const bool border = (e ? zero.w : zero.z) > 0.5;
-        const bool reliable = !cut && !border && ratio < RELIABLE_RATIO && centreCost < RELIABLE_COST;
+        locked[e] = !cut && !border && ratio < RELIABLE_RATIO && centreCost < RELIABLE_COST;
+        motion[e] = shiftHalf * 2.0;              // half texel = 2 canvas texels
+        if (length(motion[e]) < MOTION_DEADZONE) motion[e] = 0;
+        if (e) trackState.w = centreCost; else trackState.z = centreCost;
+    }
+    // Pass 2: only a camera turn or pan moves both edges the same way. Driving
+    // forward or back moves them apart (or together), and parallax or a car
+    // crossing one edge makes them disagree; there the world cannot be shifted
+    // into the bars without smearing, so the canvases are frozen and, after a
+    // few such frames, dropped so the bars fall back to the ambient glow.
+    const float fastest = max(length(motion[0]), length(motion[1]));
+    const bool still = fastest == 0;
+    const bool coherent = length(motion[0] - motion[1]) <= PAN_AGREEMENT * fastest + PAN_SLACK;
+    const bool pan = locked[0] && locked[1] && (still || coherent);
+    float4 panState = stateTex[uint2(STATE_DEBUG, 0)];
+    panState.x = (pan || cut) ? 0 : panState.x + 1;   // frames without a usable pan
+    stateTex[uint2(STATE_DEBUG, 0)] = panState;
+    const bool drop = panState.x >= NONPAN_DROP;
+    [unroll] for (uint e = 0; e < 2; ++e) {
+        float4 track = stateTex[uint2(e ? STATE_EDGE_R : STATE_EDGE_L, 0)];
         float run = e ? trackState.y : trackState.x;
         float valid = e ? frameState.z : frameState.y;
         if (cut) {
             track.zw = 0; run = 0; valid = frame;
-        } else if (reliable) {
-            track.zw = shiftHalf * 2.0;           // half texel = 2 canvas texels
-            if (length(track.zw) < MOTION_DEADZONE) track.zw = 0;
+        } else if (pan) {
+            track.zw = motion[e];
             track.xy = float2(WrapOffset(track.x - track.z, canvasSize.x),
                               WrapOffset(track.y - track.w, canvasSize.y));
             run = 0;
             flags |= e ? FLAG_RELIABLE_R : FLAG_RELIABLE_L;
         } else {
-            track.zw *= 0.5;                      // let the prediction relax towards still
+            // Keep the search centred on what this edge saw when it locked, but
+            // do not move the world offsets and do not write the canvases.
+            track.zw = locked[e] ? motion[e] : track.zw * 0.5;
             run += 1;
-            if (run > UNRELIABLE_RUN) valid = frame;
+            if (run > UNRELIABLE_RUN || drop) valid = frame;
         }
         stateTex[uint2(e ? STATE_EDGE_R : STATE_EDGE_L, 0)] = track;
-        if (e) { trackState.y = run; trackState.w = centreCost; frameState.z = valid; }
-        else   { trackState.x = run; trackState.z = centreCost; frameState.y = valid; }
+        if (e) { trackState.y = run; frameState.z = valid; }
+        else   { trackState.x = run; frameState.y = valid; }
     }
     frameState.x = frame;
     frameState.w = float(flags);

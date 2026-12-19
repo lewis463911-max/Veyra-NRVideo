@@ -73,7 +73,7 @@ RWTexture2D<float4> resolveR   : register(u12);
 #define STATE_COARSE_Q 4   // coarse cost L, ratio L, cost R, ratio R
 #define STATE_ZERO     5   // zero-shift cost L, R, coarse on border L, R
 #define STATE_TRACK    6   // unreliable run L, R, refine cost L, R
-#define STATE_DEBUG    7
+#define STATE_DEBUG    7   // x: frames without a usable pan (pan gate)
 
 #define FLAG_DUPLICATE 1u
 #define FLAG_RELIABLE_L 2u
@@ -100,13 +100,19 @@ static const int REFINE_W = 2 * REFINE_R + 1;
 static const int REFINE_COUNT = REFINE_W * REFINE_W;
 
 static const float DUPLICATE_COST = 0.006; // per-pixel mean |dL| of a repeated frame
-static const float RELIABLE_RATIO = 0.6;   // best / mean cost must be below this
+static const float RELIABLE_RATIO = 0.5;   // best / mean cost must be below this
 static const float RELIABLE_COST  = 0.10;
 static const float CUT_COST       = 0.14;
-static const int   UNRELIABLE_RUN = 8;      // frames without a lock before the history is dropped
+static const int   UNRELIABLE_RUN = 4;      // frames without a lock before the history is dropped
 // Motion below this (canvas texels/frame) counts as still, so estimate jitter
 // on a near-still camera does not walk the offsets and smear the edge.
 static const float MOTION_DEADZONE = 0.35;
+// Pan gate: the two edges' motions must agree to within this fraction of the
+// faster one (plus slack in canvas texels/frame), or the frame is not a pan.
+static const float PAN_AGREEMENT = 0.3;
+static const float PAN_SLACK = 0.75;
+// Real frames without a usable pan before the bars drop back to the glow.
+static const float NONPAN_DROP = 3;
 
 uint StateFlags() { return uint(stateTex[uint2(STATE_FRAME, 0)].w + 0.5); }
 

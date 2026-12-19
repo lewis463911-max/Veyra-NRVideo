@@ -27,9 +27,12 @@ namespace veyra::engine {
 
 class EdgeHistory {
 public:
-    // Fixed tuning (the fork's defaults). The bottom-left exclusion rect keeps a
+    // Fixed tuning. Hold and fade are short (about 0.7 s each at 30 fps) so
+    // scenery that is no longer being tracked leaves the bars quickly; the
+    // fork's 90 / 150 held stale, smeared patches for several seconds. The
+    // bottom-left exclusion rect keeps a
     // GTA-style minimap out of the canvases where the learned mask cannot see it.
-    static constexpr float kHoldFrames=90,kFadeFrames=150;     // real frames
+    static constexpr float kHoldFrames=20,kFadeFrames=20;     // real frames
     static constexpr float kBlurNear=0.5f,kBlurFar=7.0f;        // canvas texels
     static constexpr float kBand=0.30f,kMaskThreshold=0.35f;
     static constexpr std::array<float,4> kExclude0{0.0f,0.78f,0.20f,1.0f};
