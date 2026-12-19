@@ -143,6 +143,26 @@ jobs:
           python -m pip install --no-deps --only-binary=:all: --target C:\cuda-hdr nvidia-cuda-runtime-cu12==12.8.90
           if (-not (Test-Path C:\cuda-hdr\nvidia\cuda_runtime\include\cuda.h)) { throw 'cuda.h missing' }
 
+      - name: Stage ONNX Runtime DirectML headers (RIFE, DirectML VFG)
+        run: |
+          # Headers only (the DLLs load at run time from runtime/vfg-dml); without them the
+          # DirectML VFG / RIFE backends compile to stubs. Same versions as docs/RIFE_DIRECTML.md.
+          $root = Join-Path $env:GITHUB_WORKSPACE 'deps\ort-dml'
+          $pkgs = @(
+            @{ id = 'microsoft.ml.onnxruntime.directml'; ver = '1.24.4'; sha = '57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681'; dir = 'ort' },
+            @{ id = 'microsoft.ai.directml'; ver = '1.15.4'; sha = '4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9'; dir = 'dml' }
+          )
+          foreach ($p in $pkgs) {
+            $zip = Join-Path $env:RUNNER_TEMP "$($p.id).$($p.ver).zip"
+            Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/$($p.id)/$($p.ver)/$($p.id).$($p.ver).nupkg" -OutFile $zip
+            $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+            if ($hash -ne $p.sha) { throw "$($p.id) $($p.ver) SHA-256 mismatch: $hash" }
+            Expand-Archive -Path $zip -DestinationPath (Join-Path $root $p.dir) -Force
+          }
+          foreach ($f in 'ort\build\native\include\dml_provider_factory.h', 'dml\include\DirectML.h') {
+            if (-not (Test-Path (Join-Path $root $f))) { throw "missing $f" }
+          }
+
       - name: Configure (preset x64-release)
         run: |
           cmake --preset x64-release -B C:\b `
