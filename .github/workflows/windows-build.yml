@@ -35,6 +35,8 @@ env:
   VCPKG_COMMIT: 30ef65cad98f08e7197c9a1656fbd871bcb72f2d   # = vcpkg.json builtin-baseline
   QT_VERSION: '6.8.3'
   CARGO_C_VERSION: '0.10.26'
+  SCCACHE_VERSION: 'v0.21.0'
+  SCCACHE_SHA256: '1a2b19e68170ce500784a9d252c2a63eeca37fe5649bccb6a6bc681072241a34'
 
 jobs:
   build:
@@ -163,9 +165,40 @@ jobs:
             if (-not (Test-Path (Join-Path $root $f))) { throw "missing $f" }
           }
 
+      # Compile cache for branch builds: a small change then recompiles only the
+      # files it touches. Tag (release) builds stay clean, without the cache.
+      - name: Fetch sccache ${{ env.SCCACHE_VERSION }}
+        if: github.ref_type != 'tag'
+        run: |
+          $name = "sccache-$env:SCCACHE_VERSION-x86_64-pc-windows-msvc"
+          $zip = Join-Path $env:RUNNER_TEMP "$name.zip"
+          Invoke-WebRequest -Uri "https://github.com/mozilla/sccache/releases/download/$env:SCCACHE_VERSION/$name.zip" -OutFile $zip
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          if ($hash -ne $env:SCCACHE_SHA256) { throw "sccache SHA-256 mismatch: $hash" }
+          Expand-Archive -Path $zip -DestinationPath C:\sccache-bin -Force
+          Copy-Item "C:\sccache-bin\$name\sccache.exe" C:\sccache-bin\sccache.exe
+          "SCCACHE_DIR=C:\sccache" | Add-Content $env:GITHUB_ENV
+          "SCCACHE_CACHE_SIZE=4G" | Add-Content $env:GITHUB_ENV
+          "SCCACHE_IDLE_TIMEOUT=0" | Add-Content $env:GITHUB_ENV
+          "VEYRA_COMPILER_LAUNCHER=C:/sccache-bin/sccache.exe" | Add-Content $env:GITHUB_ENV
+
+      - name: Restore compile cache
+        if: github.ref_type != 'tag'
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: C:\sccache
+          key: sccache-${{ env.SCCACHE_VERSION }}-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            sccache-${{ env.SCCACHE_VERSION }}-${{ github.ref_name }}-
+            sccache-${{ env.SCCACHE_VERSION }}-
+
       - name: Configure (preset x64-release)
         run: |
-          cmake --preset x64-release -B C:\b `
+          $launcher = @()
+          if ($env:VEYRA_COMPILER_LAUNCHER) {
+            $launcher = @("-DCMAKE_C_COMPILER_LAUNCHER=$env:VEYRA_COMPILER_LAUNCHER", "-DCMAKE_CXX_COMPILER_LAUNCHER=$env:VEYRA_COMPILER_LAUNCHER")
+          }
+          cmake --preset x64-release -B C:\b @launcher `
             -DVEYRA_BUILD_QML_UI=ON `
             -DVEYRA_ENABLE_EXPERIMENTAL_DLSSNR=ON `
             "-DVEYRA_DLSS_SDK_ROOT=$((Resolve-Path third_party_local/nvidia/DLSS_SDK_310.9.16).Path)" `
@@ -180,6 +213,14 @@ jobs:
           cmake --build C:\b --parallel --target veyra_qml_ui veyra_virtualcam_components
           $shaders = ninja -C C:\b -t targets all | ForEach-Object { ($_ -split ':')[0] } | Where-Object { $_ -match '^veyra_shader_' } | Sort-Object -Unique
           if ($shaders) { cmake --build C:\b --parallel --target @shaders }
+          if ($env:VEYRA_COMPILER_LAUNCHER) { C:\sccache-bin\sccache.exe --show-stats }
+
+      - name: Save compile cache
+        if: always() && github.ref_type != 'tag' && env.VEYRA_COMPILER_LAUNCHER != ''
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: C:\sccache
+          key: sccache-${{ env.SCCACHE_VERSION }}-${{ github.ref_name }}-${{ github.run_id }}
 
       - name: Stage portable package
         run: |
