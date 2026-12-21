@@ -1268,7 +1268,7 @@ QVariantMap QmlPlayerBridge::videoDenoiseParams() const {
     const auto& values=node?node->videoDenoise:defaults;
     return {{"luma",values.luma},{"chroma",values.chroma},{"sharpChroma",values.sharpChroma?1.0:0.0},
             {"deblock",values.deblock},{"deband",values.deband},{"sharpen",values.sharpen},
-            {"autoRange",values.autoRange?1.0:0.0}};
+            {"autoRange",values.autoRange?1.0:0.0},{"devignette",values.devignette}};
 }
 
 bool QmlPlayerBridge::setVideoDenoiseStrength(const QString& channel,double value) {
@@ -1283,6 +1283,7 @@ bool QmlPlayerBridge::setVideoDenoiseStrength(const QString& channel,double valu
     else if(channel==QLatin1String("deband"))controls.deband=float(value);
     else if(channel==QLatin1String("sharpen"))controls.sharpen=float(value);
     else if(channel==QLatin1String("autoRange"))controls.autoRange=value>=0.5;
+    else if(channel==QLatin1String("devignette"))controls.devignette=float(value);
     else return false;
     if(controls==before)return true;
     const bool wasValid=chainValid();

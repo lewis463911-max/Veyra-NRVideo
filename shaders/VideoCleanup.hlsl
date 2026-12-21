@@ -21,6 +21,16 @@
 //             white, so flat areas and hard edges get less than fine texture.
 //             High strengths still leave a thin light/dark rim on hard edges.
 //             Pixels that deblock or deband just smoothed are not sharpened.
+//   vignette - divides out the screen-edge darkening a game multiplies into
+//             every frame. Its shape is learned on the CPU while playing
+//             (pipeline/VignetteEstimator.h) as a natural-log gain
+//                 c0 x^2 + c1 y^2 + c2 x^4 + c3 y^4 + c4 x^2 y^2 + c5 x^6 + c6 y^6
+//             with x, y in [-1, 1],
+//             and `vignetteRemoval` says how much of it to take away. It is a
+//             plain multiply of linear light, so hue, saturation and HDR
+//             highlights keep their ratios. Only darkening is removed, capped at
+//             3.3x. The gain is applied first and to every neighbour sample the
+//             other steps read, so their decisions see the corrected picture.
 Texture2D<float4> Input : register(t0);
 RWTexture2D<float4> Output : register(u0);
 cbuffer Params : register(b0) {
@@ -30,7 +40,22 @@ cbuffer Params : register(b0) {
     float sharpen;
     float hdrWorking;
     float2 reserved;
+    float4 vignetteA;        // c0..c3
+    float3 vignetteB;        // c4..c6
+    float vignetteRemoval;   // 0 = off
 };
+
+// Set once per pixel in main(): the vignette is smooth, so the gain at this
+// pixel stands for every neighbour the steps below read (all within 64 px).
+static float gVignetteGain = 1.0;
+
+float VignetteGain(int2 at) {
+    const float2 n = (float2(at) + 0.5) / float2(extent) * 2.0 - 1.0;
+    const float2 q = n * n;
+    const float logGain = dot(vignetteA, float4(q.x, q.y, q.x * q.x, q.y * q.y)) +
+        dot(vignetteB, float3(q.x * q.y, q.x * q.x * q.x, q.y * q.y * q.y));
+    return exp(-vignetteRemoval * clamp(logGain, -1.2, 0.0));
+}
 
 static const float3 Luma709 = float3(0.2126, 0.7152, 0.0722);
 
@@ -57,7 +82,8 @@ float3 Encode3(float3 c) { return float3(Encode(c.r), Encode(c.g), Encode(c.b));
 float EncodeLuma(float3 c) { return Encode(dot(c, Luma709)); }
 
 float4 Fetch(int2 p) {
-    return Input.Load(int3(clamp(p, int2(0, 0), int2(extent) - 1), 0));
+    const float4 v = Input.Load(int3(clamp(p, int2(0, 0), int2(extent) - 1), 0));
+    return float4(v.rgb * gVignetteGain, v.a);
 }
 
 float Hash(uint2 p, uint salt) {
@@ -101,7 +127,9 @@ float3 DeblockAxis(int2 at, bool vertical, float codeStep, out float amount) {
 void main(uint3 id : SV_DispatchThreadID) {
     const int2 at = int2(id.xy);
     if (any(id.xy >= extent)) return;
-    const float4 source = Input.Load(int3(at, 0));
+    [branch] if (vignetteRemoval > 0.0) gVignetteGain = VignetteGain(at);
+    float4 source = Input.Load(int3(at, 0));
+    source.rgb *= gVignetteGain;
     const float codeStep = hdrWorking > 0.5 ? 1.0 / 1023.0 : 1.0 / 255.0;
     float3 color = source.rgb;
     float smoothed = 0.0;

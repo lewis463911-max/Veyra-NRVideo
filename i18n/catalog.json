@@ -18552,6 +18552,34 @@
    "tr": "Karartma Güvenlik Üst Sınırı (EV)"
   },
   {
+   "zh": "去除暗角",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去除暗角",
+   "en": "Remove vignette",
+   "ja": "周辺減光の除去",
+   "ko": "비네트 제거",
+   "es": "Quitar viñeta",
+   "fr": "Supprimer le vignettage",
+   "de": "Vignette entfernen",
+   "pt-BR": "Remover vinheta",
+   "ru": "Убрать виньетку",
+   "tr": "Vinyet kaldır"
+  },
+  {
+   "zh": "游戏时自动学习画面四周的暗角形状并提亮回去，约一分钟后生效；数值为去除比例",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "遊戲時自動學習畫面四周的暗角形狀並提亮回去，約一分鐘後生效；數值為去除比例",
+   "en": "Learns the game's darkened screen edges while you play and brightens them back, after about a minute; the value is how much is removed",
+   "ja": "プレイ中に画面周辺の減光の形を自動で学習して明るく戻します。約 1 分後に有効になります。値は除去する割合です",
+   "ko": "플레이 중 화면 가장자리의 어두워짐을 자동으로 학습해 다시 밝힙니다. 약 1분 후 적용되며 값은 제거 비율입니다",
+   "es": "Aprende mientras juegas cómo el juego oscurece los bordes y los vuelve a aclarar tras un minuto aprox.; el valor es cuánto se quita",
+   "fr": "Apprend en jouant l'assombrissement des bords de l'écran et les ré-éclaircit après environ une minute ; la valeur indique la part retirée",
+   "de": "Lernt beim Spielen die abgedunkelten Bildränder und hellt sie nach etwa einer Minute wieder auf; der Wert gibt an, wie viel entfernt wird",
+   "pt-BR": "Aprende durante o jogo o escurecimento das bordas da tela e as clareia de volta após cerca de um minuto; o valor é quanto é removido",
+   "ru": "Во время игры изучает затемнение краёв экрана и осветляет их примерно через минуту; значение — доля удаляемого",
+   "tr": "Oynarken ekran kenarlarındaki kararmayı öğrenir ve yaklaşık bir dakika sonra geri aydınlatır; değer ne kadarının kaldırılacağıdır"
+  },
+  {
    "zh": "原分辨率对比度自适应锐化，细节越弱补得越多",
    "src": "qml/VideoDenoiseEditor.qml",
    "zh-TW": "原解析度對比度自適應銳化，細節越弱補得越多",

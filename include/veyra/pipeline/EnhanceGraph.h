@@ -4,6 +4,7 @@
 #include <optional>
 #include "veyra/engine/BackendRecovery.h"
 #include "veyra/pipeline/RangeGuard.h"
+#include "veyra/pipeline/VignetteEstimator.h"
 #include "veyra/pipeline/ColorGradeTables.h"
 #include "veyra/pipeline/ColorGradeInstance.h"
 #include "veyra/pipeline/AntiAliasPass.h"
@@ -143,6 +144,8 @@ struct EnhanceGraphDesc {
     bool guidedChroma() const { return videoDenoiseEnabled && videoDenoise.sharpChroma; }
     // Black-level guard (RangeGuard.h), also a clean-up node setting.
     bool autoRange() const { return videoDenoiseEnabled && videoDenoise.autoRange && !stillImage; }
+    // Vignette removal (VignetteEstimator.h): learns from moving pictures only.
+    bool devignette() const { return videoDenoiseEnabled && videoDenoise.devignette > 0 && !stillImage; }
     // Custom: static HDR output tuning (see HdrOutputTuning.h). Both blocks are
     // live: the curve reaches the present blit, the metadata the display.
     engine::HdrCurveSettings hdrCurve;
@@ -1356,6 +1359,7 @@ private:
     ComPtr<ID3D12Resource> videoCleanupScratch_;
     // One-way per graph: a new source or format rebuilds the graph.
     RangeGuard rangeGuard_;
+    VignetteEstimator vignette_;
     bool createVideoDenoise(uint32_t width,uint32_t height);
     // Indexed by anti-aliasing parameter ordinal, like the node Color instances.
     std::array<std::unique_ptr<AntiAliasPass>,engine::kMaxAntiAliasInstances> antiAliasPasses_{};
