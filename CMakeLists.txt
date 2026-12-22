@@ -200,6 +200,14 @@ target_include_directories(veyra_range_guard_tests PRIVATE ${CMAKE_CURRENT_SOURC
 target_compile_options(veyra_range_guard_tests PRIVATE /utf-8)
 add_test(NAME veyra_range_guard COMMAND veyra_range_guard_tests)
 
+# Vignette removal learner (video clean-up node): header-only fit on the same
+# 64x36 luma sample, checked offline against synthetic play.
+add_executable(veyra_vignette_estimator_tests tests/unit/VignetteEstimatorTests.cpp)
+target_compile_features(veyra_vignette_estimator_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_vignette_estimator_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(veyra_vignette_estimator_tests PRIVATE /utf-8)
+add_test(NAME veyra_vignette_estimator COMMAND veyra_vignette_estimator_tests)
+
 # Elgato 4K Pro tuning: device-name match and clean-up values, header-only.
 add_executable(veyra_elgato_4kpro_tests tests/unit/Elgato4KProTests.cpp)
 target_compile_features(veyra_elgato_4kpro_tests PRIVATE cxx_std_20)

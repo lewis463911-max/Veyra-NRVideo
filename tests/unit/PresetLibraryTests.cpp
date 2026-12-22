@@ -1858,6 +1858,23 @@ __declspec(noinline) void testVideoCleanupStorage() {
     *session=ChainSession::initial({});
     check(reader.save(*session)&&ChainSessionStore(sessionPath).load(*loaded)&&*loaded==*session,
           "video clean-up: turning clean-up off cannot resurrect the stored controls");
+
+    // Vignette removal: v39 / session v34, only when it is in use.
+    check(!VideoDenoiseSettings{.2f,.6f,false,0,0,0,false,1.01f}.valid(),"vignette removal: a strength above 1 is rejected");
+    auto vignette=settings;vignette.videoDenoise.devignette=.8f;
+    auto devignettePreset=cleanup;devignettePreset.name=L"Vignette";devignettePreset.chain=toChain(vignette);
+    PresetLibrary vignetteLibrary(scratch(L"video-devignette-library.v1"));vignetteLibrary.setIncludeBuiltins(false);
+    const auto vignettePath=std::filesystem::path(scratch(L"video-devignette-library.v1")).concat(L".vclean");
+    check(vignetteLibrary.load()&&vignetteLibrary.put(cleanup)&&readBytes(vignettePath).starts_with("VEYRA_PRESET_LIBRARY 38\n"),
+          "vignette removal: clean-up without it stays at v38");
+    check(vignetteLibrary.put(devignettePreset)&&readBytes(vignettePath).starts_with("VEYRA_PRESET_LIBRARY 39\n"),
+          "vignette removal: the library moves to v39 in the same sidecar");
+    PresetLibrary vignetteReopened(scratch(L"video-devignette-library.v1"));vignetteReopened.setIncludeBuiltins(false);
+    check(vignetteReopened.load()&&vignetteReopened.entries().size()==2&&vignetteReopened.entries().back()==devignettePreset,
+          "vignette removal: the strength survives reopening the library");
+    session=std::make_unique<ChainSession>(ChainSession::initial(vignette));
+    check(writer.save(*session)&&readBytes(next).starts_with("VEYRA_CHAIN_SESSION 34\n")&&
+          ChainSessionStore(sessionPath).load(*loaded)&&*loaded==*session,"vignette removal: the session stores and restores it");
 }
 
 __declspec(noinline) void testNrResidualStackStorage() {

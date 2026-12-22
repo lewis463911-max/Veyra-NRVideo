@@ -18552,6 +18552,34 @@
    "tr": "Karartma Güvenlik Üst Sınırı (EV)"
   },
   {
+   "zh": "去除暗角",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去除暗角",
+   "en": "Remove vignette",
+   "ja": "周辺減光の除去",
+   "ko": "비네트 제거",
+   "es": "Quitar viñeta",
+   "fr": "Supprimer le vignettage",
+   "de": "Vignette entfernen",
+   "pt-BR": "Remover vinheta",
+   "ru": "Убрать виньетку",
+   "tr": "Vinyet kaldır"
+  },
+  {
+   "zh": "自动识别游戏在画面上下边缘叠加的暗角并提亮回去，不改动左右两侧；数值为去除比例",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "自動辨識遊戲在畫面上下邊緣疊加的暗角並提亮回去，不更動左右兩側；數值為去除比例",
+   "en": "Finds the dark bands a game puts over the top and bottom of the picture and brightens them back; the sides are never changed. The value is how much is removed",
+   "ja": "ゲームが画面の上下に重ねる暗い帯を検出して明るく戻します。左右は変更しません。値は除去する割合です",
+   "ko": "게임이 화면 위아래에 덧씌우는 어두운 띠를 찾아 다시 밝힙니다. 좌우는 바꾸지 않으며 값은 제거 비율입니다",
+   "es": "Detecta las bandas oscuras que el juego añade arriba y abajo y las vuelve a aclarar; los lados no cambian. El valor es cuánto se quita",
+   "fr": "Détecte les bandes sombres que le jeu ajoute en haut et en bas et les ré-éclaircit ; les côtés ne changent jamais. La valeur indique la part retirée",
+   "de": "Erkennt die dunklen Streifen, die ein Spiel oben und unten über das Bild legt, und hellt sie wieder auf; die Seiten bleiben unverändert. Der Wert gibt an, wie viel entfernt wird",
+   "pt-BR": "Detecta as faixas escuras que o jogo coloca em cima e embaixo da imagem e as clareia de volta; as laterais nunca mudam. O valor é quanto é removido",
+   "ru": "Находит тёмные полосы, которые игра накладывает сверху и снизу, и осветляет их; боковые края не меняются. Значение — доля удаляемого",
+   "tr": "Oyunun görüntünün üstüne ve altına koyduğu koyu bantları bulur ve geri aydınlatır; yanlar hiç değişmez. Değer ne kadarının kaldırılacağıdır"
+  },
+  {
    "zh": "原分辨率对比度自适应锐化，细节越弱补得越多",
    "src": "qml/VideoDenoiseEditor.qml",
    "zh-TW": "原解析度對比度自適應銳化，細節越弱補得越多",

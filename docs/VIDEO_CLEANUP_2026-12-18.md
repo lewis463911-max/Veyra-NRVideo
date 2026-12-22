@@ -42,3 +42,36 @@ capture buffer to Minimum (1 buffer, next connect). The card lists the vendor li
 (10-bit HDR only at 2160p60; 1440p144 / 1080p240 are SDR), console RGB range / DSC
 advice, pass-through and the PCIe lane note. Checks: `veyra_elgato_4kpro` (21 checks,
 built and run with g++ on Linux); the bridge and QML rely on the Windows CI build.
+
+## Vignette removal (2026-12-21, reworked 2026-12-22)
+
+GTA lays a darkening over the top and bottom of the picture in some situations. The
+clean-up node's "Remove vignette" slider (0 = off, default) finds it while you play and
+divides it back out in linear light before NR and frame generation.
+
+- Learning (`include/veyra/pipeline/VignetteEstimator.h`): the darkening is a
+  multiplicative gain, i.e. an offset in log brightness. The estimator uses the 64x36 luma
+  sample EnhanceGraph already takes for scene/cadence analysis (no GPU readback, no extra
+  wait). Every 30 frames it fits c1 y^2 + c2 y^4 + c3 y^6 with all c <= 0 to the log
+  brightness differences between vertical neighbours.
+- First real session (2026-12-22): the first version also fitted the left/right sides and
+  corners. The dark car and road in the middle of every frame looked like brighter sides,
+  and the sides were brightened by up to 3.3x. The model now depends on height only, can
+  only get darker towards the edge, and is scaled down to the weaker of the separately
+  fitted top and bottom, so a dark road alone gives little correction.
+- Ignored: points that never change (HUD, minimap, letterbox), near-black and clipped
+  codes, pairs near the middle row, and hard edges (rejected around the current prediction
+  so they do not bias the fit). Evidence fades with about 4 s of daylight play.
+- Correction (`shaders/VideoCleanup.hlsl`): gain = exp(-removal * clamp(logGain, -1.2, 0));
+  it only brightens (at most 3.3x) and also applies to every neighbour tap of
+  deblock/deband/sharpen. A still picture learns nothing and keeps the last shape.
+- Log: `[devignette] applied top/bottom edge=..% threeQuarters=..% fitted top=..%
+  bottom=..% agreement=..` when first ready and every 120 frames.
+- Limits: in simulated play the correction needs 10 to 20 s to let go after the darkening
+  disappears; a strongly dark road (0.8 in log brightness) still gave up to 15% too much
+  brightening at the edge; HUD over the bands is brightened with them.
+- Storage: library v39 / session v34 in the `.vclean` sidecar, only when the slider is
+  above 0, so older builds still read files that do not use it.
+- Checks: `veyra_vignette_estimator` (synthetic play: HDR/SDR bands, minimap, dark car,
+  dark road, no bands, bands disappearing, still picture) and new cases in
+  `veyra_preset_library` (built and run on Linux).

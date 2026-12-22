@@ -72,4 +72,5 @@ ColumnLayout {
     StrengthRow { channel: "deblock"; label: qsTr("去块"); hint: qsTr("柔化串流画面平坦区域的 8×8 压缩方块") }
     StrengthRow { channel: "deband"; label: qsTr("去色带"); hint: qsTr("平滑天空、雾气和暗部渐变中的色带") }
     StrengthRow { channel: "sharpen"; label: qsTr("自适应锐化"); hint: qsTr("原分辨率对比度自适应锐化，细节越弱补得越多") }
+    StrengthRow { channel: "devignette"; label: qsTr("去除暗角"); hint: qsTr("自动识别游戏在画面上下边缘叠加的暗角并提亮回去，不改动左右两侧；数值为去除比例") }
 }
