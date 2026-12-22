@@ -181,8 +181,11 @@ private:
     std::atomic<uint64_t> serial_{0};
 };
 
-// Layer 0 = classic subtitles (SRT/ASS/PGS/LiveASR), Layer 1 = GameSub HUD (Radio/NPC/Lyrics/Police).
+// Layer 0 = the collectibles companion panel (display only: never in recordings, replay or
+// the virtual camera), Layer 1 = classic subtitles (SRT/ASS/PGS/LiveASR),
+// Layer 2 = GameSub HUD (Radio/NPC/Lyrics/Police). Later layers are drawn on top.
 struct OverlayStack {
+    GpuOverlayMailbox companion;
     GpuOverlayMailbox subtitles;
     GpuOverlayMailbox gameSubHud;
 };

@@ -11,9 +11,11 @@
 // Engine thread: record/submitted/discarded. Any thread: start/stop/sessionEnded/status.
 // Kept free of Qt-sensitive names: EngineController.h is included after Qt.
 #include "veyra/engine/PresentCapture.h"
+#include "veyra/engine/ScreenText.h"
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace veyra::engine {
 
@@ -23,6 +25,9 @@ struct ScreenTextOptions {
     bool centeredOnly=true;      // subtitles: keep only the centred block of words
     std::wstring language=L"en"; // BCP-47 language of the text on screen
     uint32_t intervalMs=250;     // time between reads
+    // Not a subtitle: every word of the region goes to ScreenTextStatus::passes as read, and
+    // nothing is settled into a line. The worker then runs below normal priority.
+    bool wordsOnly=false;
     bool operator==(const ScreenTextOptions&) const=default;
 };
 
@@ -40,6 +45,8 @@ struct ScreenTextStatus {
     // after cleanup (before it settles; empty: none) and how many words the OCR returned.
     std::wstring reading;
     uint32_t words=0;
+    // wordsOnly: the words of the last read, once per way of preparing the picture.
+    std::shared_ptr<const std::vector<std::vector<screentext::Word>>> passes;
 };
 // Diagnostics: with the environment variable VEYRA_SCREEN_TEXT_DEBUG set, every read's
 // words and a few images of the read area go to logs/screen-text (opt-in only; the

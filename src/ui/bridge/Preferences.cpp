@@ -836,6 +836,8 @@ const QVariantMap& shortcutDefaults() {
         {"rotateVideo", "Ctrl+R"},
         {"subtitleToggle", "B"}, {"subtitleDelayBack", "Z"}, {"subtitleDelayForward", "X"},
         {"subtitleCyclePrimary", "T"}, {"subtitleCycleSecondary", "Y"},
+        // GTA 6 collectibles companion: panel, collected, skip.
+        {"companion", "C"}, {"companionGotIt", "G"}, {"companionSkip", "N"},
         {"openFile", "Ctrl+O"}, {"openUrl", "Ctrl+U"}, {"exportPage", "Ctrl+E"},
         // Enhancement hotkeys. Ctrl+Alt keeps them off playback keys.
         {"presetNext", "Ctrl+Alt+PgDown"}, {"presetPrev", "Ctrl+Alt+PgUp"},

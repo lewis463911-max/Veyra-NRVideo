@@ -1775,6 +1775,18 @@ if(VEYRA_BUILD_QML_UI AND Qt6_FOUND)
     src/ui/bridge/VirtualCamera.cpp
     src/ui/bridge/View.cpp
     src/ui/bridge/Hotkeys.cpp
+    # GTA 6 collectibles companion: progress, in-swapchain panel, phone page.
+    src/ui/CompanionModel.cpp
+    src/ui/CompanionPickup.cpp
+    include/veyra/ui/CompanionPickup.h
+    include/veyra/ui/CompanionModel.h
+    src/ui/CompanionMapItem.cpp
+    include/veyra/ui/CompanionMapItem.h
+    src/ui/CompanionView.cpp
+    include/veyra/ui/CompanionView.h
+    src/ui/CompanionServer.cpp
+    include/veyra/ui/CompanionServer.h
+    src/ui/CompanionQr.h
     # Custom (Chrome bridge): local HTTP endpoint the browser extension posts to.
     src/ui/bridge/PlaybackServer.cpp
     include/veyra/ui/PlaybackServer.h
@@ -1808,6 +1820,18 @@ if(VEYRA_BUILD_QML_UI AND Qt6_FOUND)
   target_compile_options(veyra_local_ipc_tests PRIVATE /utf-8)
   target_include_directories(veyra_local_ipc_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(veyra_local_ipc_tests PRIVATE veyra_base Qt6::Core Qt6::Network)
+  find_package(Qt6 6.8 QUIET COMPONENTS Test)
+  if(Qt6Test_FOUND)
+    add_executable(veyra_companion_tests tests/unit/CompanionTests.cpp src/ui/CompanionModel.cpp include/veyra/ui/CompanionModel.h
+      src/ui/CompanionPickup.cpp include/veyra/ui/CompanionPickup.h src/ui/CompanionMapItem.cpp include/veyra/ui/CompanionMapItem.h
+      src/ui/CompanionView.cpp include/veyra/ui/CompanionView.h src/ui/CompanionServer.cpp include/veyra/ui/CompanionServer.h)
+    set_target_properties(veyra_companion_tests PROPERTIES AUTOMOC ON)
+    target_compile_features(veyra_companion_tests PRIVATE cxx_std_20)
+    target_compile_options(veyra_companion_tests PRIVATE /utf-8)
+    target_compile_definitions(veyra_companion_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN VEYRA_PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_include_directories(veyra_companion_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(veyra_companion_tests PRIVATE veyra_base Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Qml Qt6::Quick Qt6::Network Qt6::Test)
+  endif()
   add_executable(veyra_ui_i18n_tests tests/unit/UiLanguageTests.cpp)
   target_compile_options(veyra_ui_i18n_tests PRIVATE /utf-8)
   target_link_libraries(veyra_ui_i18n_tests PRIVATE veyra_ui_i18n)

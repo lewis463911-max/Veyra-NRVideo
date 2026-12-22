@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0E0E12">
+<title>Leonida collectibles</title>
+<style>
+:root { color-scheme: dark; --bg:#0E0E12; --card:#19191E; --up:#1E1E24; --key:#2C2C34; --t1:#F3F3F5; --t2:#A9A9B1; --t3:#8E8E97; --acc:#FF8A3D; --ink:#1B0E04 }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--t1); font: 16px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent }
+main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px }
+button, input { font: inherit; color: inherit }
+button { border: 0; border-radius: 10px; background: var(--key); cursor: pointer; touch-action: manipulation }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
+header { display: flex; justify-content: space-between; align-items: baseline }
+h1 { margin: 0; font-size: 22px } h2 { margin: 0; font-size: 14px; color: var(--t2) }
+.dim { color: var(--t2); font-size: 14px }
+[hidden] { display: none !important }
+#off { background: #5A2A12; border-radius: 10px; padding: 10px 14px }
+nav { display: flex; gap: 4px; padding: 4px; background: var(--card); border-radius: 10px }
+nav button { flex: 1; min-height: 44px; background: none; color: var(--t2); border-radius: 7px }
+nav button[aria-pressed=true] { background: #34343D; color: var(--t1) }
+#cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+#cats button { min-height: 58px; padding: 6px 2px; background: var(--card); border: 2px solid var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center }
+#cats button[aria-pressed=true] { border-color: var(--acc) }
+#cats b { font-size: clamp(11px, 3.4vw, 14px) } #cats span { font-size: 13px; color: var(--t2) }
+#card { background: var(--up); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px }
+#card .top { display: flex; justify-content: space-between; gap: 12px }
+#title { font-size: 22px; line-height: 1.25; font-weight: 600 } #how { color: #C6C6CD } #need { color: #F5C84B; font-size: 14px }
+.act { display: flex; gap: 8px } .act button { min-height: 52px }
+#got { flex: 1; font-size: 17px; font-weight: 600; background: var(--acc); color: var(--ink) } #got.done { background: var(--key); color: var(--t1) }
+#skip { padding: 0 22px }
+#mapbox { position: relative; background: #10141B; border-radius: 12px; overflow: hidden; height: min(62vh, 560px); touch-action: none; user-select: none; -webkit-user-select: none }
+#mapbox canvas { width: 100%; height: 100%; display: block }
+#mapbox .zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px } #mapbox .zoom button { width: 44px; height: 44px; font-size: 20px; border: 1px solid #454A58 }
+#mapbox .go { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px } #mapbox .go button { min-height: 44px; padding: 0 14px; border: 1px solid #454A58; font-size: 14px }
+#mapbox p { position: absolute; right: 10px; bottom: 6px; margin: 0; font-size: 11px; line-height: 15px; text-align: right; color: var(--t2); pointer-events: none }
+#scope { display: flex; gap: 6px } #scope button { flex: 1; min-height: 44px; background: var(--card); border: 2px solid var(--card); color: var(--t2) } #scope button[aria-pressed=true] { border-color: var(--acc); color: var(--t1) }
+#legend { display: flex; flex-direction: column; gap: 6px } #legend .head { display: flex; justify-content: space-between; min-height: 36px; align-items: center; background: none; width: 100%; padding: 0 4px; color: var(--t2); font-size: 14px }
+#legend .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+#legend .keys button { min-height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 8px; font-size: 13px; text-align: left; line-height: 1.15 } #legend .keys button[aria-pressed=false] { opacity: .5; background: var(--card) }
+#legend i, #kind i { flex: none; display: inline-block; width: 11px; height: 11px; background: var(--c) } .g0 i { border-radius: 50% } .g1 i { transform: rotate(45deg) } #kind i { border-radius: 50%; margin-right: 7px }
+#legend [aria-pressed=false] i { background: none; box-shadow: inset 0 0 0 1.5px var(--c) }
+.area { display: flex; justify-content: space-between; padding: 12px 8px 4px }
+.row { display: flex; align-items: center; border-radius: 10px } .row.cur { background: #26262E }
+.row button { background: none; min-height: 48px }
+.tick { flex: none; width: 48px; display: grid; place-items: center }
+.tick i { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #7C808C; display: grid; place-items: center; font-style: normal; font-weight: 700; color: transparent }
+.done .tick i { background: var(--acc); border-color: var(--acc); color: var(--ink) }
+.name { flex: 1; min-width: 0; text-align: left; padding: 6px 10px 6px 2px } .done .name { color: var(--t3); text-decoration: line-through }
+#hide { min-height: 48px; background: var(--card); width: 100% }
+.goal { position: relative; display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 8px }
+.goal > span:first-child { flex: 1; min-width: 0 } .goal input { width: 84px; height: 36px; padding: 0 8px; border: 0; border-radius: 7px; background: #24242B; text-align: right }
+.goal .of { width: 66px } .goal .bar { position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 2px; background: var(--key) } .goal .bar i { display: block; height: 3px; border-radius: 2px; background: var(--acc) }
+.goal.full { color: var(--t2) } .goal.full .bar i { background: #7C808C }
+section.g { padding-bottom: 14px } section.g h2 { padding: 8px }
+</style>
+<main>
+  <header><h1>Leonida</h1><span class="dim" id="sum"></span></header>
+  <div id="off" role="status" hidden>Not connected. Is Veyra open on your PC?</div>
+  <nav><button data-tab="list">Collect</button><button data-tab="map">Map</button><button data-tab="goals">100%</button></nav>
+  <div id="scope" hidden><button data-all="0">One type</button><button data-all="1">Everything</button></div>
+  <div id="cats"></div>
+  <div id="mapbox" hidden><canvas role="img" aria-label="Map of Leonida"></canvas>
+    <div class="go"><button id="here">This item</button><button id="whole">Whole map</button></div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
+    <p>Map data: Open GTA 6 Map<br>CC BY 4.0</p></div>
+  <div id="legend" hidden></div>
+  <section id="card" aria-label="Next up"><div class="top dim"><span id="kind"></span><span id="area"></span></div>
+    <div id="title"></div><div id="how"></div><div id="need"></div>
+    <div class="act"><button id="got"></button><button id="skip">Skip</button></div></section>
+  <div id="list"></div>
+  <button id="hide"></button>
+  <div id="goals" hidden></div>
+</main>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+let data, byId, state = null, done = new Set(), tab = 'list', hide = false, cat = null, cur = null, busy = 0, all = false, off = new Set(), types
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
+const inCat = () => data.items.filter(i => i.c === cat)
+try { const v = JSON.parse(localStorage.getItem('map') || '{}'); all = !!v.all; off = new Set(v.off || []) } catch { /* private browsing */ }
+const keep = () => { try { localStorage.setItem('map', JSON.stringify({ all, off: [...off] })) } catch { /* private browsing */ } }
+
+async function call(path, body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000)
+  try {
+    const r = await fetch(path, { signal: stop.signal, cache: 'no-store', ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) })
+    if (r.status === 204) return null
+    if (!r.ok) throw new Error(r.status)
+    return await r.json()
+  } finally { clearTimeout(timer) }
+}
+function online(yes) { $('off').hidden = yes }
+function take(s) {
+  const first = !state, moved = state && (s.current !== state.current || s.category !== state.category)
+  state = s; done = new Set(s.done)
+  // The phone follows the panel's pick, so both show the same "next".
+  if (first || moved) { cat = s.category; cur = s.current }
+  render()
+}
+async function poll() {
+  if (!document.hidden && !busy) {
+    try { const s = await call('state?r=' + (state ? state.revision : 0)); online(true); if (s && !busy) take(s) } catch { online(false) }
+  }
+  setTimeout(poll, 1500)
+}
+async function change(body) {
+  busy++
+  try { const s = await call('change', body); online(true); if (busy === 1) take(s) } catch { online(false) } finally { busy-- }
+}
+function pick(id) { cur = id; render(); change({ action: 'select', id }) }
+function tick(id, on) { on ? done.add(id) : done.delete(id); render(); change({ action: 'tick', id, done: on }) }
+function next(from) { const l = inCat(), k = l.findIndex(i => i.id === from); for (let s = 1; s <= l.length; s++) { const i = l[(k + s) % l.length]; if (!done.has(i.id)) return i.id } return from }
+
+function render() {
+  const focus = document.activeElement
+  $('sum').textContent = state.goalsDone + ' of ' + state.goalsAll + ' goals done'
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab))
+  const goals = tab === 'goals'
+  const map = tab === 'map'; $('card').hidden = goals; $('cats').hidden = goals || (map && all)
+  $('mapbox').hidden = $('scope').hidden = !map; $('legend').hidden = !map || !all
+  $('list').hidden = $('hide').hidden = tab !== 'list'; $('goals').hidden = !goals
+  if (goals) { if (!(focus && focus.closest && focus.closest('#goals') && focus.tagName === 'INPUT')) renderGoals(); return }
+  $('cats').replaceChildren(...state.categories.map(c => {
+    const b = make('button'); b.setAttribute('aria-pressed', c.id === cat)
+    b.append(make('b', '', c.name), make('span', '', c.have + ' / ' + c.need))
+    b.onclick = () => { cat = c.id; const l = inCat(); pick((l.find(i => !done.has(i.id)) || l[0]).id) }
+    return b
+  }))
+  const i = byId.get(cur); if (!i) return
+  $('kind').textContent = i.k; if (map) { const dot = make('i'); dot.style.setProperty('--c', types.get(i.c).color); $('kind').prepend(dot) }
+  $('area').textContent = i.a; $('title').textContent = i.t; $('how').textContent = i.h
+  $('need').textContent = i.n ? 'You need: ' + i.n : ''; $('need').hidden = !i.n
+  const isDone = done.has(i.id)
+  $('got').textContent = isDone ? 'Collected. Undo?' : 'Got it'; $('got').classList.toggle('done', isDone)
+  $('got').onclick = () => { if (isDone) return tick(i.id, false); done.add(i.id); cur = next(i.id); render(); change({ action: 'tick', id: i.id, done: true }) }
+  $('skip').onclick = () => pick(next(i.id))
+  if (map) { renderScope(); return draw(true) }
+  $('hide').textContent = hide ? 'Show collected' : 'Hide collected'
+  const out = []; let area = null, left
+  const items = inCat()
+  for (const it of items) {
+    if (hide && done.has(it.id)) continue
+    if (it.a !== area) {
+      area = it.a; left = items.filter(o => o.a === area && !done.has(o.id)).length
+      const h = make('div', 'area'); h.append(make('h2', '', area), make('span', 'dim', left ? left + ' left' : 'All done')); out.push(h)
+    }
+    const d = done.has(it.id), row = make('div', 'row' + (d ? ' done' : '') + (it.id === cur ? ' cur' : ''))
+    const t = make('button', 'tick'); t.setAttribute('aria-label', (d ? 'Untick ' : 'Tick off ') + it.t); t.append(make('i', '', '\u2713')); t.onclick = () => tick(it.id, !d)
+    const n = make('button', 'name', it.t); n.onclick = () => { pick(it.id); $('card').scrollIntoView({ block: 'nearest' }) }
+    row.append(t, n); out.push(row)
+  }
+  $('list').replaceChildren(...out)
+}
+function renderGoals() {
+  $('goals').replaceChildren(make('p', 'dim', "Already started? Type the numbers from the game's Progress menu."), ...state.goals.map(g => {
+    const s = make('section', 'g'); s.append(make('h2', '', g.name))
+    for (const r of g.rows) {
+      const full = r.have >= r.need, l = make('label', 'goal' + (full ? ' full' : '')), f = make('input')
+      f.inputMode = 'numeric'; f.maxLength = 9; f.value = r.have
+      f.onfocus = () => f.select(); f.onkeydown = e => { if (e.key === 'Enter') f.blur() }
+      f.onblur = () => { const v = f.value.replace(/\D/g, ''); if (v !== '' && Number(v) !== r.have) change({ action: 'goal', id: r.id, value: Number(v) }); else f.value = r.have }
+      const bar = make('span', 'bar'), fill = make('i'); fill.style.width = Math.min(100, 100 * r.have / r.need) + '%'; bar.append(fill)
+      l.append(make('span', '', r.name), f, make('span', 'of dim', '/ ' + (r.unit === '$' ? '$' + r.need / 1000 + 'k' : r.need + r.unit)), bar); s.append(l)
+    }
+    return s
+  }))
+}
+function renderScope() {
+  document.querySelectorAll('#scope button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.all === '1') === all))
+  if (!all) return
+  $('legend').replaceChildren(...['Collectibles', 'Activities', 'Extras'].map((name, g) => {
+    const box = make('div', 'g' + g), of = data.categories.filter(c => c.group === g), some = of.some(c => !off.has(c.id))
+    const head = make('button', 'head'); head.append(make('b', '', name), make('span', '', some ? 'Hide all' : 'Show all'))
+    head.onclick = () => { for (const c of of) some ? off.add(c.id) : off.delete(c.id); keep(); render() }
+    const keys = make('div', 'keys'); keys.append(...of.map(c => {
+      const b = make('button'); b.setAttribute('aria-pressed', !off.has(c.id)); b.style.setProperty('--c', c.color); b.append(make('i'), make('span', '', c.name))
+      b.onclick = () => { off.has(c.id) ? off.delete(c.id) : off.add(c.id); keep(); render() }; return b }))
+    box.append(head, keys); return box
+  }))
+}
+// --- map: the ground is painted once per zoom step into a canvas larger than the view;
+// dragging moves it, and while two fingers zoom it is stretched
+let ground, view = null, sheet = null, later = 0, wait = 0
+const paint = { water: '#0F2233', shallow: '#17354A', land: '#2D3138', urban: '#363A44', park: '#273D31', sand: '#4F4735', paved: '#444955', building: '#4A505D' }
+const box = () => ({ w: $('mapbox').clientWidth, h: $('mapbox').clientHeight })
+const fit = () => Math.min(box().w / data.width, box().h / data.height)
+function look(z, cx, cy) {
+  const b = box(); if (b.w < 2 || b.h < 2) return      // no size for a moment while the phone turns
+  z = Math.max(1, Math.min(24, z)); const s = fit() * z
+  const lim = (c, half, whole) => half * 2 >= whole ? whole / 2 : Math.max(half, Math.min(whole - half, c))
+  view = { z, s, cx: lim(cx, b.w / 2 / s, data.width), cy: lim(cy, b.h / 2 / s, data.height) }
+}
+const at = i => ({ x: (i.x - view.cx) * view.s + box().w / 2, y: (i.y - view.cy) * view.s + box().h / 2 })
+async function loadGround() {
+  const raw = await call('leonida-map.json'), out = {}
+  for (const k in raw) {
+    if (!Array.isArray(raw[k]) || !Array.isArray(raw[k][0])) { out[k] = raw[k]; continue }
+    out[k] = raw[k].map(steps => {
+      const p = new Float32Array(steps.length); let x = 0, y = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+      for (let i = 0; i < steps.length; i += 2) { x += steps[i]; y += steps[i + 1]; const u = p[i] = x / raw.scale, v = p[i + 1] = y / raw.scale; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v) }
+      return { p, x0, y0, x1, y1 }
+    })
+  }
+  ground = out
+}
+function text(c, t, x, y, size, weight, taken, shield) {
+  c.font = weight + ' ' + size + 'px system-ui, sans-serif'
+  const w = c.measureText(t).width / 2 + 5, r = [x - w, y - size * .75, x + w, y + size * .75]
+  if (taken.some(o => o[0] < r[2] && o[2] > r[0] && o[1] < r[3] && o[3] > r[1])) return
+  taken.push(r); c.textAlign = 'center'; c.textBaseline = 'middle'
+  if (shield) { c.fillStyle = '#D1A45C'; c.fillRect(r[0], r[1] + 1, r[2] - r[0], r[3] - r[1] - 2); c.fillStyle = '#1B1406'; c.fillText(t, x, y); return }
+  c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = '#14181F'; c.strokeText(t, x, y); c.fillStyle = '#F1F2F5'; c.fillText(t, x, y)
+}
+function paintSheet() {
+  const b = box(), s = view.s, dpr = Math.min(2, devicePixelRatio || 1), w = b.w * 1.6, h = b.h * 1.6, k = s * dpr
+  const x0 = view.cx - w / 2 / s, y0 = view.cy - h / 2 / s, x1 = x0 + w / s, y1 = y0 + h / s
+  const layer = () => { const c = make('canvas'); c.width = w * dpr; c.height = h * dpr; return c }
+  const land = sheet ? sheet.land : layer(), names = sheet ? sheet.names : layer()
+  land.width = names.width = w * dpr; land.height = names.height = h * dpr
+  const c = land.getContext('2d'); c.fillStyle = paint.water; c.fillRect(0, 0, land.width, land.height)
+  const trace = (list, close) => {
+    c.beginPath()
+    for (const o of list) {
+      if (o.x1 < x0 || o.x0 > x1 || o.y1 < y0 || o.y0 > y1 || Math.max(o.x1 - o.x0, o.y1 - o.y0) * k < 1.5) continue
+      const p = o.p; let lx, ly
+      for (let i = 0; i < p.length; i += 2) {
+        const x = (p[i] - x0) * k, y = (p[i + 1] - y0) * k
+        if (!i) c.moveTo(x, y); else if (i + 2 < p.length && Math.abs(x - lx) + Math.abs(y - ly) < 1.2) continue; else c.lineTo(x, y)
+        lx = x; ly = y
+      }
+      if (close) c.closePath()
+    }
+  }
+  for (const n of ['shallow', 'land', 'urban', 'park', 'sand', 'paved', ...(s >= 5 ? ['building'] : [])]) { trace(ground[n], true); c.fillStyle = paint[n]; c.fill('evenodd') }
+  c.lineJoin = c.lineCap = 'round'
+  const line = (n, color, wide, least, most, close) => { trace(ground[n], close); c.lineWidth = Math.max(least, Math.min(most, wide * s)) * dpr; c.strokeStyle = color; c.stroke() }
+  line('land', '#53606E', 0, 1, 1, true)
+  if (s >= 2.2) line('minor', '#5B5A55', .12, .7, 3)
+  if (s >= 1.8) line('street', '#656C7C', .17, .6, 4)
+  if (s >= 2.2) line('rail', '#7A6F86', 0, 1, 1)
+  line('main', '#969DB0', .24, .8, 6); line('highway', '#D1A45C', .3, 1.1, 7)
+  const t = names.getContext('2d'), taken = []; t.clearRect(0, 0, names.width, names.height); t.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const put = (list, size, weight, shield) => { for (const o of list) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) text(t, o.n, (o.x - x0) * s, (o.y - y0) * s, size, weight, taken, shield) }
+  if (s < 9) put(ground.districts, s < 2 ? 13 : 16, 600)
+  put(ground.towns, s < 2 ? 12 : 14, 600)
+  if (s >= 1.8) put(ground.routes, 11, 600, true)
+  if (s >= 3) put(ground.places.filter(p => p.k === 'nature'), 12, 500)
+  if (s >= 6.5) put(ground.places.filter(p => p.k !== 'nature'), 12, 400)
+  sheet = { land, names, x0, y0, x1, y1, s, w: b.w, h: b.h }
+}
+function shape(c, g, x, y, r) {
+  c.beginPath()
+  if (g === 0) c.arc(x, y, r, 0, 7); else if (g === 1) { r *= 1.25; c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath() } else c.rect(x - r * .85, y - r * .85, r * 1.7, r * 1.7)
+}
+const pins = () => all ? data.items.filter(i => !off.has(i.c)) : inCat()
+let shown = null
+function draw(changed) {
+  const b = box(), now = byId.get(cur); if (b.w < 2 || b.h < 2 || !now) return
+  if (!view) look(7, now.x, now.y)
+  if (changed && shown !== cur) {      // a new pick is brought into view
+    shown = cur; const p = at(now), m = Math.min(b.w, b.h) * .2
+    if (p.x < m || p.y < m || p.x > b.w - m || p.y > b.h - m) look(view.z, now.x, now.y)
+  }
+  const dpr = Math.min(3, devicePixelRatio || 1), v = $('mapbox').querySelector('canvas')
+  if (v.width !== Math.round(b.w * dpr) || v.height !== Math.round(b.h * dpr)) { v.width = Math.round(b.w * dpr); v.height = Math.round(b.h * dpr) }
+  const c = v.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = paint.water; c.fillRect(0, 0, b.w, b.h)
+  if (!ground) { if (!wait) { wait = 1; loadGround().then(() => draw(), () => { setTimeout(() => { wait = 0; if (tab === 'map') draw() }, 2000) }) } } else {
+    const l = view.cx - b.w / 2 / view.s, t = view.cy - b.h / 2 / view.s
+    const good = sheet && Math.abs(sheet.s / view.s - 1) < 1e-6 && sheet.w === b.w && sheet.h === b.h && l >= sheet.x0 && t >= sheet.y0 && l + b.w / view.s <= sheet.x1 && t + b.h / view.s <= sheet.y1
+    if (!sheet) paintSheet(); else if (!good) { clearTimeout(later); later = setTimeout(() => { if (tab === 'map') { paintSheet(); draw() } }, 90) }
+  }
+  const over = image => c.drawImage(image, (sheet.x0 - view.cx) * view.s + b.w / 2, (sheet.y0 - view.cy) * view.s + b.h / 2, (sheet.x1 - sheet.x0) * view.s, (sheet.y1 - sheet.y0) * view.s)
+  if (sheet) over(sheet.land)
+  const list = pins(), r = list.length > 1000 ? Math.max(2.4, Math.min(8, 1.8 + view.s * .55)) : Math.max(3.8, Math.min(8, 3.4 + view.s * .4))
+  for (let pass = 0; pass < 4; pass++) for (const i of list) {
+    const d = done.has(i.id), y = types.get(i.c); if (i.id === cur || (d ? 0 : 3 - y.group) !== pass) continue
+    const p = at(i); if (p.x < -10 || p.y < -10 || p.x > b.w + 10 || p.y > b.h + 10) continue
+    shape(c, y.group, p.x, p.y, d ? r * .75 : r); c.fillStyle = d ? '#14181F' : y.color; c.fill(); c.lineWidth = d ? 1.3 : 1; c.strokeStyle = d ? '#8B909C' : '#101216'; c.stroke()
+  }
+  if (sheet) over(sheet.names)
+  const p = at(now); c.beginPath(); c.moveTo(p.x, p.y); c.bezierCurveTo(p.x - 3, p.y - 10, p.x - 12, p.y - 14, p.x - 12, p.y - 24); c.arc(p.x, p.y - 24, 12, Math.PI, 0); c.bezierCurveTo(p.x + 12, p.y - 14, p.x + 3, p.y - 10, p.x, p.y)
+  c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#101216'; c.stroke(); c.fillStyle = '#fff'; c.fill()
+  c.beginPath(); c.arc(p.x, p.y - 24, 8.5, 0, 7); c.fillStyle = done.has(cur) ? '#8B909C' : types.get(now.c).color; c.fill()
+}
+{
+  const m = $('mapbox'), touch = new Map(); let moved, from
+  const mid = () => { const p = [...touch.values()]; return { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 } }
+  const spot = e => { const b = m.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top } }
+  const mark = () => { from = { ...mid(), view: { ...view } } }
+  const drag = (p, z) => { z = Math.max(1, Math.min(24, z)); const v = from.view, ns = fit() * z, b = box(), mx = v.cx + (from.x - b.w / 2) / v.s, my = v.cy + (from.y - b.h / 2) / v.s; look(z, mx - (p.x - b.w / 2) / ns, my - (p.y - b.h / 2) / ns); draw() }
+  m.onpointerdown = e => { if (e.target.closest('button') || !view) return; m.setPointerCapture(e.pointerId); if (!touch.size) moved = false; touch.set(e.pointerId, spot(e)); mark() }
+  m.onpointermove = e => { if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, spot(e)); const p = mid(); if (!moved && !p.d && Math.hypot(p.x - from.x, p.y - from.y) < 8) return; moved = true; drag(p, from.d ? from.view.z * p.d / from.d : from.view.z) }
+  m.onpointerup = m.onpointercancel = e => {
+    if (!touch.has(e.pointerId)) return
+    const p = spot(e); touch.delete(e.pointerId); if (touch.size) return mark()
+    if (moved || e.type === 'pointercancel') return
+    let best = null, near = 24
+    for (const i of pins()) { const q = at(i), d = Math.hypot(q.x - p.x, q.y - p.y) + (done.has(i.id) ? 4 : 0); if (d < near) { near = d; best = i } }
+    if (best) { cat = best.c; pick(best.id) }
+  }
+  const zoom = f => { look(view.z * f, view.cx, view.cy); draw() }
+  m.onwheel = e => { e.preventDefault(); touch.set(-1, spot(e)); mark(); touch.clear(); drag(from, view.z * Math.pow(1.0018, -e.deltaY)) }
+  $('zin').onclick = () => zoom(1.7); $('zout').onclick = () => zoom(1 / 1.7)
+  $('whole').onclick = () => { look(1, 0, 0); draw() }
+  $('here').onclick = () => { const i = byId.get(cur); look(Math.max(7, view.z), i.x, i.y); draw() }
+}
+document.querySelectorAll('#scope button').forEach(b => { b.onclick = () => {
+  all = b.dataset.all === '1'; keep()
+  if (!all && types.get(cat).group) { cat = data.categories[0].id; const l = inCat(); return pick((l.find(i => !done.has(i.id)) || l[0]).id) }
+  render()
+} })
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { if (!state) return; tab = b.dataset.tab; render(); scrollTo(0, 0) } })
+$('hide').onclick = () => { hide = !hide; render() }
+addEventListener('resize', () => { if (state && tab === 'map') { if (view) look(view.z, view.cx, view.cy); render() } })
+async function start() {
+  try { data = await call('leonida.json'); byId = new Map(data.items.map(i => [i.id, i])); types = new Map(data.categories.map(c => [c.id, c])); online(true); poll() }
+  catch { online(false); setTimeout(start, 2000) }
+}
+start()
+</script>
+</html>

@@ -15,6 +15,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import VeyraNative
 import "ExportLayout.js" as ExportLayout
 import "Keyboard.js" as K
 
@@ -859,7 +860,7 @@ Window {
     // Also consumed by the native video HWND: a QML cursor alone cannot hide
     // the class cursor of the foreign child window under a stationary pointer.
     readonly property bool fullscreenCursorHidden: fullscreen && (!fullControls || fullLocked)
-        && !quickPanelShown && dialogs.dialog === "" && page !== "set"
+        && !quickPanelShown && dialogs.dialog === "" && page !== "set" && !companionView.pointerActive
     function pointerActivity() {
         if (fullscreen) {
             if (fullLocked || root.test.fullBar === "hidden") return
@@ -1004,6 +1005,8 @@ Window {
     function overVideoCover(scenePoint) {
         const visit = item => {
             if (!item || !item.visible || item.opacity <= 0) return false
+            // The companion panel is drawn inside the picture, without a cut-out.
+            if (item === companionView && companionView.active && companionView.contains(companionView.mapFromItem(null, scenePoint.x, scenePoint.y))) return true
             if (!item.passiveVideoCover && (item.objectName === "videoCover" || item.videoCover === true)) {
                 const q = item.mapFromItem(null, scenePoint.x, scenePoint.y)
                 if (q.x >= 0 && q.y >= 0 && q.x <= item.width && q.y <= item.height) return true
@@ -1013,6 +1016,60 @@ Window {
         }
         return visit(root.contentItem.parent ? root.contentItem.parent : root.contentItem)
     }
+    // GTA 6 collectibles companion, on the left of the picture: in the empty bar beside a
+    // 16:9 game on an ultrawide screen, else over the picture's left edge. Over video it is
+    // drawn by the presenter (CompanionView.h), so fullscreen keeps its direct flip; with no
+    // picture the same panel is an ordinary item.
+    readonly property var companionModel: typeof companion !== "undefined" ? companion : null
+    readonly property bool companionPage: root.shownPage === root.page && ["home", "min", "pro", "node"].indexOf(root.page) >= 0
+        && !root.onboardingActive && root.visibility !== Window.Minimized
+    readonly property bool companionOpen: !!companionModel && companionModel.open && companionPage
+    readonly property bool companionOnPicture: veyra.hasSource && page !== "home" && videoHost.width > 0 && videoHost.height > 0
+    Component {
+        id: companionPanel
+        CompanionPanel {
+            model: root.companionModel
+            onCloseRequested: root.companionModel.open = false
+        }
+    }
+    CompanionView {
+        id: companionView
+        objectName: "companion-view"
+        z: 85
+        readonly property real sideBar: (videoHost.width - videoHost.height * root.reportedAspect) / 2
+        x: videoHost.x; y: videoHost.y
+        readonly property bool wideMap: root.companionOpen && root.companionModel.wide && root.companionModel.tab === "map"
+        width: Math.round(wideMap ? Math.min(1100, videoHost.width * 0.6) : sideBar >= 300 ? Math.min(460, sideBar) : Math.min(380, videoHost.width * 0.6))
+        height: videoHost.height
+        canvas: videoHost
+        active: root.companionOpen && root.companionOnPicture && !screenCrop.editing
+        visible: active
+        enabled: active && dialogs.dialog === "" && !root.quickPanelShown && !root.ps5InputLocked && !veyra.moonlightCaptured
+        content: companionPanel
+        onFailed: toast.show(qsTr("收集助手面板无法显示"), true)
+    }
+    Loader {
+        z: 85
+        width: Math.min(420, root.width)
+        y: root.topChromeInset
+        height: root.height - y
+        active: root.companionOpen && !root.companionOnPicture
+        sourceComponent: companionPanel
+    }
+    Connections {
+        target: root.companionModel
+        function onNotice(text) { toast.show(text, false) }
+        // Ticked with the key while the panel is closed: say what was ticked.
+        function onCollected(title, kind) {
+            if (!root.companionModel.open) toast.show(qsTr("已收集") + " · " + title, false)
+        }
+    }
+    readonly property bool companionKeysAllowed: !!companionModel && companionModel.ready && root.playbackShortcutInputAllowed
+        && !root.keyInText && !veyra.textInputFocused && !root.ps5InputLocked && !veyra.moonlightCaptured
+    Shortcut { objectName: "hotkey-companion"; sequence: veyra.shortcuts.companion || ""; autoRepeat: false; enabled: root.companionKeysAllowed; onActivated: root.companionModel.open = !root.companionModel.open }
+    Shortcut { objectName: "hotkey-companionGotIt"; sequence: veyra.shortcuts.companionGotIt || ""; autoRepeat: false; enabled: root.companionKeysAllowed; onActivated: root.companionModel.collectCurrent() }
+    Shortcut { objectName: "hotkey-companionSkip"; sequence: veyra.shortcuts.companionSkip || ""; autoRepeat: false; enabled: root.companionKeysAllowed && root.companionModel.open; onActivated: root.companionModel.skip() }
+
     // Windowed drag anywhere on the video canvas moves the window (Issue #116),
     // strictly scoped to videoHost so top header blank space keeps native VPage dragging.
     Item {

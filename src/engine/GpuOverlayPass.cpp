@@ -54,6 +54,9 @@ D3D12_RESOURCE_BARRIER makeTransition(ID3D12Resource* resource,
 GpuOverlayCompositor::FrameOverlays GpuOverlayCompositor::capture(const OverlayStack* stack) {
     FrameOverlays out;
     if (!stack) return out;
+    if (auto panel = stack->companion.snapshot(); panel && panel->valid()) {
+        out.companion = std::move(panel);
+    }
     if (auto sub = stack->subtitles.snapshot(); sub && sub->valid()) {
         out.subtitles = std::move(sub);
     }
@@ -242,6 +245,7 @@ bool GpuOverlayCompositor::prepareAndUpload(ID3D12Device* device, ID3D12Graphics
     if (!ensurePipeline(device, outputFormat)) return false;
 
     const std::array<const GpuOverlayImage*, kLayerCount> inputs{
+        overlays.companion.get(),
         overlays.subtitles.get(),
         overlays.gameSubHud.get(),
     };
@@ -258,8 +262,8 @@ bool GpuOverlayCompositor::prepareAndUpload(ID3D12Device* device, ID3D12Graphics
         if (!img || !img->valid()) {
             stager_.stageSrv(nullptr, &nullOverlaySrv, visibleHeap_.Get(), slotBase + i * 2u);
             stager_.stageSrv(nullptr, &nullBgSrv, visibleHeap_.Get(), slotBase + i * 2u + 1u);
-            stager_.stageSrv(nullptr, &nullOverlaySrv, visibleHeap_.Get(), slotBase + 4u + i * 2u);
-            stager_.stageSrv(nullptr, &nullBgSrv, visibleHeap_.Get(), slotBase + 4u + i * 2u + 1u);
+            stager_.stageSrv(nullptr, &nullOverlaySrv, visibleHeap_.Get(), slotBase + kUiTargetOffset + i * 2u);
+            stager_.stageSrv(nullptr, &nullBgSrv, visibleHeap_.Get(), slotBase + kUiTargetOffset + i * 2u + 1u);
             continue;
         }
 
@@ -338,8 +342,8 @@ bool GpuOverlayCompositor::prepareAndUpload(ID3D12Device* device, ID3D12Graphics
         const auto srvDesc = makeTexture2DSrvDesc(texFmt);
         stager_.stageSrv(layer.texture.Get(), &srvDesc, visibleHeap_.Get(), slotBase + i * 2u);
         stager_.stageSrv(nullptr, &nullBgSrv, visibleHeap_.Get(), slotBase + i * 2u + 1u);
-        stager_.stageSrv(layer.texture.Get(), &srvDesc, visibleHeap_.Get(), slotBase + 4u + i * 2u);
-        stager_.stageSrv(nullptr, &nullBgSrv, visibleHeap_.Get(), slotBase + 4u + i * 2u + 1u);
+        stager_.stageSrv(layer.texture.Get(), &srvDesc, visibleHeap_.Get(), slotBase + kUiTargetOffset + i * 2u);
+        stager_.stageSrv(nullptr, &nullBgSrv, visibleHeap_.Get(), slotBase + kUiTargetOffset + i * 2u + 1u);
     }
 
     return true;
@@ -368,6 +372,7 @@ void GpuOverlayCompositor::draw(ID3D12GraphicsCommandList* list, ID3D12Resource*
     };
 
     const std::array<const GpuOverlayImage*, kLayerCount> inputs{
+        overlays.companion.get(),
         overlays.subtitles.get(),
         overlays.gameSubHud.get(),
     };
@@ -511,7 +516,7 @@ void GpuOverlayCompositor::draw(ID3D12GraphicsCommandList* list, ID3D12Resource*
         constants.mode = mode;
         list->SetGraphicsRoot32BitConstants(0, 12, &constants, 0);
 
-        const UINT tableSlot = slotBase + (uiTarget ? 4u : 0u) + i * 2u;
+        const UINT tableSlot = slotBase + (uiTarget ? kUiTargetOffset : 0u) + i * 2u;
         const D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle{
             visibleHeap_->GetGPUDescriptorHandleForHeapStart().ptr + size_t(tableSlot) * descriptorIncrement_
         };

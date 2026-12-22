@@ -126,3 +126,5 @@ AudioSettingsDialog 1.0 AudioSettingsDialog.qml
 SavePresetDialog 1.0 SavePresetDialog.qml
 ManagePresetsDialog 1.0 ManagePresetsDialog.qml
 VideoHudHost 1.0 VideoHudHost.qml
+CompanionPanel 1.0 CompanionPanel.qml
+CompanionMap 1.0 CompanionMap.qml
