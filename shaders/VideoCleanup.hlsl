@@ -21,16 +21,16 @@
 //             white, so flat areas and hard edges get less than fine texture.
 //             High strengths still leave a thin light/dark rim on hard edges.
 //             Pixels that deblock or deband just smoothed are not sharpened.
-//   vignette - divides out the screen-edge darkening a game multiplies into
-//             every frame. Its shape is learned on the CPU while playing
-//             (pipeline/VignetteEstimator.h) as a natural-log gain
-//                 c0 x^2 + c1 y^2 + c2 x^4 + c3 y^4 + c4 x^2 y^2 + c5 x^6 + c6 y^6
-//             with x, y in [-1, 1],
-//             and `vignetteRemoval` says how much of it to take away. It is a
-//             plain multiply of linear light, so hue, saturation and HDR
-//             highlights keep their ratios. Only darkening is removed, capped at
-//             3.3x. The gain is applied first and to every neighbour sample the
-//             other steps read, so their decisions see the corrected picture.
+//   vignette - divides out the dark bands a game multiplies into the top and
+//             bottom of the picture. The shape is learned on the CPU while
+//             playing (pipeline/VignetteEstimator.h) as a natural-log gain
+//                 c0 y^2 + c1 y^4 + c2 y^6,  y in [-1, 1]
+//             that never depends on x, and vignette.w says how much of it to
+//             take away. It is a plain multiply of linear light, so hue,
+//             saturation and HDR highlights keep their ratios. Only darkening
+//             is removed, capped at 3.3x. The gain is applied first and to
+//             every neighbour sample the other steps read, so their decisions
+//             see the corrected picture.
 Texture2D<float4> Input : register(t0);
 RWTexture2D<float4> Output : register(u0);
 cbuffer Params : register(b0) {
@@ -40,21 +40,18 @@ cbuffer Params : register(b0) {
     float sharpen;
     float hdrWorking;
     float2 reserved;
-    float4 vignetteA;        // c0..c3
-    float3 vignetteB;        // c4..c6
-    float vignetteRemoval;   // 0 = off
+    float4 vignette;         // c0..c2, removal (0 = off)
 };
 
 // Set once per pixel in main(): the vignette is smooth, so the gain at this
 // pixel stands for every neighbour the steps below read (all within 64 px).
 static float gVignetteGain = 1.0;
 
-float VignetteGain(int2 at) {
-    const float2 n = (float2(at) + 0.5) / float2(extent) * 2.0 - 1.0;
-    const float2 q = n * n;
-    const float logGain = dot(vignetteA, float4(q.x, q.y, q.x * q.x, q.y * q.y)) +
-        dot(vignetteB, float3(q.x * q.y, q.x * q.x * q.x, q.y * q.y * q.y));
-    return exp(-vignetteRemoval * clamp(logGain, -1.2, 0.0));
+float VignetteGain(int row) {
+    const float y = (float(row) + 0.5) / float(extent.y) * 2.0 - 1.0;
+    const float r = y * y;
+    const float logGain = r * (vignette.x + r * (vignette.y + r * vignette.z));
+    return exp(-vignette.w * clamp(logGain, -1.2, 0.0));
 }
 
 static const float3 Luma709 = float3(0.2126, 0.7152, 0.0722);
@@ -127,7 +124,7 @@ float3 DeblockAxis(int2 at, bool vertical, float codeStep, out float amount) {
 void main(uint3 id : SV_DispatchThreadID) {
     const int2 at = int2(id.xy);
     if (any(id.xy >= extent)) return;
-    [branch] if (vignetteRemoval > 0.0) gVignetteGain = VignetteGain(at);
+    [branch] if (vignette.w > 0.0) gVignetteGain = VignetteGain(at.y);
     float4 source = Input.Load(int3(at, 0));
     source.rgb *= gVignetteGain;
     const float codeStep = hdrWorking > 0.5 ? 1.0 / 1023.0 : 1.0 / 255.0;

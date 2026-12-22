@@ -14,7 +14,7 @@ namespace veyra::engine {
 //   autoRange      - black-level guard: decode a source whose limited/full
 //                    range is reported wrongly with the range its samples
 //                    show (pipeline/RangeGuard.h). CPU histogram only.
-//   devignette     - removes a game's screen-edge darkening: the shape is
+//   devignette     - removes a game's dark top and bottom bands: the shape is
 //                    learned from the 64x36 CPU sample while playing
 //                    (pipeline/VignetteEstimator.h) and divided out in the
 //                    clean-up pass; the value is how much of it to remove.

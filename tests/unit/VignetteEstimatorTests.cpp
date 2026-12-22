@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <future>
 #include <random>
 #include <vector>
 
@@ -47,57 +48,66 @@ double pqEncode(double nits) {
     return std::pow((0.8359375 + 18.8515625 * y) / (1.0 + 18.6875 * y), 78.84375);
 }
 
-enum class Shape { None, Round, Wide };
-double vignette(Shape shape, double u, double v) {
-    if (shape == Shape::None) return 1.0;
-    if (shape == Shape::Round) {
-        const double r = std::sqrt(u * u + v * v);
-        const double t = std::clamp((r - 0.3) / 0.9, 0.0, 1.0);
-        return 1.0 - 0.45 * t * t;
-    }
-    const double r = std::sqrt(u * u * (16.0 / 9.0) * (16.0 / 9.0) + v * v) / (16.0 / 9.0);
-    return std::exp(-0.5 * r * r * r);
+// Darkening the game lays over the top and bottom, as a function of height.
+double bands(double depth, double v) {
+    const double t = std::clamp((std::abs(v) - 0.35) / 0.65, 0.0, 1.0);
+    return 1.0 - depth * t * t;
 }
 
-struct Result { double side, top, corner, trueSide, trueTop, trueCorner; bool ready; };
+struct Scene {
+    double depth = 0.45;        // of the game's bands at the screen edge
+    bool pq = true;             // HDR10 codes, else SDR
+    bool minimap = true;        // fixed, lower left
+    bool car = false;           // dark car in the middle of every frame
+    double road = 0;            // how much darker the bottom of every frame is
+    int bandsUntil = 1 << 30;   // frame at which the bands go away
+};
+struct Result { double edge, middle, trueEdge, trueMiddle, agreement; bool ready; };
 
-Result play(Shape shape, bool pq, bool hud, int frames, unsigned seed) {
+Result play(const Scene& scene, int frames, unsigned seed) {
     const auto world = makeWorld(seed);
     std::mt19937 rng(seed * 7 + 1);
     std::normal_distribution<double> n(0, 1);
     VignetteEstimator e;
-    std::vector<uint8_t> codes(VignetteEstimator::kWidth * VignetteEstimator::kHeight);
-    double x = 100, y = 60, vx = 2, vy = 0.5, exposure = 0;
+    constexpr unsigned W = VignetteEstimator::kWidth, H = VignetteEstimator::kHeight;
+    std::vector<uint8_t> codes(W * H);
+    double x = 100, y = 60, vx = 2, vy = 0.5, exposure = 0, carX = 0, carY = 0;
     for (int f = 0; f < frames; ++f) {
         vx = std::clamp(vx + 0.3 * n(rng), -6.0, 6.0);
         vy = std::clamp(vy + 0.15 * n(rng), -3.0, 3.0);
         x += vx; y += vy;
         exposure = std::clamp(exposure + 0.01 * n(rng), -0.7, 0.7);
-        for (unsigned j = 0; j < VignetteEstimator::kHeight; ++j)
-            for (unsigned i = 0; i < VignetteEstimator::kWidth; ++i) {
-                const double u = double(i) / VignetteEstimator::kWidth * 2 - 1, v = double(j) / VignetteEstimator::kHeight * 2 - 1;
+        carX = std::clamp(carX + 0.01 * n(rng), -0.15, 0.15);
+        carY = std::clamp(carY + 0.01 * n(rng), -0.1, 0.1);
+        for (unsigned j = 0; j < H; ++j)
+            for (unsigned i = 0; i < W; ++i) {
+                const double u = double(i) / W * 2 - 1, v = double(j) / H * 2 - 1;
                 // The camera sees 256x144 world texels through the 64x36 grid.
                 int wx = int(std::floor(x + i * 4.0)), wy = int(std::floor(y + j * 4.0));
                 wx = ((wx % kWorld) + kWorld) % kWorld; wy = ((wy % kWorld) + kWorld) % kWorld;
+                const bool hud = scene.minimap && i >= 2 && i < 12 && j >= 28 && j < 35;
                 double logL = world[wy * kWorld + wx] + exposure;
-                // Fixed minimap in the lower left: never moves.
-                if (hud && i >= 2 && i < 12 && j >= 28 && j < 35) logL = 0.3 * std::sin(i * 1.7 + j * 0.9);
-                const double gain = (hud && i >= 2 && i < 12 && j >= 28 && j < 35) ? 1.0 : vignette(shape, u, v);
+                if (scene.car) {
+                    const double cu = (u - carX) / 0.45, cv = (v - carY) / 0.5;
+                    logL -= 1.0 * std::exp(-(cu * cu + cv * cv));
+                }
+                if (v > 0) logL -= scene.road * v;
+                if (hud) logL = 0.3 * std::sin(i * 1.7 + j * 0.9);
+                const double gain = hud ? 1.0 : bands(f < scene.bandsUntil ? scene.depth : 0.0, v);
                 double code;
-                if (pq) code = 64.0 + 876.0 * pqEncode(100.0 * std::exp(logL) * gain);   // 10-bit limited
+                if (scene.pq) code = 64.0 + 876.0 * pqEncode(100.0 * std::exp(logL) * gain);   // 10-bit limited
                 else code = 64.0 + 876.0 * std::pow(std::clamp(0.35 * std::exp(logL) * gain, 0.0, 1.0), 1.0 / 2.4);
-                codes[j * VignetteEstimator::kWidth + i] = uint8_t(std::clamp(std::lround(code / 4.0), 0L, 255L));
+                codes[j * W + i] = uint8_t(std::clamp(std::lround(code / 4.0), 0L, 255L));
             }
-        e.observe(codes.data(), pq ? VignetteEstimator::Transfer::Pq : VignetteEstimator::Transfer::Sdr, true);
+        e.observe(codes.data(), scene.pq ? VignetteEstimator::Transfer::Pq : VignetteEstimator::Transfer::Sdr, true);
     }
-    const double xe = -1.0, ye = -1.0;   // outermost samples (left and top edge)
-    return {std::exp(e.logGain(xe, 0)), std::exp(e.logGain(0, ye)), std::exp(e.logGain(xe, ye)),
-            vignette(shape, xe, 0), vignette(shape, 0, ye), vignette(shape, xe, ye), e.ready()};
+    const double depth = frames <= scene.bandsUntil ? scene.depth : 0.0;
+    return {std::exp(e.logGain(-1.0)), std::exp(e.logGain(0.7)), bands(depth, -1.0), bands(depth, 0.7), e.agreement(), e.ready()};
 }
 
 void report(const char* name, const Result& r) {
-    std::printf("  %s: side %.3f (true %.3f) top %.3f (true %.3f) corner %.3f (true %.3f) ready=%d\n",
-                name, r.side, r.trueSide, r.top, r.trueTop, r.corner, r.trueCorner, r.ready);
+    std::printf("  %s: edge %.3f (true %.3f) at 0.7 %.3f (true %.3f) agreement %.2f ready=%d\n",
+                name, r.edge, r.trueEdge, r.middle, r.trueMiddle, r.agreement, r.ready);
 }
 // Within `share` of the true darkening, in log terms.
 bool close(double estimate, double truth, double share) {
@@ -106,28 +116,43 @@ bool close(double estimate, double truth, double share) {
 } // namespace
 
 int main() {
+    // The scenes are independent, so they run side by side.
+    auto start = [](Scene s, int frames, unsigned seed) { return std::async(std::launch::async, play, s, frames, seed); };
+    auto hdr = start({}, 3000, 3);
+    auto sdr = start({.pq = false}, 3000, 9);
+    auto car = start({.car = true}, 3000, 5);
+    auto none = start({.depth = 0}, 3000, 11);
+    auto carOnly = start({.depth = 0, .car = true}, 3000, 13);
+    auto roadOnly = start({.depth = 0, .road = 0.8}, 3000, 15);
+    auto gone = start({.bandsUntil = 2000}, 5000, 17);
     {
-        const auto r = play(Shape::Round, true, true, 6000, 3);
-        report("round, HDR, minimap", r);
-        check(r.ready, "round vignette: estimator becomes ready");
-        check(close(r.side, r.trueSide, 0.35) && close(r.top, r.trueTop, 0.35), "round vignette: edges within 35% of the true darkening");
-        check(r.corner < 0.85, "round vignette: corners are found dark");
+        const auto r = hdr.get(); report("bands, HDR, minimap", r);
+        check(r.ready, "bands: estimator becomes ready");
+        check(close(r.edge, r.trueEdge, 0.35), "bands: edge within 35% of the true darkening");
     }
     {
-        const auto r = play(Shape::Wide, true, true, 6000, 5);
-        report("wide, HDR, minimap", r);
-        check(close(r.side, r.trueSide, 0.35), "wide vignette: left/right within 35% of the true darkening");
-        check(r.top > r.side, "wide vignette: top/bottom less dark than the sides");
+        const auto r = sdr.get(); report("bands, SDR", r);
+        check(close(r.edge, r.trueEdge, 0.35), "SDR: edge within 35% of the true darkening");
     }
     {
-        const auto r = play(Shape::Round, false, false, 6000, 9);
-        report("round, SDR", r);
-        check(close(r.side, r.trueSide, 0.35) && close(r.top, r.trueTop, 0.35), "SDR: edges within 35% of the true darkening");
+        const auto r = car.get(); report("bands, car in the middle", r);
+        check(close(r.edge, r.trueEdge, 0.5), "bands are still found with a dark car in the middle of every frame");
     }
     {
-        const auto r = play(Shape::None, true, true, 6000, 11);
-        report("no vignette, HDR, minimap", r);
-        check(r.side > 0.95 && r.top > 0.95 && r.corner > 0.93, "no vignette: nothing is brightened (static minimap ignored)");
+        const auto r = none.get(); report("no bands", r);
+        check(r.edge > 0.92, "no bands: the picture stays as it is");
+    }
+    {
+        const auto r = carOnly.get(); report("no bands, car in the middle", r);
+        check(r.edge > 0.92, "a dark car in the middle is not taken for bands");
+    }
+    {
+        const auto r = roadOnly.get(); report("no bands, dark road", r);
+        check(r.edge > 0.85, "a dark road at the bottom alone is not taken for bands");
+    }
+    {
+        const auto r = gone.get(); report("bands gone for 50 s", r);
+        check(r.edge > 0.92, "the correction lets go after the bands disappear");
     }
     {
         VignetteEstimator e;

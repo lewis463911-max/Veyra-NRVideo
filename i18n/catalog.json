@@ -18566,18 +18566,18 @@
    "tr": "Vinyet kaldır"
   },
   {
-   "zh": "游戏时自动学习画面四周的暗角形状并提亮回去，约一分钟后生效；数值为去除比例",
+   "zh": "自动识别游戏在画面上下边缘叠加的暗角并提亮回去，不改动左右两侧；数值为去除比例",
    "src": "qml/VideoDenoiseEditor.qml",
-   "zh-TW": "遊戲時自動學習畫面四周的暗角形狀並提亮回去，約一分鐘後生效；數值為去除比例",
-   "en": "Learns the game's darkened screen edges while you play and brightens them back, after about a minute; the value is how much is removed",
-   "ja": "プレイ中に画面周辺の減光の形を自動で学習して明るく戻します。約 1 分後に有効になります。値は除去する割合です",
-   "ko": "플레이 중 화면 가장자리의 어두워짐을 자동으로 학습해 다시 밝힙니다. 약 1분 후 적용되며 값은 제거 비율입니다",
-   "es": "Aprende mientras juegas cómo el juego oscurece los bordes y los vuelve a aclarar tras un minuto aprox.; el valor es cuánto se quita",
-   "fr": "Apprend en jouant l'assombrissement des bords de l'écran et les ré-éclaircit après environ une minute ; la valeur indique la part retirée",
-   "de": "Lernt beim Spielen die abgedunkelten Bildränder und hellt sie nach etwa einer Minute wieder auf; der Wert gibt an, wie viel entfernt wird",
-   "pt-BR": "Aprende durante o jogo o escurecimento das bordas da tela e as clareia de volta após cerca de um minuto; o valor é quanto é removido",
-   "ru": "Во время игры изучает затемнение краёв экрана и осветляет их примерно через минуту; значение — доля удаляемого",
-   "tr": "Oynarken ekran kenarlarındaki kararmayı öğrenir ve yaklaşık bir dakika sonra geri aydınlatır; değer ne kadarının kaldırılacağıdır"
+   "zh-TW": "自動辨識遊戲在畫面上下邊緣疊加的暗角並提亮回去，不更動左右兩側；數值為去除比例",
+   "en": "Finds the dark bands a game puts over the top and bottom of the picture and brightens them back; the sides are never changed. The value is how much is removed",
+   "ja": "ゲームが画面の上下に重ねる暗い帯を検出して明るく戻します。左右は変更しません。値は除去する割合です",
+   "ko": "게임이 화면 위아래에 덧씌우는 어두운 띠를 찾아 다시 밝힙니다. 좌우는 바꾸지 않으며 값은 제거 비율입니다",
+   "es": "Detecta las bandas oscuras que el juego añade arriba y abajo y las vuelve a aclarar; los lados no cambian. El valor es cuánto se quita",
+   "fr": "Détecte les bandes sombres que le jeu ajoute en haut et en bas et les ré-éclaircit ; les côtés ne changent jamais. La valeur indique la part retirée",
+   "de": "Erkennt die dunklen Streifen, die ein Spiel oben und unten über das Bild legt, und hellt sie wieder auf; die Seiten bleiben unverändert. Der Wert gibt an, wie viel entfernt wird",
+   "pt-BR": "Detecta as faixas escuras que o jogo coloca em cima e embaixo da imagem e as clareia de volta; as laterais nunca mudam. O valor é quanto é removido",
+   "ru": "Находит тёмные полосы, которые игра накладывает сверху и снизу, и осветляет их; боковые края не меняются. Значение — доля удаляемого",
+   "tr": "Oyunun görüntünün üstüne ve altına koyduğu koyu bantları bulur ve geri aydınlatır; yanlar hiç değişmez. Değer ne kadarının kaldırılacağıdır"
   },
   {
    "zh": "原分辨率对比度自适应锐化，细节越弱补得越多",

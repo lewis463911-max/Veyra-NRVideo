@@ -565,7 +565,7 @@ bool EnhanceGraph::createVideoDenoise(uint32_t width,uint32_t height){
     // Clean-up heap: 0 SRV input, 1 SRV scratch, 2 UAV output.
     const bool ready=videoDenoiseOutput_&&videoCleanupScratch_&&videoDenoisePass_.loadShader("VideoDenoise.dxil",shader)&&
         videoDenoisePass_.create(device,shader,3,1,1)&&videoCleanupPass_.loadShader("VideoCleanup.dxil",cleanup)&&
-        videoCleanupPass_.create(device,cleanup,3,1,1,16);
+        videoCleanupPass_.create(device,cleanup,3,1,1,12);
     if(ready)veyra::log::info("video-denoise",std::format("bilateral mean + clean-up {}x{} hdr={}",width,height,desc_.hdrWorking()));
     else veyra::log::error("video-denoise",std::format("could not create GPU pass {}x{}",width,height));
     return ready;
@@ -818,13 +818,13 @@ bool EnhanceGraph::dispatchSlotPasses(ID3D12GraphicsCommandList* list,const std:
                     tracker_.queueTransition(list,videoCleanupScratch_.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
                     tracker_.flushBarriers(list);
                 }
-                // Vignette removal: the learned log gain's seven coefficients and
+                // Vignette removal: the learned log gain's three coefficients and
                 // how much of it to remove (0 until the estimator is ready).
                 const auto& vignette=vignette_.coefficients();
                 const float removal=desc_.devignette()&&vignette_.ready()?controls.devignette:0.0f;
-                const float constants[16]={uintBits(pass.width),uintBits(pass.height),controls.deblock,controls.deband,
+                const float constants[12]={uintBits(pass.width),uintBits(pass.height),controls.deblock,controls.deband,
                     controls.sharpen,desc_.hdrWorking()?1.0f:0.0f,0,0,
-                    vignette[0],vignette[1],vignette[2],vignette[3],vignette[4],vignette[5],vignette[6],removal};
+                    vignette[0],vignette[1],vignette[2],removal};
                 videoCleanupPass_.bind(list,constants,gpuHandleOf(videoCleanupPass_,denoise?1:0).ptr,gpuHandleOf(videoCleanupPass_,2).ptr);
                 list->Dispatch((pass.width+15)/16,(pass.height+15)/16,1);
                 tracker_.uavBarrier(list,pass.output);
@@ -4658,11 +4658,12 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                 resolved.transfer==TransferFunction::HLG?VignetteEstimator::Transfer::Hlg:VignetteEstimator::Transfer::Sdr;
             const bool wasReady=vignette_.ready();
             vignette_.observe(sample.data(),transfer,resolved.range!=ColorRange::Full);
-            if((vignette_.ready()&&!wasReady)||(vignette_.ready()&&vignette_.frames()%600==0)){
-                const auto gain=[&](double x,double y){return 100.0*std::exp(vignette_.logGain(x,y));};
+            if((vignette_.ready()&&!wasReady)||(vignette_.ready()&&vignette_.frames()%120==0)){
+                const auto percent=[](double logGain){return 100.0*std::exp(logGain);};
                 const auto& k=vignette_.coefficients();
-                veyra::log::info("devignette",std::format("learned edge brightness left/right={:.1f}% top/bottom={:.1f}% corner={:.1f}% removal={:.2f} frames={} pairs={} evidence={:.0f} coefficients={:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f} (percent of centre brightness; 64x36 CPU sample, no GPU readback)",
-                    gain(1,0),gain(0,1),gain(1,1),desc_.videoDenoise.devignette,vignette_.frames(),vignette_.lastPairs(),vignette_.weight(),k[0],k[1],k[2],k[3],k[4],k[5],k[6]));
+                veyra::log::info("devignette",std::format("applied top/bottom edge={:.1f}% threeQuarters={:.1f}% fitted top={:.1f}% bottom={:.1f}% agreement={:.2f} removal={:.2f} frames={} pairs={} evidence={:.0f} coefficients={:.4f},{:.4f},{:.4f} (percent of centre brightness; sides are never changed; 64x36 CPU sample, no GPU readback)",
+                    percent(vignette_.logGain(1)),percent(vignette_.logGain(0.75)),percent(vignette_.topEdge()),percent(vignette_.bottomEdge()),vignette_.agreement(),
+                    desc_.videoDenoise.devignette,vignette_.frames(),vignette_.lastPairs(),vignette_.weight(),k[0],k[1],k[2]));
             }
         }
         if(previousLuma_.size()==sample.size())for(size_t i=0;i<sample.size();++i)sad+=std::abs(int(sample[i])-int(previousLuma_[i]))/(255.0*sample.size());

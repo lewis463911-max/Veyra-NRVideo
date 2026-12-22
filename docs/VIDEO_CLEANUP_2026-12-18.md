@@ -43,31 +43,35 @@ capture buffer to Minimum (1 buffer, next connect). The card lists the vendor li
 advice, pass-through and the PCIe lane note. Checks: `veyra_elgato_4kpro` (21 checks,
 built and run with g++ on Linux); the bridge and QML rely on the Windows CI build.
 
-## Vignette removal (2026-12-21)
+## Vignette removal (2026-12-21, reworked 2026-12-22)
 
-Some games (GTA) darken the screen edges with a fixed vignette. The clean-up node's
-"Remove vignette" slider (0 = off, default) learns that darkening while you play and
+GTA lays a darkening over the top and bottom of the picture in some situations. The
+clean-up node's "Remove vignette" slider (0 = off, default) finds it while you play and
 divides it back out in linear light before NR and frame generation.
 
-- Learning (`include/veyra/pipeline/VignetteEstimator.h`): a vignette is a fixed
-  multiplicative gain, i.e. a constant offset in log brightness. The estimator uses the
-  64x36 luma sample EnhanceGraph already takes for scene/cadence analysis (no GPU
-  readback, no extra wait). For every pair of neighbouring points it averages, over
-  time, the difference of their log brightness; scene content moves and averages out,
-  the vignette does not. A 7-term even polynomial (x², y², x⁴, y⁴, x²y², x⁶, y⁶, zero at
-  the centre) is fitted to those differences by ridge least squares every 30 frames.
+- Learning (`include/veyra/pipeline/VignetteEstimator.h`): the darkening is a
+  multiplicative gain, i.e. an offset in log brightness. The estimator uses the 64x36 luma
+  sample EnhanceGraph already takes for scene/cadence analysis (no GPU readback, no extra
+  wait). Every 30 frames it fits c1 y^2 + c2 y^4 + c3 y^6 with all c <= 0 to the log
+  brightness differences between vertical neighbours.
+- First real session (2026-12-22): the first version also fitted the left/right sides and
+  corners. The dark car and road in the middle of every frame looked like brighter sides,
+  and the sides were brightened by up to 3.3x. The model now depends on height only, can
+  only get darker towards the edge, and is scaled down to the weaker of the separately
+  fitted top and bottom, so a dark road alone gives little correction.
 - Ignored: points that never change (HUD, minimap, letterbox), near-black and clipped
-  codes, pairs that are both near the centre, and hard edges (rejected around the
-  current prediction so they do not bias the fit). Old evidence fades after ~1M pairs.
-- Correction (`shaders/VideoCleanup.hlsl`): gain = exp(-removal · clamp(logGain, -1.2, 0));
+  codes, pairs near the middle row, and hard edges (rejected around the current prediction
+  so they do not bias the fit). Evidence fades with about 4 s of daylight play.
+- Correction (`shaders/VideoCleanup.hlsl`): gain = exp(-removal * clamp(logGain, -1.2, 0));
   it only brightens (at most 3.3x) and also applies to every neighbour tap of
-  deblock/deband/sharpen. It becomes active once ~40k pairs are collected (about a minute
-  of moving play); until then the pass is unchanged. A still picture learns nothing.
-- Log: `[devignette] learned edge brightness left/right=..% top/bottom=..% corner=..%`
-  when it first becomes ready and every 600 frames.
-- Limits: HUD drawn over the darkened edge is brightened with it; the fit comes from an
-  8-bit proxy; a game that changes its vignette over time is followed slowly.
+  deblock/deband/sharpen. A still picture learns nothing and keeps the last shape.
+- Log: `[devignette] applied top/bottom edge=..% threeQuarters=..% fitted top=..%
+  bottom=..% agreement=..` when first ready and every 120 frames.
+- Limits: in simulated play the correction needs 10 to 20 s to let go after the darkening
+  disappears; a strongly dark road (0.8 in log brightness) still gave up to 15% too much
+  brightening at the edge; HUD over the bands is brightened with them.
 - Storage: library v39 / session v34 in the `.vclean` sidecar, only when the slider is
   above 0, so older builds still read files that do not use it.
-- Checks: `veyra_vignette_estimator` (synthetic play, HDR/SDR, minimap, no vignette,
-  still picture) and new cases in `veyra_preset_library` (built and run on Linux).
+- Checks: `veyra_vignette_estimator` (synthetic play: HDR/SDR bands, minimap, dark car,
+  dark road, no bands, bands disappearing, still picture) and new cases in
+  `veyra_preset_library` (built and run on Linux).
