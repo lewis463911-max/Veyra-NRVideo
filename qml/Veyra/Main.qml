@@ -860,7 +860,7 @@ Window {
     // Also consumed by the native video HWND: a QML cursor alone cannot hide
     // the class cursor of the foreign child window under a stationary pointer.
     readonly property bool fullscreenCursorHidden: fullscreen && (!fullControls || fullLocked)
-        && !quickPanelShown && dialogs.dialog === "" && page !== "set"
+        && !quickPanelShown && dialogs.dialog === "" && page !== "set" && !companionView.pointerActive
     function pointerActivity() {
         if (fullscreen) {
             if (fullLocked || root.test.fullBar === "hidden") return
@@ -1038,7 +1038,8 @@ Window {
         z: 85
         readonly property real sideBar: (videoHost.width - videoHost.height * root.reportedAspect) / 2
         x: videoHost.x; y: videoHost.y
-        width: Math.round(sideBar >= 300 ? Math.min(460, sideBar) : Math.min(380, videoHost.width * 0.6))
+        readonly property bool wideMap: root.companionOpen && root.companionModel.wide && root.companionModel.tab === "map"
+        width: Math.round(wideMap ? Math.min(1100, videoHost.width * 0.6) : sideBar >= 300 ? Math.min(460, sideBar) : Math.min(380, videoHost.width * 0.6))
         height: videoHost.height
         canvas: videoHost
         active: root.companionOpen && root.companionOnPicture && !screenCrop.editing

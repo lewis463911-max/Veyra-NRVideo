@@ -4,7 +4,10 @@ A panel on the left of the picture with three tabs, and the same thing as a phon
 
 - **Collect**: eight categories, 1,548 entries, grouped by area. "Got it" ticks the
   current entry and moves to the closest one left in the area.
-- **Map**: own-drawn coastline with the pins of the category. Wheel or +/- zooms, dragging moves.
+- **Map**: coastline, roads, parks and place names, drawn from vector data. "One type" shows the
+  pins of the category; "Everything" shows all 23 types (4,723 entries) in three groups, told
+  apart by colour and shape (round collectibles, diamond activities, square extras), with a
+  legend that hides types. Wheel or +/- zooms, dragging moves; "Bigger" widens the panel.
 - **100%**: the 35 goals. Numbers can be typed from the game's Progress menu; for a goal
   with a list, ticks are added to the typed number.
 
@@ -20,11 +23,17 @@ pointer) and passes mouse, wheel and number keys on. The layer is display only: 
 recordings, instant replay or the virtual camera. Cost while nothing changes: one small quad
 per frame (plus a background copy of its rectangle in HDR10).
 
+`CompanionView` takes the hover, so the window's own pointer watch sees nothing over the panel.
+`pointerActive` tells it, which keeps the cursor and the control bar from hiding meanwhile.
+The ground of the map (`CompanionMapItem`) is painted on a worker thread and shown stretched
+until the new one is ready.
+
 With no picture the same QML is an ordinary item.
 
 ## Data and progress
 
-`scripts/companion/build_leonida.py` builds `qml/Veyra/companion/leonida.json` from Open GTA 6
+`scripts/companion/build_leonida.py` builds `leonida.json` (entries) and
+`leonida-map.json` (ground) in `qml/Veyra/companion/` from Open GTA 6
 Map (CC BY 4.0, see THIRD_PARTY_NOTICES). Progress is in `gta6-companion.v1.json` in the data
 directory; a damaged file is kept aside, never overwritten.
 

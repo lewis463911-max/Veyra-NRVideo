@@ -24,6 +24,9 @@ class CompanionView : public QQuickItem {
     // The item the native video window covers; the overlay canvas is this rectangle.
     Q_PROPERTY(QQuickItem* canvas READ canvas WRITE setCanvas NOTIFY canvasChanged)
     Q_PROPERTY(bool active READ isActive WRITE setActive NOTIFY activeChanged)
+    // The pointer is being used on the panel. The window's own handlers get no hover from
+    // here, so without this the fullscreen idle timer hides the cursor under the user's hand.
+    Q_PROPERTY(bool pointerActive READ pointerActive NOTIFY pointerActiveChanged)
 public:
     explicit CompanionView(QQuickItem* parent = nullptr);
     ~CompanionView() override;
@@ -37,6 +40,7 @@ public:
     void setCanvas(QQuickItem* canvas);
     bool isActive() const { return active_; }
     void setActive(bool active);
+    bool pointerActive() const { return pointerActive_; }
 
     QQuickItem* contentRoot() const;   // tests
     int framesPublished() const { return framesPublished_; }
@@ -45,6 +49,7 @@ signals:
     void contentChanged();
     void canvasChanged();
     void activeChanged();
+    void pointerActiveChanged();
     void failed();
 
 protected:
@@ -73,13 +78,17 @@ private:
     void endEditing();
     void forwardMouse(QMouseEvent* event, QEvent::Type type);
     void forwardHover(QPointF at);
+    void pointerUsed(QPointF at);
+    void setPointerActive(bool active);
 
     static engine::GpuOverlayMailbox* mailbox_;
     QPointer<QQmlComponent> content_;
     QPointer<QQuickItem> canvas_;
     bool active_ = false;
     std::unique_ptr<Scene> scene_, retired_;
-    QTimer timer_;
+    QTimer timer_, pointerIdle_;
+    QPointF pointerAt_{-1, -1};
+    bool pointerActive_ = false;
     int failures_ = 0;
     int framesPublished_ = 0;
 };

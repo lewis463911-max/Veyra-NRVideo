@@ -32,10 +32,10 @@ constexpr std::array kGroups{"Story and crime", "Collecting", "Activities", "Dis
 constexpr Goal kGoals[] = {
     {"story", "Story", 100, "", "%", 0},
     {"optional", "Optional tasks", 100, "", "", 0},
-    {"gang", "Gang operations", 39, "", "", 0},
+    {"gang", "Gang operations", 39, "g", "", 0},
     {"bank", "Bank jobs", 22, "", "", 0},
-    {"payday", "Payday loan jobs", 7, "", "", 0},
-    {"smash", "Smash 'n' Grabs", 34, "", "", 0},
+    {"payday", "Payday loan jobs", 7, "p", "", 0},
+    {"smash", "Smash 'n' Grabs", 34, "b", "", 0},
     {"stickup", "Stick ups", 50, "", "", 0},
     {"vault", "Vaults", 8, "", "", 0},
     {"narcotics", "Narcotics fenced", 100000, "", "$", 0},
@@ -53,12 +53,12 @@ constexpr Goal kGoals[] = {
     {"playlists", "Unique playlists", 2, "", "", 1},
     {"stunts", "Stunts", 300, "j", "", 2},
     {"challenges", "Challenges", 70, "", "", 2},
-    {"targets", "Bret's target decks", 15, "", "", 2},
+    {"targets", "Bret's target decks", 15, "t", "", 2},
     {"range", "Shooting range gold medals", 42, "", "", 2},
-    {"drones", "Drone time trials", 42, "", "", 2},
-    {"races", "Unique races won", 30, "", "", 2},
+    {"drones", "Drone time trials", 42, "d", "", 2},
+    {"races", "Unique races won", 30, "r", "", 2},
     {"racegold", "Race challenge gold medals", 10, "", "", 2},
-    {"hoops", "Basketball hoops", 90, "", "", 2},
+    {"hoops", "Basketball hoops", 90, "h", "", 2},
     {"pool", "Pool opponents", 5, "", "", 2},
     {"golf", "Mini golf locations", 2, "", "", 2},
     {"arcade", "Video games", 4, "", "", 2},
@@ -98,7 +98,9 @@ bool CompanionModel::loadData(const QString& path) {
     const auto root = QJsonDocument::fromJson(file.readAll()).object();
     for (const auto& value : root["categories"].toArray()) {
         const auto o = value.toObject();
-        categories_.push_back({o["id"].toString(), o["name"].toString(), o["single"].toString(), o["need"].toInt()});
+        typeIndex_.insert(o["id"].toString(), int(categories_.size()));
+        categories_.push_back({o["id"].toString(), o["name"].toString(), o["single"].toString(), o["need"].toInt(),
+                               o["group"].toInt(), QColor(o["color"].toString())});
     }
     const auto list = root["items"].toArray();
     items_.reserve(size_t(list.size()));
@@ -106,7 +108,7 @@ bool CompanionModel::loadData(const QString& path) {
         const auto o = value.toObject();
         Item item{o["id"].toString(), o["c"].toString(), o["k"].toString(), o["a"].toString(),
                   o["t"].toString(), o["h"].toString(), o["n"].toString(), o["x"].toDouble(), o["y"].toDouble()};
-        if (item.id.isEmpty() || index_.contains(item.id)) continue;
+        if (item.id.isEmpty() || index_.contains(item.id) || !typeIndex_.contains(item.category)) continue;
         index_.insert(item.id, int(items_.size()));
         items_.push_back(std::move(item));
     }
@@ -117,9 +119,6 @@ bool CompanionModel::loadData(const QString& path) {
         index_.clear();
         return false;
     }
-    map_ = {{"width", root["width"].toInt()}, {"height", root["height"].toInt()},
-            {"land", root["land"].toArray().toVariantList()}, {"towns", root["towns"].toArray().toVariantList()},
-            {"credit", root["credit"].toString()}};
     log::info("companion", std::format("locations={} categories={}", items_.size(), categories_.size()));
     return true;
 }
@@ -153,9 +152,21 @@ void CompanionModel::loadProgress() {
     for (auto it = before.begin(); it != before.end(); ++it) before_.insert(it.key(), clampTyped(it.value().toDouble()));
     const auto typed = root["goals"].toObject();
     for (auto it = typed.begin(); it != typed.end(); ++it) typed_.insert(it.key(), clampTyped(it.value().toDouble()));
+    // Goals that have a list of places since the second version of the panel: the number
+    // typed before stays, now as the part collected without a tick.
+    for (const auto& goal : kGoals)
+        if (const QString id = QString::fromLatin1(goal.id); goal.category[0] && typed_.contains(id)) {
+            const QString list = QString::fromLatin1(goal.category);
+            if (!before_.contains(list)) before_.insert(list, typed_.value(id));
+            typed_.remove(id);
+        }
     const auto view = root["view"].toObject();
+    everything_ = view["everything"].toBool();
+    wide_ = view["wide"].toBool();
+    for (const auto& value : view["hidden"].toArray())
+        if (typeIndex_.contains(value.toString())) hidden_.insert(value.toString());
     const auto category = view["category"].toString();
-    if (std::any_of(categories_.begin(), categories_.end(), [&](const Category& c) { return c.id == category; }))
+    if (typeIndex_.contains(category))
         category_ = category;
     const auto tab = view["tab"].toString();
     if (tab == "map" || tab == "goals") tab_ = tab;
@@ -172,8 +183,12 @@ bool CompanionModel::save() {
     for (auto it = done_.begin(); it != done_.end(); ++it) done.insert(it.key(), double(it.value()));
     for (auto it = before_.begin(); it != before_.end(); ++it) before.insert(it.key(), double(it.value()));
     for (auto it = typed_.begin(); it != typed_.end(); ++it) typed.insert(it.key(), double(it.value()));
+    QJsonArray hidden;
+    for (const auto& type : categories_)
+        if (hidden_.contains(type.id)) hidden.append(type.id);
     const QJsonObject root{{"version", 1}, {"game", "gta6"}, {"done", done}, {"before", before}, {"goals", typed},
         {"view", QJsonObject{{"category", category_}, {"tab", tab_}, {"hideDone", hideDone_}, {"open", open_},
+                             {"everything", everything_}, {"wide", wide_}, {"hidden", hidden},
                              {"current", current_ >= 0 ? items_[size_t(current_)].id : QString()}}}};
     QDir().mkpath(QFileInfo(progressFile_).path());
     QSaveFile file(progressFile_);
@@ -324,17 +339,80 @@ void CompanionModel::setCurrent(int item) {
 
 QVariantMap CompanionModel::current() const {
     if (current_ < 0) return {};
-    const auto& item = items_[size_t(current_)];
-    return {{"id", item.id}, {"kind", item.kind}, {"area", item.area}, {"title", item.title}, {"how", item.how},
-            {"need", item.need}, {"x", item.x}, {"y", item.y}, {"done", done_.contains(item.id)}};
+    return entry(current_);
 }
 
-QVariantList CompanionModel::pins() const {
-    QVariantList out;
-    for (const auto& item : items_)
-        if (item.category == category_)
-            out.push_back(QVariantMap{{"id", item.id}, {"x", item.x}, {"y", item.y}, {"done", done_.contains(item.id)}});
+QVariantMap CompanionModel::entry(int i) const {
+    if (i < 0 || i >= int(items_.size())) return {};
+    const auto& item = items_[size_t(i)];
+    return {{"id", item.id}, {"kind", item.kind}, {"area", item.area}, {"title", item.title}, {"how", item.how},
+            {"need", item.need}, {"x", item.x}, {"y", item.y}, {"done", done_.contains(item.id)},
+            {"color", categories_[size_t(typeIndex_.value(item.category))].color}};
+}
+
+std::vector<CompanionModel::Pin> CompanionModel::pins() const {
+    std::vector<Pin> out;
+    for (int i = 0; i < int(items_.size()); ++i) {
+        const auto& item = items_[size_t(i)];
+        if (everything_ ? hidden_.contains(item.category) && i != current_ : item.category != category_) continue;
+        out.push_back({i, item.x, item.y, typeIndex_.value(item.category), done_.contains(item.id)});
+    }
     return out;
+}
+
+void CompanionModel::setEverything(bool everything) {
+    if (everything == everything_ || !ready()) return;
+    everything_ = everything;
+    // The Collect tab has a button for the eight lists only.
+    if (!everything && categories_[size_t(typeIndex_.value(category_))].group != 0) setCategory(categories_.front().id);
+    touched();
+    emit legendChanged();
+    emit pinsChanged();
+}
+
+void CompanionModel::setWide(bool wide) {
+    if (wide == wide_) return;
+    wide_ = wide;
+    touched();
+    emit wideChanged();
+}
+
+QVariantList CompanionModel::legend() const {
+    constexpr const char* names[] = {"Collectibles", "Activities", "Extras"};
+    QVariantList out;
+    for (int group = 0; group < int(std::size(names)); ++group) {
+        QVariantList types;
+        bool shown = false;
+        for (const auto& type : categories_) {
+            if (type.group != group) continue;
+            const bool on = !hidden_.contains(type.id);
+            shown |= on;
+            types.push_back(QVariantMap{{"id", type.id}, {"name", type.name}, {"color", type.color}, {"on", on}});
+        }
+        out.push_back(QVariantMap{{"name", names[group]}, {"group", group}, {"on", shown}, {"types", types}});
+    }
+    return out;
+}
+
+void CompanionModel::toggleType(const QString& type) {
+    if (!typeIndex_.contains(type)) return;
+    if (!hidden_.remove(type)) hidden_.insert(type);
+    touched();
+    emit legendChanged();
+    emit pinsChanged();
+}
+
+void CompanionModel::toggleGroup(int group) {
+    const bool shown = std::any_of(categories_.begin(), categories_.end(),
+        [&](const Type& type) { return type.group == group && !hidden_.contains(type.id); });
+    for (const auto& type : categories_) {
+        if (type.group != group) continue;
+        if (shown) hidden_.insert(type.id);
+        else hidden_.remove(type.id);
+    }
+    touched();
+    emit legendChanged();
+    emit pinsChanged();
 }
 
 // --- progress --------------------------------------------------------------------
@@ -356,7 +434,7 @@ void CompanionModel::setDone(int i, bool done) {
     }
     touched();
     emit progressChanged();
-    if (item.category == category_) emit pinsChanged();
+    if (everything_ || item.category == category_) emit pinsChanged();
     if (i == current_ || hideDone_) emit currentChanged();
 }
 
@@ -419,7 +497,8 @@ bool CompanionModel::setGoal(const QString& id, double value) {
 QVariantList CompanionModel::categories() const {
     QVariantList out;
     for (const auto& c : categories_)
-        out.push_back(QVariantMap{{"id", c.id}, {"name", c.name}, {"single", c.single}, {"need", c.need},
+        if (c.group == 0)
+            out.push_back(QVariantMap{{"id", c.id}, {"name", c.name}, {"single", c.single}, {"need", c.need}, {"color", c.color},
                                   {"have", before_.value(c.id) + ticked(c.id)}});
     return out;
 }

@@ -20,7 +20,9 @@ Rectangle {
     // A short window has no room for the list under a full card.
     readonly property bool compact: height < 760
 
-    property real mapZoom: 1       // the Map tab is loaded only while it is shown
+    // The Map tab is loaded only while it is shown. It starts close to the current item.
+    property real mapZoom: 7
+    readonly property bool legend: map && model.everything
 
     color: Theme.card
     clip: true
@@ -124,12 +126,116 @@ Rectangle {
         }
     }
 
+    // --- map: one type or everything ------------------------------------------------
+    Row {
+        id: scope
+        visible: panel.map
+        x: panel.side
+        anchors { top: tabs.bottom; topMargin: 12 }
+        width: header.width
+        height: 40
+        spacing: 6
+        Repeater {
+            model: [{ all: false, name: "One type" }, { all: true, name: "Everything" }]
+            delegate: PanelButton {
+                required property var modelData
+                readonly property bool on: panel.model.everything === modelData.all
+                objectName: "companion-scope-" + (modelData.all ? "all" : "one")
+                width: (scope.width - 6) / 2
+                height: scope.height
+                label: modelData.name
+                fontSize: 15
+                color: on ? Theme.card3 : Theme.card2
+                ink: on ? Theme.t1 : Theme.t2
+                border.width: on ? 2 : 0
+                border.color: Theme.accent
+                onClicked: panel.model.everything = modelData.all
+            }
+        }
+    }
+    // The key to the colours; a click shows or hides a type or a whole group.
+    Flickable {
+        id: legendView
+        objectName: "companion-legend"
+        visible: panel.legend
+        x: panel.side
+        anchors { top: scope.bottom; topMargin: 8 }
+        width: header.width
+        height: Math.min(contentHeight, panel.height * (panel.compact ? 0.16 : 0.3))
+        contentHeight: legendColumn.height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        Column {
+            id: legendColumn
+            width: parent.width
+            spacing: 4
+            Repeater {
+                model: panel.legend ? panel.model.legend : []
+                delegate: Column {
+                    id: legendGroup
+                    required property var modelData
+                    width: legendColumn.width
+                    spacing: 4
+                    Item {
+                        width: parent.width
+                        height: 26
+                        PanelText { anchors.verticalCenter: parent.verticalCenter; text: legendGroup.modelData.name; color: Theme.t2; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        PanelText { anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } text: legendGroup.modelData.on ? "Hide all" : "Show all"; color: Theme.t2; font.pixelSize: 14 }
+                        MouseArea { objectName: "companion-legend-group-" + legendGroup.modelData.group; anchors.fill: parent; onClicked: panel.model.toggleGroup(legendGroup.modelData.group) }
+                    }
+                    Grid {
+                        columns: Math.max(3, Math.floor(parent.width / 150))
+                        spacing: 5
+                        Repeater {
+                            model: legendGroup.modelData.types
+                            delegate: Rectangle {
+                                id: key
+                                required property var modelData
+                                objectName: "companion-key-" + modelData.id
+                                width: (legendGroup.width - (parent.columns - 1) * 5) / parent.columns
+                                height: 32
+                                radius: 8
+                                color: modelData.on ? Theme.card3 : Theme.card2
+                                opacity: modelData.on ? 1 : 0.55
+                                Rectangle {     // the shape of the pin
+                                    x: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 11; height: 11
+                                    radius: legendGroup.modelData.group === 0 ? 6 : 0
+                                    rotation: legendGroup.modelData.group === 1 ? 45 : 0
+                                    color: key.modelData.on ? key.modelData.color : "transparent"
+                                    border.width: key.modelData.on ? 0 : 1.5
+                                    border.color: key.modelData.color
+                                    antialiasing: true
+                                }
+                                PanelText {
+                                    x: 28
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - x - 4
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: 11
+                                    elide: Text.ElideRight
+                                    text: key.modelData.name
+                                    font.pixelSize: 13
+                                }
+                                MouseArea { anchors.fill: parent; onClicked: panel.model.toggleType(key.modelData.id) }
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.name: modelData.name
+                                Accessible.checked: modelData.on
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // --- categories, shared by Collect and Map ------------------------------------
     Grid {
         id: chips
-        visible: !panel.goals
+        visible: !panel.goals && !panel.legend
         x: panel.side
-        anchors { top: tabs.bottom; topMargin: 12 }
+        anchors { top: scope.visible ? scope.bottom : tabs.bottom; topMargin: 12 }
         columns: 4
         spacing: 6
         Repeater {
@@ -177,7 +283,7 @@ Rectangle {
     Loader {
         active: panel.map
         x: panel.side
-        anchors { top: chips.bottom; topMargin: 12; bottom: card.top; bottomMargin: 12 }
+        anchors { top: panel.legend ? legendView.bottom : chips.bottom; topMargin: 12; bottom: card.top; bottomMargin: 12 }
         width: header.width
         sourceComponent: CompanionMap { objectName: "companion-map"; model: panel.model; zoom: panel.mapZoom; onZoomChanged: panel.mapZoom = zoom }
     }
@@ -201,10 +307,11 @@ Rectangle {
             Item {
                 width: parent.width
                 height: kindText.height
-                PanelText { id: kindText; text: panel.sel.kind || ""; color: Theme.t2; font.pixelSize: 14 }
+                Rectangle { visible: panel.map; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 11; radius: 6; color: panel.sel.color || "transparent" }
+                PanelText { id: kindText; x: panel.map ? 18 : 0; text: panel.sel.kind || ""; color: Theme.t2; font.pixelSize: 14 }
                 PanelText {
                     anchors.right: parent.right
-                    width: Math.min(implicitWidth, parent.width - kindText.width - 12)
+                    width: Math.min(implicitWidth, parent.width - kindText.x - kindText.width - 12)
                     elide: Text.ElideRight
                     text: panel.sel.area || ""
                     color: Theme.t2

@@ -224,6 +224,7 @@ void CompanionServer::answer(QTcpSocket* socket, const QByteArray& head, const Q
     };
     if (method == "GET" && page.isEmpty()) return sendFile(QStringLiteral("phone.html"), "text/html; charset=utf-8");
     if (method == "GET" && page == "leonida.json") return sendFile(QStringLiteral("leonida.json"), "application/json");
+    if (method == "GET" && page == "leonida-map.json") return sendFile(QStringLiteral("leonida-map.json"), "application/json");
     if (method == "GET" && page == "state") {
         if (query == "r=" + QByteArray::number(model_.revision())) return respond(socket, 204);
         return sendState();

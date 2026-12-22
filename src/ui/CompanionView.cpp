@@ -22,6 +22,7 @@
 namespace veyra::ui {
 namespace {
 constexpr int kMaxFailures = 3;
+constexpr int kPointerIdleMs = 10000;      // reading a description takes longer than the controls' 1.6 s
 
 // Pointer grabs belong to the device. The panel's scene needs its own, or a button
 // pressed there takes the grab from the view and the release never comes through it.
@@ -159,6 +160,9 @@ CompanionView::CompanionView(QQuickItem* parent) : QQuickItem(parent) {
     timer_.setTimerType(Qt::PreciseTimer);
     timer_.setInterval(16);
     connect(&timer_, &QTimer::timeout, this, &CompanionView::render);
+    pointerIdle_.setSingleShot(true);
+    pointerIdle_.setInterval(kPointerIdleMs);
+    connect(&pointerIdle_, &QTimer::timeout, this, [this] { setPointerActive(false); });
 }
 
 CompanionView::~CompanionView() { clear(); }
@@ -199,6 +203,7 @@ void CompanionView::setActive(bool active) {
         retired_ = std::move(scene_);
         QTimer::singleShot(0, this, [this] { retired_.reset(); });
         if (hasActiveFocus()) setFocus(false);
+        setPointerActive(false);
         clear();
     }
     emit activeChanged();
@@ -297,6 +302,21 @@ void CompanionView::render() {
 
 // --- input ------------------------------------------------------------------------
 
+void CompanionView::setPointerActive(bool active) {
+    if (!active) pointerIdle_.stop();
+    if (active == pointerActive_) return;
+    pointerActive_ = active;
+    emit pointerActiveChanged();
+}
+
+void CompanionView::pointerUsed(QPointF at) {
+    // Hover is sent again for a still pointer whenever something below it changes.
+    if (pointerActive_ && (at - pointerAt_).manhattanLength() < 1) return;
+    pointerAt_ = at;
+    pointerIdle_.start();
+    setPointerActive(true);
+}
+
 bool CompanionView::editing() const {
     const QQuickItem* focus = scene_ && scene_->window ? scene_->window->activeFocusItem() : nullptr;
     return focus && (focus->inherits("QQuickTextInput") || focus->inherits("QQuickTextEdit"));
@@ -307,6 +327,7 @@ void CompanionView::endEditing() {
 }
 
 void CompanionView::forwardMouse(QMouseEvent* event, QEvent::Type type) {
+    pointerUsed(event->position());
     if (!scene_) return;
     const auto at = event->position();
     QMouseEvent copy(type, at, at, event->globalPosition(), event->button(), event->buttons(), event->modifiers(),
@@ -336,6 +357,8 @@ void CompanionView::mouseUngrabEvent() {
 }
 
 void CompanionView::wheelEvent(QWheelEvent* event) {
+    pointerAt_ = {-1, -1};
+    pointerUsed(event->position());
     if (scene_) {
         QWheelEvent copy(event->position(), event->globalPosition(), event->pixelDelta(), event->angleDelta(),
                          event->buttons(), event->modifiers(), event->phase(), event->inverted(), event->source(),
@@ -347,6 +370,7 @@ void CompanionView::wheelEvent(QWheelEvent* event) {
 }
 
 void CompanionView::forwardHover(QPointF at) {
+    if (QRectF(QPointF(), size()).contains(at)) pointerUsed(at);
     if (!scene_) return;
     QMouseEvent move(QEvent::MouseMove, at, at, mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier, panelPointer());
     QCoreApplication::sendEvent(scene_->window.get(), &move);
@@ -354,6 +378,7 @@ void CompanionView::forwardHover(QPointF at) {
 void CompanionView::hoverEnterEvent(QHoverEvent* event) { forwardHover(event->position()); }
 void CompanionView::hoverMoveEvent(QHoverEvent* event) { forwardHover(event->position()); }
 void CompanionView::hoverLeaveEvent(QHoverEvent*) {
+    setPointerActive(false);
     if (!scene_) return;
     QEvent leave(QEvent::Leave);
     QCoreApplication::sendEvent(scene_->window.get(), &leave);

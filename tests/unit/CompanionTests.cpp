@@ -2,6 +2,7 @@
 // from the real QML and driven by pointer and keyboard events, without a GPU.
 #include "veyra/ui/CompanionModel.h"
 #include "veyra/ui/CompanionServer.h"
+#include "veyra/ui/CompanionMapItem.h"
 #include "veyra/ui/CompanionView.h"
 
 #include <QDir>
@@ -95,6 +96,17 @@ void modelTests() {
         check(have(model, "f") == 0, "a damaged file starts empty");
         check(QDir(dir.filePath("sub")).entryList({"*.damaged-*"}).size() == 1, "and is kept aside");
     }
+    {
+        QFile old(dir.filePath("old.json"));    // written before activities had a list
+        check(old.open(QIODevice::WriteOnly) && old.write(R"({"version":1,"done":{},"before":{},"goals":{"gang":15,"bank":3}})") > 0, "write an old file");
+        old.close();
+        CompanionModel model(kData, old.fileName());
+        const auto rows = model.goalGroups()[0].toMap()["rows"].toList();
+        check(rows[2].toMap()["have"].toInt() == 15 && rows[3].toMap()["have"].toInt() == 3, "typed numbers survive the update");
+        model.select("gang-operation-001");
+        model.gotIt();
+        check(model.goalGroups()[0].toMap()["rows"].toList()[2].toMap()["have"].toInt() == 16, "ticks on the map add to them");
+    }
     CompanionModel missing(dir.filePath("none.json"), dir.filePath("p.json"));
     missing.gotIt();
     missing.setOpen(true);
@@ -161,7 +173,17 @@ void viewTests() {
         settle(900);
         const int idle = view->framesPublished();
         settle(400);
-check(view->framesPublished() == idle, "an idle panel is never drawn again");
+        check(view->framesPublished() == idle, "an idle panel is never drawn again");
+
+        // The window's own hover handler sees nothing over the panel; this keeps the cursor.
+        check(!view->pointerActive(), "no pointer yet");
+        QTest::mouseMove(window, {200, 700});
+        QTest::mouseMove(window, {210, 720});
+        settle(40);
+        check(view->pointerActive(), "moving over the panel counts as pointer activity");
+        QTest::mouseMove(window, {900, 700});
+        settle(40);
+        check(!view->pointerActive(), "beside it, it does not");
 
         const auto click = [&](const QString& name, QPointF offset = {}) {
             auto* item = find(view->contentRoot(), name);
@@ -194,6 +216,31 @@ check(view->framesPublished() == idle, "an idle panel is never drawn again");
         click("companion-zoom-in");
         click("companion-zoom-in");
         shot("map-zoomed");
+        click("companion-map-all");
+        shot("map-whole");
+        check(!model.everything() && model.pins().size() < 1000, "one type at first");
+        click("companion-scope-all");
+        check(model.everything() && model.pins().size() == 4723, "everything is on the map");
+        shot("map-everything");
+        click("companion-map-item");
+        shot("map-everything-close");
+        click("companion-key-l");
+        check(model.pins().size() == 4723 - 1129, "one type is left out");
+        click("companion-legend-group-2");
+        check(model.pins().size() == 1844, "a whole group is left out");
+        shot("map-goals-only");
+        click("companion-map-wide");
+        check(model.wide(), "the bigger map");
+        click("companion-map-wide");
+        // A pin picked on the map becomes the current entry, whatever its type.
+        auto* ground = find(view->contentRoot(), "companion-ground");
+        check(ground != nullptr, "the map is there");
+        model.select("basketball-001");
+        settle();
+        check(model.category() == "h" && model.everything(), "an activity can be the current entry");
+        click("companion-scope-one");
+        check(model.category() == "f", "one type goes back to the lists");
+        click("companion-chip-c");
         wheel({200, 500}, 3);
         const auto pinned = model.current()["id"];
         QTest::mousePress(window, Qt::LeftButton, {}, {200, 500});
@@ -299,6 +346,8 @@ int main(int argc, char** argv) {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
     QGuiApplication app(argc, argv);
     qmlRegisterType<ui::CompanionView>("VeyraNative", 1, 0, "CompanionView");
+    veyra::ui::CompanionMapItem::setGroundFile(kQml + "/Veyra/companion/leonida-map.json");
+    qmlRegisterType<veyra::ui::CompanionMapItem>("VeyraNative", 1, 0, "CompanionMapItem");
     try {
         modelTests();
         phoneTests();

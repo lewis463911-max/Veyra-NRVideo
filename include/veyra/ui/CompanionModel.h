@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QColor>
 #include <QHash>
 #include <QJsonObject>
 #include <QSet>
@@ -29,8 +30,10 @@ class CompanionModel final : public QAbstractListModel {
     Q_PROPERTY(QVariantList goalGroups READ goalGroups NOTIFY progressChanged)
     Q_PROPERTY(int goalsDone READ goalsDone NOTIFY progressChanged)
     Q_PROPERTY(int goalsAll READ goalsAll CONSTANT)
-    Q_PROPERTY(QVariantList pins READ pins NOTIFY pinsChanged)
-    Q_PROPERTY(QVariantMap map READ map CONSTANT)
+    // Map tab: one category, or every type at once with the hidden ones left out.
+    Q_PROPERTY(bool everything READ everything WRITE setEverything NOTIFY legendChanged)
+    Q_PROPERTY(QVariantList legend READ legend NOTIFY legendChanged)
+    Q_PROPERTY(bool wide READ wide WRITE setWide NOTIFY wideChanged)
 public:
     enum Role { HeaderRole = Qt::UserRole + 1, IdRole, TitleRole, DoneRole, CurrentRole, LeftRole };
 
@@ -56,9 +59,22 @@ public:
     QVariantList goalGroups() const;
     int goalsDone() const;
     int goalsAll() const;
-    QVariantList pins() const;
-    QVariantMap map() const { return map_; }
+    bool everything() const { return everything_; }
+    void setEverything(bool everything);
+    QVariantList legend() const;
+    bool wide() const { return wide_; }
+    void setWide(bool wide);
 
+    // For the map drawing.
+    struct Pin { int item; double x, y; int type; bool done; };
+    struct Type { QString id, name, single; int need = 0, group = 0; QColor color; };
+    std::vector<Pin> pins() const;
+    const std::vector<Type>& types() const { return categories_; }
+    int currentItem() const { return current_; }
+    QVariantMap entry(int item) const;
+
+    Q_INVOKABLE void toggleType(const QString& type);
+    Q_INVOKABLE void toggleGroup(int group);
     Q_INVOKABLE bool toggle(const QString& id);
     Q_INVOKABLE bool select(const QString& id);
     // Ticks the current entry and moves on to the next one that is left. On an entry
@@ -85,12 +101,13 @@ signals:
     void currentChanged();
     void progressChanged();
     void pinsChanged();
+    void legendChanged();
+    void wideChanged();
     // A tick made with the keyboard key, to confirm it while the panel is closed.
     void collected(const QString& title, const QString& kind);
 
 private:
     struct Item { QString id, category, kind, area, title, how, need; double x = 0, y = 0; };
-    struct Category { QString id, name, single; int need = 0; };
     struct Row { int item = -1; QString area; int left = 0; };   // item -1: area header
 
     bool loadData(const QString& file);
@@ -108,8 +125,8 @@ private:
     QString progressFile_;
     std::vector<Item> items_;
     QHash<QString, int> index_;
-    std::vector<Category> categories_;
-    QVariantMap map_;
+    std::vector<Type> categories_;
+    QHash<QString, int> typeIndex_;
     std::vector<Row> rows_;
 
     QHash<QString, qint64> done_;      // id -> when (Unix seconds)
@@ -118,7 +135,8 @@ private:
     QHash<QString, qint64> typed_;     // goal -> typed number
     int current_ = -1;
     QString category_, tab_ = QStringLiteral("list");
-    bool hideDone_ = false, open_ = false;
+    bool hideDone_ = false, open_ = false, everything_ = false, wide_ = false;
+    QSet<QString> hidden_;             // types left out of the everything map
     quint64 revision_ = 1;
     bool dirty_ = false;
     QTimer saveTimer_;

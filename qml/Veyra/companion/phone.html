@@ -34,9 +34,16 @@ nav button[aria-pressed=true] { background: #34343D; color: var(--t1) }
 #got { flex: 1; font-size: 17px; font-weight: 600; background: var(--acc); color: var(--ink) } #got.done { background: var(--key); color: var(--t1) }
 #skip { padding: 0 22px }
 #mapbox { position: relative; background: #10141B; border-radius: 12px; overflow: hidden; height: min(62vh, 560px); touch-action: none; user-select: none; -webkit-user-select: none }
-#mapbox svg { width: 100%; height: 100%; display: block }
+#mapbox canvas { width: 100%; height: 100%; display: block }
 #mapbox .zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px } #mapbox .zoom button { width: 44px; height: 44px; font-size: 20px; border: 1px solid #454A58 }
+#mapbox .go { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px } #mapbox .go button { min-height: 44px; padding: 0 14px; border: 1px solid #454A58; font-size: 14px }
 #mapbox p { position: absolute; right: 10px; bottom: 6px; margin: 0; font-size: 11px; line-height: 15px; text-align: right; color: var(--t2); pointer-events: none }
+#scope { display: flex; gap: 6px } #scope button { flex: 1; min-height: 44px; background: var(--card); border: 2px solid var(--card); color: var(--t2) } #scope button[aria-pressed=true] { border-color: var(--acc); color: var(--t1) }
+#legend { display: flex; flex-direction: column; gap: 6px } #legend .head { display: flex; justify-content: space-between; min-height: 36px; align-items: center; background: none; width: 100%; padding: 0 4px; color: var(--t2); font-size: 14px }
+#legend .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+#legend .keys button { min-height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 8px; font-size: 13px; text-align: left; line-height: 1.15 } #legend .keys button[aria-pressed=false] { opacity: .5; background: var(--card) }
+#legend i, #kind i { flex: none; display: inline-block; width: 11px; height: 11px; background: var(--c) } .g0 i { border-radius: 50% } .g1 i { transform: rotate(45deg) } #kind i { border-radius: 50%; margin-right: 7px }
+#legend [aria-pressed=false] i { background: none; box-shadow: inset 0 0 0 1.5px var(--c) }
 .area { display: flex; justify-content: space-between; padding: 12px 8px 4px }
 .row { display: flex; align-items: center; border-radius: 10px } .row.cur { background: #26262E }
 .row button { background: none; min-height: 48px }
@@ -55,10 +62,13 @@ section.g { padding-bottom: 14px } section.g h2 { padding: 8px }
   <header><h1>Leonida</h1><span class="dim" id="sum"></span></header>
   <div id="off" role="status" hidden>Not connected. Is Veyra open on your PC?</div>
   <nav><button data-tab="list">Collect</button><button data-tab="map">Map</button><button data-tab="goals">100%</button></nav>
+  <div id="scope" hidden><button data-all="0">One type</button><button data-all="1">Everything</button></div>
   <div id="cats"></div>
-  <div id="mapbox" hidden><svg role="img" aria-label="Map of Leonida"></svg>
+  <div id="mapbox" hidden><canvas role="img" aria-label="Map of Leonida"></canvas>
+    <div class="go"><button id="here">This item</button><button id="whole">Whole map</button></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
     <p>Map data: Open GTA 6 Map<br>CC BY 4.0</p></div>
+  <div id="legend" hidden></div>
   <section id="card" aria-label="Next up"><div class="top dim"><span id="kind"></span><span id="area"></span></div>
     <div id="title"></div><div id="how"></div><div id="need"></div>
     <div class="act"><button id="got"></button><button id="skip">Skip</button></div></section>
@@ -68,10 +78,12 @@ section.g { padding-bottom: 14px } section.g h2 { padding: 8px }
 </main>
 <script>
 'use strict'
-const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg'
-let data, byId, state = null, done = new Set(), tab = 'list', hide = false, cat = null, cur = null, busy = 0
+const $ = id => document.getElementById(id)
+let data, byId, state = null, done = new Set(), tab = 'list', hide = false, cat = null, cur = null, busy = 0, all = false, off = new Set(), types
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
 const inCat = () => data.items.filter(i => i.c === cat)
+try { const v = JSON.parse(localStorage.getItem('map') || '{}'); all = !!v.all; off = new Set(v.off || []) } catch { /* private browsing */ }
+const keep = () => { try { localStorage.setItem('map', JSON.stringify({ all, off: [...off] })) } catch { /* private browsing */ } }
 
 async function call(path, body) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000)
@@ -109,7 +121,8 @@ function render() {
   $('sum').textContent = state.goalsDone + ' of ' + state.goalsAll + ' goals done'
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab))
   const goals = tab === 'goals'
-  $('cats').hidden = $('card').hidden = goals; $('mapbox').hidden = tab !== 'map'
+  const map = tab === 'map'; $('card').hidden = goals; $('cats').hidden = goals || (map && all)
+  $('mapbox').hidden = $('scope').hidden = !map; $('legend').hidden = !map || !all
   $('list').hidden = $('hide').hidden = tab !== 'list'; $('goals').hidden = !goals
   if (goals) { if (!(focus && focus.closest && focus.closest('#goals') && focus.tagName === 'INPUT')) renderGoals(); return }
   $('cats').replaceChildren(...state.categories.map(c => {
@@ -119,13 +132,14 @@ function render() {
     return b
   }))
   const i = byId.get(cur); if (!i) return
-  $('kind').textContent = i.k; $('area').textContent = i.a; $('title').textContent = i.t; $('how').textContent = i.h
+  $('kind').textContent = i.k; if (map) { const dot = make('i'); dot.style.setProperty('--c', types.get(i.c).color); $('kind').prepend(dot) }
+  $('area').textContent = i.a; $('title').textContent = i.t; $('how').textContent = i.h
   $('need').textContent = i.n ? 'You need: ' + i.n : ''; $('need').hidden = !i.n
   const isDone = done.has(i.id)
   $('got').textContent = isDone ? 'Collected. Undo?' : 'Got it'; $('got').classList.toggle('done', isDone)
   $('got').onclick = () => { if (isDone) return tick(i.id, false); done.add(i.id); cur = next(i.id); render(); change({ action: 'tick', id: i.id, done: true }) }
   $('skip').onclick = () => pick(next(i.id))
-  if (tab === 'map') return renderMap()
+  if (map) { renderScope(); return draw(true) }
   $('hide').textContent = hide ? 'Show collected' : 'Hide collected'
   const out = []; let area = null, left
   const items = inCat()
@@ -156,62 +170,155 @@ function renderGoals() {
     return s
   }))
 }
-// --- map: the viewBox is the visible part, in map units
-let view = null
-function box() { const b = $('mapbox'); return { w: b.clientWidth, h: b.clientHeight } }
-function fitView(z, cx, cy) {
-  const b = box(), base = Math.max(data.width / b.w, data.height / b.h)
-  z = Math.max(1, Math.min(10, z)); const w = b.w * base / z, h = b.h * base / z
-  const lim = (c, half, all) => half * 2 >= all ? all / 2 : Math.max(half, Math.min(all - half, c))
-  view = { z, w, h, cx: lim(cx, w / 2, data.width), cy: lim(cy, h / 2, data.height) }
+function renderScope() {
+  document.querySelectorAll('#scope button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.all === '1') === all))
+  if (!all) return
+  $('legend').replaceChildren(...['Collectibles', 'Activities', 'Extras'].map((name, g) => {
+    const box = make('div', 'g' + g), of = data.categories.filter(c => c.group === g), some = of.some(c => !off.has(c.id))
+    const head = make('button', 'head'); head.append(make('b', '', name), make('span', '', some ? 'Hide all' : 'Show all'))
+    head.onclick = () => { for (const c of of) some ? off.add(c.id) : off.delete(c.id); keep(); render() }
+    const keys = make('div', 'keys'); keys.append(...of.map(c => {
+      const b = make('button'); b.setAttribute('aria-pressed', !off.has(c.id)); b.style.setProperty('--c', c.color); b.append(make('i'), make('span', '', c.name))
+      b.onclick = () => { off.has(c.id) ? off.delete(c.id) : off.add(c.id); keep(); render() }; return b }))
+    box.append(head, keys); return box
+  }))
 }
-function el(tag, at) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e }
-let landPath
-function renderMap() {
-  if (!view) fitView(1, data.width / 2, data.height / 2)
-  const c = byId.get(cur), svg = $('mapbox').firstElementChild
-  if (Math.abs(c.x - view.cx) > view.w / 2 || Math.abs(c.y - view.cy) > view.h / 2) fitView(view.z, c.x, c.y)
-  const u = view.w / box().w, r = Math.min(7, 3.5 + view.z * .6) * u
-  svg.setAttribute('viewBox', [view.cx - view.w / 2, view.cy - view.h / 2, view.w, view.h].join(' '))
-  landPath = landPath || data.land.map(p => 'M' + p.join(' ') + 'Z').join('')
-  const pins = inCat().filter(i => i.id !== cur).sort((a, b) => done.has(b.id) - done.has(a.id)).map(i => done.has(i.id)
-    ? el('circle', { cx: i.x, cy: i.y, r: r * .8, fill: '#10141B', stroke: '#7C808C', 'stroke-width': 1.5 * u })
-    : el('circle', { cx: i.x, cy: i.y, r, fill: '#FF8A3D', stroke: '#10141B', 'stroke-width': u }))
-  const names = data.towns.filter(t => view.z >= 2 || ['Vice City', 'Port Gellhorn', 'Key Lento', 'Capri', 'Ambrosia', 'Hamlet', 'Millport'].includes(t.n)).map(t => {
-    const e = el('text', { x: t.x, y: t.y, 'font-size': 12 * u, 'font-weight': 600, 'text-anchor': 'middle', fill: '#D3D5DC', stroke: '#10141B', 'stroke-width': 3 * u, 'paint-order': 'stroke' }); e.textContent = t.n; return e })
-  svg.replaceChildren(el('path', { d: landPath, fill: '#2A2E38', stroke: '#454A58', 'stroke-width': u, 'fill-rule': 'evenodd' }), ...pins,
-    el('circle', { cx: c.x, cy: c.y, r: 11 * u, fill: '#F3F3F5' }), el('circle', { cx: c.x, cy: c.y, r: 8 * u, fill: done.has(cur) ? '#10141B' : '#FF8A3D' }), ...names)
+// --- map: the ground is painted once per zoom step into a canvas larger than the view;
+// dragging moves it, and while two fingers zoom it is stretched
+let ground, view = null, sheet = null, later = 0, wait = 0
+const paint = { water: '#0F2233', shallow: '#17354A', land: '#2D3138', urban: '#363A44', park: '#273D31', sand: '#4F4735', paved: '#444955', building: '#4A505D' }
+const box = () => ({ w: $('mapbox').clientWidth, h: $('mapbox').clientHeight })
+const fit = () => Math.min(box().w / data.width, box().h / data.height)
+function look(z, cx, cy) {
+  const b = box(); if (b.w < 2 || b.h < 2) return      // no size for a moment while the phone turns
+  z = Math.max(1, Math.min(24, z)); const s = fit() * z
+  const lim = (c, half, whole) => half * 2 >= whole ? whole / 2 : Math.max(half, Math.min(whole - half, c))
+  view = { z, s, cx: lim(cx, b.w / 2 / s, data.width), cy: lim(cy, b.h / 2 / s, data.height) }
+}
+const at = i => ({ x: (i.x - view.cx) * view.s + box().w / 2, y: (i.y - view.cy) * view.s + box().h / 2 })
+async function loadGround() {
+  const raw = await call('leonida-map.json'), out = {}
+  for (const k in raw) {
+    if (!Array.isArray(raw[k]) || !Array.isArray(raw[k][0])) { out[k] = raw[k]; continue }
+    out[k] = raw[k].map(steps => {
+      const p = new Float32Array(steps.length); let x = 0, y = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+      for (let i = 0; i < steps.length; i += 2) { x += steps[i]; y += steps[i + 1]; const u = p[i] = x / raw.scale, v = p[i + 1] = y / raw.scale; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v) }
+      return { p, x0, y0, x1, y1 }
+    })
+  }
+  ground = out
+}
+function text(c, t, x, y, size, weight, taken, shield) {
+  c.font = weight + ' ' + size + 'px system-ui, sans-serif'
+  const w = c.measureText(t).width / 2 + 5, r = [x - w, y - size * .75, x + w, y + size * .75]
+  if (taken.some(o => o[0] < r[2] && o[2] > r[0] && o[1] < r[3] && o[3] > r[1])) return
+  taken.push(r); c.textAlign = 'center'; c.textBaseline = 'middle'
+  if (shield) { c.fillStyle = '#D1A45C'; c.fillRect(r[0], r[1] + 1, r[2] - r[0], r[3] - r[1] - 2); c.fillStyle = '#1B1406'; c.fillText(t, x, y); return }
+  c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = '#14181F'; c.strokeText(t, x, y); c.fillStyle = '#F1F2F5'; c.fillText(t, x, y)
+}
+function paintSheet() {
+  const b = box(), s = view.s, dpr = Math.min(2, devicePixelRatio || 1), w = b.w * 1.6, h = b.h * 1.6, k = s * dpr
+  const x0 = view.cx - w / 2 / s, y0 = view.cy - h / 2 / s, x1 = x0 + w / s, y1 = y0 + h / s
+  const layer = () => { const c = make('canvas'); c.width = w * dpr; c.height = h * dpr; return c }
+  const land = sheet ? sheet.land : layer(), names = sheet ? sheet.names : layer()
+  land.width = names.width = w * dpr; land.height = names.height = h * dpr
+  const c = land.getContext('2d'); c.fillStyle = paint.water; c.fillRect(0, 0, land.width, land.height)
+  const trace = (list, close) => {
+    c.beginPath()
+    for (const o of list) {
+      if (o.x1 < x0 || o.x0 > x1 || o.y1 < y0 || o.y0 > y1 || Math.max(o.x1 - o.x0, o.y1 - o.y0) * k < 1.5) continue
+      const p = o.p; let lx, ly
+      for (let i = 0; i < p.length; i += 2) {
+        const x = (p[i] - x0) * k, y = (p[i + 1] - y0) * k
+        if (!i) c.moveTo(x, y); else if (i + 2 < p.length && Math.abs(x - lx) + Math.abs(y - ly) < 1.2) continue; else c.lineTo(x, y)
+        lx = x; ly = y
+      }
+      if (close) c.closePath()
+    }
+  }
+  for (const n of ['shallow', 'land', 'urban', 'park', 'sand', 'paved', ...(s >= 5 ? ['building'] : [])]) { trace(ground[n], true); c.fillStyle = paint[n]; c.fill('evenodd') }
+  c.lineJoin = c.lineCap = 'round'
+  const line = (n, color, wide, least, most, close) => { trace(ground[n], close); c.lineWidth = Math.max(least, Math.min(most, wide * s)) * dpr; c.strokeStyle = color; c.stroke() }
+  line('land', '#53606E', 0, 1, 1, true)
+  if (s >= 2.2) line('minor', '#5B5A55', .12, .7, 3)
+  if (s >= 1.8) line('street', '#656C7C', .17, .6, 4)
+  if (s >= 2.2) line('rail', '#7A6F86', 0, 1, 1)
+  line('main', '#969DB0', .24, .8, 6); line('highway', '#D1A45C', .3, 1.1, 7)
+  const t = names.getContext('2d'), taken = []; t.clearRect(0, 0, names.width, names.height); t.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const put = (list, size, weight, shield) => { for (const o of list) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) text(t, o.n, (o.x - x0) * s, (o.y - y0) * s, size, weight, taken, shield) }
+  if (s < 9) put(ground.districts, s < 2 ? 13 : 16, 600)
+  put(ground.towns, s < 2 ? 12 : 14, 600)
+  if (s >= 1.8) put(ground.routes, 11, 600, true)
+  if (s >= 3) put(ground.places.filter(p => p.k === 'nature'), 12, 500)
+  if (s >= 6.5) put(ground.places.filter(p => p.k !== 'nature'), 12, 400)
+  sheet = { land, names, x0, y0, x1, y1, s, w: b.w, h: b.h }
+}
+function shape(c, g, x, y, r) {
+  c.beginPath()
+  if (g === 0) c.arc(x, y, r, 0, 7); else if (g === 1) { r *= 1.25; c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath() } else c.rect(x - r * .85, y - r * .85, r * 1.7, r * 1.7)
+}
+const pins = () => all ? data.items.filter(i => !off.has(i.c)) : inCat()
+let shown = null
+function draw(changed) {
+  const b = box(), now = byId.get(cur); if (b.w < 2 || b.h < 2 || !now) return
+  if (!view) look(7, now.x, now.y)
+  if (changed && shown !== cur) {      // a new pick is brought into view
+    shown = cur; const p = at(now), m = Math.min(b.w, b.h) * .2
+    if (p.x < m || p.y < m || p.x > b.w - m || p.y > b.h - m) look(view.z, now.x, now.y)
+  }
+  const dpr = Math.min(3, devicePixelRatio || 1), v = $('mapbox').querySelector('canvas')
+  if (v.width !== Math.round(b.w * dpr) || v.height !== Math.round(b.h * dpr)) { v.width = Math.round(b.w * dpr); v.height = Math.round(b.h * dpr) }
+  const c = v.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = paint.water; c.fillRect(0, 0, b.w, b.h)
+  if (!ground) { if (!wait) { wait = 1; loadGround().then(() => draw(), () => { setTimeout(() => { wait = 0; if (tab === 'map') draw() }, 2000) }) } } else {
+    const l = view.cx - b.w / 2 / view.s, t = view.cy - b.h / 2 / view.s
+    const good = sheet && Math.abs(sheet.s / view.s - 1) < 1e-6 && sheet.w === b.w && sheet.h === b.h && l >= sheet.x0 && t >= sheet.y0 && l + b.w / view.s <= sheet.x1 && t + b.h / view.s <= sheet.y1
+    if (!sheet) paintSheet(); else if (!good) { clearTimeout(later); later = setTimeout(() => { if (tab === 'map') { paintSheet(); draw() } }, 90) }
+  }
+  const over = image => c.drawImage(image, (sheet.x0 - view.cx) * view.s + b.w / 2, (sheet.y0 - view.cy) * view.s + b.h / 2, (sheet.x1 - sheet.x0) * view.s, (sheet.y1 - sheet.y0) * view.s)
+  if (sheet) over(sheet.land)
+  const list = pins(), r = list.length > 1000 ? Math.max(2.4, Math.min(8, 1.8 + view.s * .55)) : Math.max(3.8, Math.min(8, 3.4 + view.s * .4))
+  for (let pass = 0; pass < 4; pass++) for (const i of list) {
+    const d = done.has(i.id), y = types.get(i.c); if (i.id === cur || (d ? 0 : 3 - y.group) !== pass) continue
+    const p = at(i); if (p.x < -10 || p.y < -10 || p.x > b.w + 10 || p.y > b.h + 10) continue
+    shape(c, y.group, p.x, p.y, d ? r * .75 : r); c.fillStyle = d ? '#14181F' : y.color; c.fill(); c.lineWidth = d ? 1.3 : 1; c.strokeStyle = d ? '#8B909C' : '#101216'; c.stroke()
+  }
+  if (sheet) over(sheet.names)
+  const p = at(now); c.beginPath(); c.moveTo(p.x, p.y); c.bezierCurveTo(p.x - 3, p.y - 10, p.x - 12, p.y - 14, p.x - 12, p.y - 24); c.arc(p.x, p.y - 24, 12, Math.PI, 0); c.bezierCurveTo(p.x + 12, p.y - 14, p.x + 3, p.y - 10, p.x, p.y)
+  c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#101216'; c.stroke(); c.fillStyle = '#fff'; c.fill()
+  c.beginPath(); c.arc(p.x, p.y - 24, 8.5, 0, 7); c.fillStyle = done.has(cur) ? '#8B909C' : types.get(now.c).color; c.fill()
 }
 {
   const m = $('mapbox'), touch = new Map(); let moved, from
   const mid = () => { const p = [...touch.values()]; return { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 } }
-  const at = e => { const b = m.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top } }
+  const spot = e => { const b = m.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top } }
   const mark = () => { from = { ...mid(), view: { ...view } } }
-  const drag = (p, z) => { const v = from.view, u = v.w / box().w, nu = u * v.z / z, mx = v.cx + (from.x - box().w / 2) * u, my = v.cy + (from.y - box().h / 2) * u; fitView(z, mx - (p.x - box().w / 2) * nu, my - (p.y - box().h / 2) * nu) }
-  m.onpointerdown = e => { if (e.target.closest('button')) return; m.setPointerCapture(e.pointerId); if (!touch.size) moved = false; touch.set(e.pointerId, at(e)); mark() }
-  m.onpointermove = e => { if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, at(e)); const p = mid(); if (!moved && !p.d && Math.hypot(p.x - from.x, p.y - from.y) < 8) return; moved = true; drag(p, Math.max(1, Math.min(10, from.d ? from.view.z * p.d / from.d : from.view.z))); drawView() }
+  const drag = (p, z) => { z = Math.max(1, Math.min(24, z)); const v = from.view, ns = fit() * z, b = box(), mx = v.cx + (from.x - b.w / 2) / v.s, my = v.cy + (from.y - b.h / 2) / v.s; look(z, mx - (p.x - b.w / 2) / ns, my - (p.y - b.h / 2) / ns); draw() }
+  m.onpointerdown = e => { if (e.target.closest('button') || !view) return; m.setPointerCapture(e.pointerId); if (!touch.size) moved = false; touch.set(e.pointerId, spot(e)); mark() }
+  m.onpointermove = e => { if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, spot(e)); const p = mid(); if (!moved && !p.d && Math.hypot(p.x - from.x, p.y - from.y) < 8) return; moved = true; drag(p, from.d ? from.view.z * p.d / from.d : from.view.z) }
   m.onpointerup = m.onpointercancel = e => {
     if (!touch.has(e.pointerId)) return
-    const p = at(e); touch.delete(e.pointerId); if (touch.size) return mark()
+    const p = spot(e); touch.delete(e.pointerId); if (touch.size) return mark()
     if (moved || e.type === 'pointercancel') return
-    const u = view.w / box().w; let best = null, near = 24
-    for (const i of inCat()) { const d = Math.hypot((i.x - view.cx) / u + box().w / 2 - p.x, (i.y - view.cy) / u + box().h / 2 - p.y); if (d < near) { near = d; best = i.id } }
-    if (best) pick(best)
+    let best = null, near = 24
+    for (const i of pins()) { const q = at(i), d = Math.hypot(q.x - p.x, q.y - p.y) + (done.has(i.id) ? 4 : 0); if (d < near) { near = d; best = i } }
+    if (best) { cat = best.c; pick(best.id) }
   }
-  const zoom = f => { const c = byId.get(cur), z = view.z * f; fitView(z, c.x, c.y); drawView() }
-  m.onwheel = e => { e.preventDefault(); touch.set(-1, at(e)); mark(); touch.clear(); drag(from, Math.max(1, Math.min(10, view.z * Math.pow(1.0015, -e.deltaY)))); drawView() }
+  const zoom = f => { look(view.z * f, view.cx, view.cy); draw() }
+  m.onwheel = e => { e.preventDefault(); touch.set(-1, spot(e)); mark(); touch.clear(); drag(from, view.z * Math.pow(1.0018, -e.deltaY)) }
   $('zin').onclick = () => zoom(1.7); $('zout').onclick = () => zoom(1 / 1.7)
+  $('whole').onclick = () => { look(1, 0, 0); draw() }
+  $('here').onclick = () => { const i = byId.get(cur); look(Math.max(7, view.z), i.x, i.y); draw() }
 }
-function drawView() { // while dragging the pick may leave the view
-  const c = byId.get(cur), x = c.x, y = c.y; c.x = Math.max(view.cx - view.w / 2, Math.min(view.cx + view.w / 2, x)); c.y = Math.max(view.cy - view.h / 2, Math.min(view.cy + view.h / 2, y))
-  const keep = { ...view }; renderMap(); view = keep; c.x = x; c.y = y
-  const dots = $('mapbox').firstElementChild.querySelectorAll('circle'); for (const d of [dots[dots.length - 2], dots[dots.length - 1]]) { d.setAttribute('cx', x); d.setAttribute('cy', y) }
-}
-document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { if (!state) return; tab = b.dataset.tab; view = null; render(); scrollTo(0, 0) } })
+document.querySelectorAll('#scope button').forEach(b => { b.onclick = () => {
+  all = b.dataset.all === '1'; keep()
+  if (!all && types.get(cat).group) { cat = data.categories[0].id; const l = inCat(); return pick((l.find(i => !done.has(i.id)) || l[0]).id) }
+  render()
+} })
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { if (!state) return; tab = b.dataset.tab; render(); scrollTo(0, 0) } })
 $('hide').onclick = () => { hide = !hide; render() }
-addEventListener('resize', () => { if (state && tab === 'map') { view = null; render() } })
+addEventListener('resize', () => { if (state && tab === 'map') { if (view) look(view.z, view.cx, view.cy); render() } })
 async function start() {
-  try { data = await call('leonida.json'); byId = new Map(data.items.map(i => [i.id, i])); online(true); poll() }
+  try { data = await call('leonida.json'); byId = new Map(data.items.map(i => [i.id, i])); types = new Map(data.categories.map(c => [c.id, c])); online(true); poll() }
   catch { online(false); setTimeout(start, 2000) }
 }
 start()

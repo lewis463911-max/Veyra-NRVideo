@@ -74,6 +74,7 @@
 #include "veyra/ui/PlaybackServer.h"   // Custom: local HTTP endpoint for the browser extension
 #include "veyra/ui/QmlPlayerBridge.h"
 #include "veyra/ui/CaptureProbe.h"
+#include "veyra/ui/CompanionMapItem.h"
 #include "veyra/ui/CompanionModel.h"
 #include "veyra/ui/CompanionServer.h"
 #include "veyra/ui/CompanionView.h"
@@ -1143,6 +1144,8 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     if (!updateProbe) companionPhone.restore();
     ui::CompanionView::setMailbox(&controller.displayOverlays().companion);
     qmlRegisterType<ui::CompanionView>("VeyraNative", 1, 0, "CompanionView");
+    ui::CompanionMapItem::setGroundFile(QCoreApplication::applicationDirPath() + QStringLiteral("/qml/Veyra/companion/leonida-map.json"));
+    qmlRegisterType<ui::CompanionMapItem>("VeyraNative", 1, 0, "CompanionMapItem");
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("companion"), &companion);
