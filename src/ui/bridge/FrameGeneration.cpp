@@ -544,6 +544,37 @@ void QmlPlayerBridge::setFgMedianHeadroom(bool value) {
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "median FG headroom not saved");
     emit settingsChanged();
 }
+// Low-lag switches: shell preferences, not part of presets.
+bool QmlPlayerBridge::lagIgnoreDrops() const { return settings().lagIgnoreDrops; }
+void QmlPlayerBridge::setLagIgnoreDrops(bool value) {
+    auto s = settings();
+    if (s.lagIgnoreDrops == value) return;
+    s.lagIgnoreDrops = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受低延迟设置，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("lagIgnoreDrops")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "low-lag switch lagIgnoreDrops not saved");
+    emit settingsChanged();
+}
+bool QmlPlayerBridge::lagOverlapCleanup() const { return settings().lagOverlapCleanup; }
+void QmlPlayerBridge::setLagOverlapCleanup(bool value) {
+    auto s = settings();
+    if (s.lagOverlapCleanup == value) return;
+    s.lagOverlapCleanup = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受低延迟设置，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("lagOverlapCleanup")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "low-lag switch lagOverlapCleanup not saved");
+    emit settingsChanged();
+}
+bool QmlPlayerBridge::lagSkipCopy() const { return settings().lagSkipCopy; }
+void QmlPlayerBridge::setLagSkipCopy(bool value) {
+    auto s = settings();
+    if (s.lagSkipCopy == value) return;
+    s.lagSkipCopy = value;
+    if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受低延迟设置，原设置保留"), true); return; }
+    impl_->prefs[QStringLiteral("lagSkipCopy")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "low-lag switch lagSkipCopy not saved");
+    emit settingsChanged();
+}
 bool QmlPlayerBridge::hudAllEffects() const { return settings().hudAllEffects; }
 void QmlPlayerBridge::setHudAllEffects(bool value) {
     auto s = settings();

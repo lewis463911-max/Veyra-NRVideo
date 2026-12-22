@@ -7,6 +7,19 @@
 #include <vector>
 
 namespace veyra::engine {
+// 低延迟：忽略游戏丢帧 (EnhancementSettings::lagIgnoreDrops, opt-in). A game frame held for an
+// extra capture slot makes one A/B pair 50 ms long instead of 33: its last generated frame is
+// due span/multiplier before B, so it needs (span - nominal)/multiplier more phase than its
+// neighbours, and the P95 phase then delays every frame. This is that excess: subtracted from
+// the pair's need, it asks for the same phase as a normal pair. 0 when off.
+inline int64_t stretchedPairExcess100ns(bool enabled,bool stretched,int64_t span,int64_t nominal,unsigned multiplier){
+    if(!enabled||!stretched||multiplier<2||nominal<=0||span<=nominal)return 0;
+    return (span-nominal)/int64_t(multiplier);
+}
+// Its generated frame is then ready up to the excess after its own deadline. Admit that only
+// within the 10 ms grace every late generated frame gets, so an admitted one is still shown.
+inline constexpr int64_t kStretchedPairLate100ns=100000;
+inline int64_t stretchedPairLateAllowance100ns(int64_t excess){return std::clamp(excess,int64_t(0),kStretchedPairLate100ns);}
 // Observed readiness of earlier pairs bounds the phase of the next pair.
 // Values are host-clock 100 ns; source PTS differences only supply spacing.
 class LivePairLatency {

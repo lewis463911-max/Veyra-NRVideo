@@ -697,6 +697,18 @@ struct EnhancementSettings {
     // (FgRecoveryBudget::hasMultiFrameHeadroom). Not the fgSmooth 3X promotion. Read by the
     // engine loop each pair, like fgAdaptive; a global control kept in shell preferences.
     bool fgMedianHeadroom=false;
+    // UI "低延迟：忽略游戏丢帧": a capture pair stretched by a dropped game frame (50 ms
+    // instead of 33) is scheduled and learned as if it had the normal span, so it no longer
+    // raises the display phase of every other frame (stretchedPairExcess100ns). Its generated
+    // frame shows up to 10 ms late instead (33 + 17 ms, not 25 + 25). Read by the engine loop
+    // each pair, like fgAdaptive; a global control kept in shell preferences.
+    bool lagIgnoreDrops=false;
+    // UI "低延迟：并行画质清理": the source-size passes (clean-up node, its colour grade) run
+    // during the NVOF wait instead of ahead of the optical flow. Same passes and inputs; live.
+    bool lagOverlapCleanup=false;
+    // UI "低延迟：省去多余复制": without SR the source-size output is used directly as the
+    // working picture instead of being copied 1:1. Chosen when the graph is built.
+    bool lagSkipCopy=false;
     // UI "HUD 自动锁定" (pipeline/HudLock.h, from PushFPS): a per-pixel HUD mask found every
     // frame. The selected scope restores either generated frames or every output.
     bool hudLock=false;
@@ -845,6 +857,7 @@ struct EnhancementSettings {
         if(!(multiplier>1))active.pacingRepair=defaults.pacingRepair;
         if(!(multiplier>1))active.fgTightGrace=defaults.fgTightGrace;
         if(!(multiplier>1))active.fgMedianHeadroom=defaults.fgMedianHeadroom;
+        if(!(multiplier>1))active.lagIgnoreDrops=defaults.lagIgnoreDrops;
         // With the default scope, XeSS generates the frames inside its own presenter.
         if(!hudAllEffects&&!(multiplier>1&&frameGenerationBackend!=FrameGenerationBackend::XeSS)){
             active.hudLock=defaults.hudLock;
@@ -878,6 +891,7 @@ struct EnhancementSettings {
         // Read by the engine loop each pair; no graph update or NR history reset.
         active.fgAdaptive=target.fgAdaptive;active.pacingRepair=target.pacingRepair;
         active.fgTightGrace=target.fgTightGrace;active.fgMedianHeadroom=target.fgMedianHeadroom;
+        active.lagIgnoreDrops=target.lagIgnoreDrops;
         if(isCaptureHalfRate(active.content)&&isCaptureHalfRate(target.content))active.content=target.content;
         return active==target;
     }
@@ -899,6 +913,8 @@ struct EnhancementSettings {
         video.fgTightGrace=target.fgTightGrace;
         // 保持补帧倍数: FG admission, decided per pair.
         video.fgMedianHeadroom=target.fgMedianHeadroom;
+        // 低延迟：忽略游戏丢帧: chosen per pair as well.
+        video.lagIgnoreDrops=target.lagIgnoreDrops;
         // Half-rate variants use the same graph and differ only at sample admission.
         if(isCaptureHalfRate(video.content)&&isCaptureHalfRate(target.content))video.content=target.content;
         // Colour grade: parameters are uniform-only (never a rebuild), but the

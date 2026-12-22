@@ -1477,6 +1477,14 @@ bool EnhanceGraph::createResources()
     }
     if(!createAdditionalColorResources())return false;
     if(!createNodeColorResources())return false;
+    // 低延迟：省去多余复制. With no SR and equal extents runSr() only copies the source-size
+    // output texel for texel into workRgba_ (same format): use that output as the working
+    // picture. Nothing writes workRgba_ later in the frame on this path.
+    if(desc_.lagSkipCopy&&sourcePostOutput_&&preSrPasses_.empty()&&!srEnabled_&&!desc_.nrBeforeSr&&
+       !desc_.splitNrAcrossSr()&&srcW_==workW_&&srcH_==workH_){
+        workRgba_=sourcePostOutput_;
+        veyra::log::info("low-lag",std::format("source-size output is the working picture {}x{} (1:1 copy skipped)",workW_,workH_));
+    }
     if(!createBeautyShared())return false;
     videoFrame_[0] = makeTexture(context_.device(), workW_, workH_, outputFormat(), true);
     videoFrame_[1] = makeTexture(context_.device(), workW_, workH_, outputFormat(), true);
@@ -5090,13 +5098,22 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
             if (desc_.stageMark) desc_.stageMark("beauty-faces");
         }
     }
-    if(!sourcePostPasses_.empty()&&!sourcePostAfterFlow()){
+    static const bool nvofSerial=GetEnvironmentVariableW(L"VEYRA_TEST_NVOF_SERIAL",nullptr,0)!=0;
+    bool sourcePostDone=sourcePostPasses_.empty();
+    auto runSourcePost=[&]()->bool{
         if(!dispatchSlotPasses(list,sourcePostPasses_,slot,"source-size",!sourcePostExecutionLogged_,reset))return false;
         tracker_.transition(list,sourcePostOutput_,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        sourcePostExecutionLogged_=true;
+        sourcePostExecutionLogged_=true;sourcePostDone=true;
         if (desc_.stageMark) desc_.stageMark("source-size-pass");
         cpuTrace.mark("sourcePass");
-    }
+        return true;
+    };
+    // 低延迟：并行画质清理. The optical flow encodes the converted input, never the output of
+    // these passes, so they can run while NVOF computes (G1 below). If this frame turns out
+    // to have no such wait they run right after the flow, as the DLAA case does.
+    const bool sourcePostDeferred=desc_.lagOverlapCleanup&&!sourcePostDone&&!sourcePostAfterFlow()&&!nvofSerial&&
+        !amdOf_&&!gpuDis_&&nvof_&&nvof_->initialized()&&prevValid_&&!reset&&!retainReferences;
+    if(!sourcePostDone&&!sourcePostAfterFlow()&&!sourcePostDeferred&&!runSourcePost())return false;
 
     // Video Effects hand-off: copy in, submit, queue signal -> CUDA run -> queue
     // wait, then copy out on the next list of this slot. No CPU wait.
@@ -5411,18 +5428,33 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     // list boundaries move. The Flow stage then starts after that work, so it shows
     // the part of the flow wait that is not hidden. VEYRA_TEST_NVOF_SERIAL=1 keeps the
     // old order. Not with comparison references, NR reuse (its decision needs flow),
-    // source-size or pre-NR colour passes, split NR, AMD or GPU-DIS flow (same list),
-    // the border-guard-only deferral, or a reset.
-    static const bool nvofSerial=GetEnvironmentVariableW(L"VEYRA_TEST_NVOF_SERIAL",nullptr,0)!=0;
+    // source-size (unless deferred here by lagOverlapCleanup) or pre-NR colour passes, split
+    // NR, AMD or GPU-DIS flow (same list), the border-guard-only deferral, or a reset.
     const bool earlySrEligible=srEnabled_&&!desc_.nrBeforeSr&&!desc_.splitNrAcrossSr()&&!mixedDualSr(desc_)&&
         !(nisSr_[1]||amfSr_[1])&&!fsrSrEnabled()&&!xessSrBackend_&&!fsr4SrEnabled()&&(videoSrBackend_||vfxSrBackend_);
+    // Without SR the working picture is the source, the source-size output, or a 1:1 copy of
+    // it. Deferred source-size passes and that copy all run ahead of the NVOF wait.
+    const bool plainBase=!srEnabled_&&!workReducePass_.pso&&!desc_.nrBeforeSr&&!desc_.splitNrAcrossSr();
+    const bool earlyBaseCopy=sourcePostDeferred&&plainBase&&workRgba_.Get()!=srcRgba_.Get()&&workRgba_.Get()!=srStageInput();
     const auto* nrLayer0=nrInstances_.empty()?nullptr:nrInstances_.front().get();
     const bool nrPrepEligible=nrEnabled_&&nrCreated()&&!reusePausedNr&&!nrReusePass_&&nrLayer0&&
         nrLayer0->enabled&&nrLayer0->created()&&nrLayer0->handle()!=nullptr&&!nrLayer0->amd&&!lmxxfNr_&&
         nrLayer0->proxy()&&preNrPasses_.empty()&&!desc_.splitNrAcrossSr()&&(interNrPasses_.empty()||interNrPasses_[0].empty())&&
-        (desc_.nrBeforeSr?sourcePostOutput_==nullptr:(earlySrEligible||(!srEnabled_&&workRgba_.Get()==srcRgba_.Get())));
+        (desc_.nrBeforeSr?sourcePostOutput_==nullptr||sourcePostDeferred:
+            (earlySrEligible||(!srEnabled_&&workRgba_.Get()==srcRgba_.Get())||(sourcePostDeferred&&plainBase)));
     const bool nvofOverlap=!nvofSerial&&!amdOf_&&!gpuDis_&&nvof_&&nvof_->initialized()&&prevValid_&&!reset&&
-        !borderGuardFlowOnly&&sourcePostPasses_.empty()&&!sourceDeflicker_&&!retainReferences&&(earlySrEligible||nrPrepEligible);
+        !borderGuardFlowOnly&&(sourcePostPasses_.empty()||sourcePostDeferred)&&!sourceDeflicker_&&!retainReferences&&(earlySrEligible||nrPrepEligible||sourcePostDeferred);
+    // The 1:1 copy into workRgba_, also run early above and by runSr().
+    auto copyBase=[&]{
+        tracker_.transition(list,srStageInput(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        tracker_.transition(list, workRgba_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        const float constants[8] = {
+            uintBits(srcW_), uintBits(srcH_),
+            uintBits(workW_), uintBits(workH_), 0, 0, 0, 0 };
+        blitPass_.bind(list, constants, gpuHandleOf(blitPass_,18).ptr, gpuHandleOf(blitPass_, 1).ptr);
+        list->Dispatch((workW_ + 15) / 16, (workH_ + 15) / 16, 1);
+        tracker_.transitionFromUav(list, workRgba_.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    };
     bool srDoneEarly=false,nrPrepDoneEarly=false;
     if (runMotion && (gpuDis_ || amdOf_ || (nvof_ && nvof_->initialized()))) {
         // Ping-pong nvofInA_/nvofInB_ to avoid a full-resolution previous-frame copy every frame.
@@ -5473,7 +5505,15 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                     if(nvofOverlap){
                         // G1: flow-independent work goes ahead of the fence wait.
                         list=ring_->acquireNext(slot,st);if(!list)return false;
+                        if(!sourcePostDone){
+                            if(!runSourcePost())return false;
+                            if(!sourcePostOverlapLogged_){
+                                sourcePostOverlapLogged_=true;
+                                veyra::log::info("low-lag","source-size passes run during the NVOF wait");
+                            }
+                        }
                         if(earlySrEligible){if(!runEarlySr())return false;srDoneEarly=true;}
+                        else if(earlyBaseCopy){copyBase();srDoneEarly=true;}
                         if(nrPrepEligible){recordNrPrep(0,true);nrPrepDoneEarly=true;}
                         gpuTimer_.mark(list,GpuStage::Flow);
                         if(!submitGraph(slot))return false;
@@ -5681,13 +5721,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
     }
     // A source-size slot with DLAA runs here, with this frame's motion. Nothing
     // above reads its output: the optical flow encodes the converted input.
-    if(!sourcePostPasses_.empty()&&sourcePostAfterFlow()){
-        if(!dispatchSlotPasses(list,sourcePostPasses_,slot,"source-size",!sourcePostExecutionLogged_,reset))return false;
-        tracker_.transition(list,sourcePostOutput_,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        sourcePostExecutionLogged_=true;
-        if (desc_.stageMark) desc_.stageMark("source-size-pass");
-        cpuTrace.mark("sourcePass");
-    }
+    if(!sourcePostDone&&!runSourcePost())return false;
     // NR inference reuse (NrReuse.h), decided after this frame's flow and before
     // any NR layer records work: a reused frame skips the whole NR chain. Only a
     // preview graph that asked for it has the pass; every other graph is unchanged.
@@ -5946,15 +5980,8 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
         tracker_.transition(list,workRgba_.Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         recordLanczos2Reduce(list,workReducePass_,srcW_,srcH_,workW_,workH_,desc_.hdrWorking(),0,1);
         tracker_.transitionFromUav(list,workRgba_.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-    } else if(workRgba_.Get()!=srcRgba_.Get()) {
-        tracker_.transition(list,srStageInput(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        tracker_.transition(list, workRgba_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        const float constants[8] = {
-            uintBits(srcW_), uintBits(srcH_),
-            uintBits(workW_), uintBits(workH_), 0, 0, 0, 0 };
-        blitPass_.bind(list, constants, gpuHandleOf(blitPass_,18).ptr, gpuHandleOf(blitPass_, 1).ptr);
-        list->Dispatch((workW_ + 15) / 16, (workH_ + 15) / 16, 1);
-        tracker_.transitionFromUav(list, workRgba_.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    } else if(workRgba_.Get()!=srcRgba_.Get()&&workRgba_.Get()!=srStageInput()) {
+        copyBase();
     }
     if (desc_.stageMark) desc_.stageMark("sr");
     cpuTrace.mark("sr");
@@ -7121,6 +7148,8 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     if(desc_.enableFg&&!presentSinkFg()&&(s.fgHighlightClamp!=desc_.fgHighlightClamp||s.fgDetailMatch!=desc_.fgDetailMatch))return false;
     // 画面防闪烁 owns passes, history and (possibly) the optical flow: on/off rebuilds, strength is live.
     if(s.sourceDeflicker!=desc_.sourceDeflicker)return false;
+    // 低延迟：省去多余复制 decides whether workRgba_ is its own texture.
+    if(s.lagSkipCopy!=desc_.lagSkipCopy)return false;
     // The DLSS-G performance mode selects the runtime and a create-time parameter.
     if(desc_.enableFg&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Dlss&&s.dlssgLite!=desc_.dlssgLite)return false;
     // The FSR SR provider generation is fixed when the context is created, so a
@@ -7204,6 +7233,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     if(!pausedNrResidualOnly_&&(upstreamChanged||nrModelChanged))pausedNrCacheValid_=false;
     lastAppliedSettings_=s;
     desc_.videoHdr=s.videoHdr;
+    desc_.lagOverlapCleanup=s.lagOverlapCleanup;
     // The static HDR output tuning is live - the present blit reads the curve and
     // the presenter sends the metadata - so a change has to reach desc_ here. It is
     // not part of the rebuild decision.

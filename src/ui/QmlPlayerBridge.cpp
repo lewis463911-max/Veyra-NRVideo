@@ -370,6 +370,19 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             const bool on = p.value(QStringLiteral("fgMedianHeadroom")).toBool();
             if (s.fgMedianHeadroom != on) { s.fgMedianHeadroom = on; changed = true; }
         }
+        // Low-lag switches: shell preferences too.
+        if (p.contains(QStringLiteral("lagIgnoreDrops"))) {
+            const bool on = p.value(QStringLiteral("lagIgnoreDrops")).toBool();
+            if (s.lagIgnoreDrops != on) { s.lagIgnoreDrops = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("lagOverlapCleanup"))) {
+            const bool on = p.value(QStringLiteral("lagOverlapCleanup")).toBool();
+            if (s.lagOverlapCleanup != on) { s.lagOverlapCleanup = on; changed = true; }
+        }
+        if (p.contains(QStringLiteral("lagSkipCopy"))) {
+            const bool on = p.value(QStringLiteral("lagSkipCopy")).toBool();
+            if (s.lagSkipCopy != on) { s.lagSkipCopy = on; changed = true; }
+        }
         // 画面防闪烁: shell preferences too.
         if (p.contains(QStringLiteral("sourceDeflicker"))) {
             const bool on = p.value(QStringLiteral("sourceDeflicker")).toBool();

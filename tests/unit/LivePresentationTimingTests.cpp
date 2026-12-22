@@ -623,6 +623,32 @@ int main(){
                   liveGeneratedGrace100ns(smoothed+30000,smoothed+nudge,true,true)==kLiveGeneratedGrace100ns,
                   "VBlank nudge: off subtracts it from the callback term, fgTightGrace keeps 10 ms past the nudged anchor");
         }
+        {// 低延迟：忽略游戏丢帧 (EnhancementSettings::lagIgnoreDrops).
+            using namespace veyra::engine;
+            const int64_t nominal=333333,span=500000;
+            check(stretchedPairExcess100ns(false,true,span,nominal,2)==0&&stretchedPairExcess100ns(true,false,span,nominal,2)==0&&
+                  stretchedPairExcess100ns(true,true,nominal,nominal,2)==0&&stretchedPairExcess100ns(true,true,span,nominal,1)==0&&
+                  stretchedPairExcess100ns(true,true,span,0,2)==0,"lagIgnoreDrops: no excess when off, on a normal pair, or without FG");
+            const auto excess=stretchedPairExcess100ns(true,true,span,nominal,2);
+            check(excess==83333,"lagIgnoreDrops: a 50 ms pair at 2X needs 8.3 ms more than a 33 ms one");
+            check(stretchedPairLateAllowance100ns(0)==0&&stretchedPairLateAllowance100ns(excess)==excess&&
+                  stretchedPairLateAllowance100ns(stretchedPairExcess100ns(true,true,1000000,nominal,2))==kLiveGeneratedGrace100ns,
+                  "lagIgnoreDrops: a generated frame is never admitted later than the presentation grace");
+            // Generated frame ready 24 ms after the anchor; every tenth game frame is held 50 ms.
+            const auto settle=[&](bool drops,bool ignore){
+                LivePairLatency latency;int64_t now=0,phase=0,peak=0;
+                for(int i=0;i<900;++i){
+                    const bool stretched=drops&&i%10==9;const auto pair=stretched?span:nominal;now+=pair;
+                    phase=latency.select(now,pair,nominal,2,200000,true,true,true);
+                    if(i>300)peak=std::max(peak,phase);
+                    latency.observe(now+240000,240000+pair/2-stretchedPairExcess100ns(ignore,stretched,pair,nominal,2));
+                }
+                return peak;
+            };
+            const auto clean=settle(false,false),raised=settle(true,false),ignored=settle(true,true);
+            check(raised>clean+70000,"lagIgnoreDrops off: one dropped frame in ten raises every frame's phase by over 7 ms");
+            check(std::abs(ignored-clean)<=10,"lagIgnoreDrops on: the phase stays where it is without drops");
+        }
         using veyra::engine::liveFramesShareRefresh;
         const double refresh=166667;
         check(liveFramesShareRefresh(1020000,1100000,1000000,refresh,10000),"no vblank between the two presents: one refresh shows them");

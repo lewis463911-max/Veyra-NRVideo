@@ -250,6 +250,10 @@ struct EnhanceGraphDesc {
     // clean-up node, NR, SR and FG. Default OFF; strength live.
     bool sourceDeflicker=false;
     float sourceDeflickerStrength=1.0f;
+    // Low-lag switches (EnhancementSettings): source-size passes during the NVOF wait (live),
+    // and their output used as the working picture without the 1:1 copy (build time).
+    bool lagOverlapCleanup=false;
+    bool lagSkipCopy=false;
     bool borderGuardOwnHalfFlow=false;
     // DLSS-G performance mode (ngx/DlssgLite.h): DLSS frame generation only.
     bool dlssgLite=false;
@@ -1423,7 +1427,7 @@ private:
     bool tailColorExecutionLogged_=false,preNrColorExecutionLogged_=false;
     bool preSrColorExecutionLogged_=false;
     bool interNrColorExecutionLogged_=false;
-    bool sourcePostExecutionLogged_=false;
+    bool sourcePostExecutionLogged_=false,sourcePostOverlapLogged_=false;
     ID3D12Resource* tailColorOutput_=nullptr; // borrowed from nodeColorOutputs_
     ID3D12Resource* preNrColorOutput_=nullptr;
     ID3D12Resource* preSrColorOutput_=nullptr;

@@ -2277,6 +2277,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 int64_t captureArrival=0;
                 int64_t phaseAnchor=0, phaseReserve=0, nominalInterval=0;
                 bool stretchedPair=false;
+                int64_t stretchExcess=0; // stretchedPairExcess100ns: 0 unless lagIgnoreDrops
                 bool smoothPromoted3x=false;
                 // B1: FG was skipped for a reason other than its cost (a short pair, or
                 // a dry run while LiveFgRejectionHold holds): no failed probe.
@@ -2622,7 +2623,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             const auto ready=watch.frameReadyObserved[i]?watch.frameReadyObserved[i]:observed;
                             requiredDelay=std::max(requiredDelay,ready-watch.phaseAnchor+batch.batch.b100ns-item.pts100ns);
                         }
-                        pairLatency.observe(observed,requiredDelay+watch.phaseReserve);
+                        // lagIgnoreDrops: learned as if the pair had the normal span.
+                        pairLatency.observe(observed,requiredDelay-watch.stretchExcess+watch.phaseReserve);
                     }
                     completeReset(batch.batch.identity);
                     watch.readyObserved=Clock::now();
@@ -5057,6 +5059,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(smoothLateRead)++fgSmoothLateRead;
                 const bool smoothPromoted3x=smoothPromotable&&!smoothPaused&&!smoothLateRead;
                 const unsigned pairFgMultiplier=smoothPromoted3x?3u:previewFgMultiplier;
+                // 低延迟：忽略游戏丢帧 (off by default): 0 when off, so every use below is unchanged.
+                const int64_t stretchExcess=stretchedPairExcess100ns(options.settings.lagIgnoreDrops,
+                    stretchedPair&&!smoothPromoted3x&&!historyReset&&!gapCandidate&&dedupHoldInterval100ns==0,
+                    liveInterval,nominalPhaseInterval,previewFgMultiplier);
                 lastNominalPhaseInterval100ns=nominalPhaseInterval;
                 if(isLiveStream&&!rereadCached){
                     const bool cadenceChanged=(dedupActive!=displayLockLastDedup)||(halfRate!=displayLockLastHalfRate)||
@@ -5259,7 +5265,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         // while keeping steady-state pairLatency.observe restricted to !warmingHistory.
                         const bool adjustFloor=!smoothPromoted3x&&marginPair&&pairAnchoredLive&&!historyReset&&!held&&!stretchedHold&&!fgRejectionHold.held();
                         const bool observePhase=adjustFloor&&!warmingHistory;
-                        const auto neededPhase=earliest-admissionAnchor+batch.b100ns-targetPts-pairExtra;
+                        // lagIgnoreDrops: the phase floor treats this pair as a normal one, and its
+                        // generated frame may be ready late (within the grace). A warm-up shows none
+                        // and only has to meet B.
+                        const auto pairExcess=warmingHistory?int64_t(0):stretchExcess;
+                        const auto lateAllowance=stretchedPairLateAllowance100ns(pairExcess);
+                        const auto neededPhase=earliest-admissionAnchor+batch.b100ns-targetPts-pairExtra-pairExcess;
                         if(adjustFloor){
                             const auto transient=precedingHalfRatePair?std::optional{std::max<int64_t>(0,pairDelay-pairExtra-smoothPhaseOffset)}:std::nullopt;
                             const auto limit2x=std::max<int64_t>(0,phaseLimit-smoothPhaseOffset);
@@ -5350,8 +5361,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             // original sustainable&&admitBy(deadline,earliest), side effects included.
                             const bool medianHeadroom=options.settings.fgMedianHeadroom&&!stretchedHold&&!held&&!fullTierCooling&&
                                 !warmingHistory&&!historyReset&&pairFgMultiplier>=2&&
-                                fgBudget.hasMultiFrameHeadroom(now,fullTierInterval(nominalPhaseInterval),deadline,elapsed,presentP95,captureQueuedGpuMs);
-                            admitted=!stretchedHold&&!held&&!fullTierCooling&&fgBudget.admitPair(deadline,earliest,sustainable,medianHeadroom);
+                                fgBudget.hasMultiFrameHeadroom(now,fullTierInterval(nominalPhaseInterval),deadline+lateAllowance,elapsed,presentP95,captureQueuedGpuMs);
+                            admitted=!stretchedHold&&!held&&!fullTierCooling&&fgBudget.admitPair(deadline+lateAllowance,earliest,sustainable,medianHeadroom);
                             if(medianHeadroom&&!(sustainable&&deadline>=earliest)){
                                 ++medianHeadroomPairs;
                                 if(now>=nextMedianHeadroomLog){
@@ -6099,10 +6110,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     watch->predictedGpuStart100ns=std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100+int64_t(effectiveQueuedGpuMs*10000);
                     watch->captureArrival=captureArrival;watch->presentationGeneration=jobGeneration;
                     // Learn enough phase for early content-clock deadlines on late capture slots.
-                    // Never feed stretched hitch pairs into steady-state pairLatency (#401).
+                    // Stretched pairs are learned too (pollCompletions); lagIgnoreDrops normalises them.
                     watch->phaseAnchor=precedingHalfRatePair?0:smoothContentAnchor?presentAnchorFor(out.batch.b100ns):captureArrival;
                     watch->nominalInterval=nominalPhaseInterval;
-                    watch->stretchedPair=stretchedPair;
+                    watch->stretchedPair=stretchedPair;watch->stretchExcess=stretchExcess;
                     watch->smoothPromoted3x=smoothPromoted3x;
                     if(smoothPromoted3x&&out.fgEvaluated==2u&&!out.fgReduced)
                         fgSmoothGuard.notePromoted(std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100);
@@ -6747,7 +6758,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             // saw unfinished (so its completion was seen as it happened); a frame
                             // first looked at after its deadline (the thread was busy) says
                             // nothing about the GPU. Warmup and recovery pairs are not steady.
-                            if(didPresent&&generated&&learnDeadlineMargin&&flow==frameFlow&&timeline.paced()&&!batch.historyReset&&!batch.fgRecovery){
+                            if(didPresent&&generated&&learnDeadlineMargin&&!watch->stretchExcess&&flow==frameFlow&&timeline.paced()&&!batch.historyReset&&!batch.fgRecovery){
                                 const auto deadline=timeline.deadline(item.pts100ns),ready=watch->frameReadyObserved[s.next];
                                 if(ready>0&&(ready<=deadline||s.seenUnfinished[s.next]))deadlineMargin.observe(host100ns(),deadline,ready,pairExtra,smoothLatency?loadRatioNow:0.0,ultraLowLatency);
                             }

@@ -2540,6 +2540,19 @@ int main() {
         veyra::pipeline::EnhanceGraphDesc dfGuardDesc;
         describeStages(afReq,dfGuard,dfGuardDesc);
         check(dfGuardDesc.sourceDeflicker&&dfGuardDesc.fgHighlightClamp&&dfGuardDesc.borderGuardOwnHalfFlow,"SourceDeflicker: shares the reduced post-FG flow plan");
+        // Low-lag switches: all off by default; only the skipped copy changes the graph's shape.
+        EnhancementSettings lag0;lag0.multiplier=2;
+        check(!lag0.lagIgnoreDrops&&!lag0.lagOverlapCleanup&&!lag0.lagSkipCopy,"LowLag: off by default");
+        auto lagCopy=lag0;lagCopy.lagSkipCopy=true;
+        auto lagOverlap=lag0;lagOverlap.lagOverlapCleanup=true;
+        auto lagDrops=lag0;lagDrops.lagIgnoreDrops=true;
+        check(requiresGraphRebuild(lag0,lagCopy)&&requiresGraphRebuild(lagCopy,lag0),"LowLag: skipping the copy rebuilds the graph");
+        check(!requiresGraphRebuild(lag0,lagOverlap)&&!lag0.sameActiveVideoParameters(lagOverlap),"LowLag: the overlap reaches the running graph without a rebuild");
+        check(!requiresGraphRebuild(lag0,lagDrops)&&lag0.sameActiveVideoParameters(lagDrops)&&lag0.sameVideoConfiguration(lagDrops),"LowLag: ignoring drops needs no graph update");
+        auto lagAll=lagCopy;lagAll.lagOverlapCleanup=true;
+        veyra::pipeline::EnhanceGraphDesc lagDesc,lagOffDesc;
+        describeStages(dfReq,lagAll,lagDesc);describeStages(dfReq,lag0,lagOffDesc);
+        check(lagDesc.lagSkipCopy&&lagDesc.lagOverlapCleanup&&!lagOffDesc.lagSkipCopy&&!lagOffDesc.lagOverlapCleanup,"LowLag: both graph switches reach the graph");
     }
     {
         EnhancementSettings s;
