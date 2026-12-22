@@ -30,6 +30,20 @@ until the new one is ready.
 
 With no picture the same QML is an ordinary item.
 
+## Ticking from the picture
+
+While a capture card plays, a second `ScreenTextCapture` (`wordsOnly`, right 40 %, top half of the
+picture, every 600 ms) reads the pickup counters with Windows OCR on a low-priority thread. The
+presenter only adds one small region copy per read and never waits for it.
+`CompanionPickup` finds counters it knows by label and total ("Cocaine Flamingos 71 / 125"), wants
+each read twice, and reports a rising number as a pickup; several counters at once are the
+Progress menu, from which only the numbers are taken. `CompanionModel` then ticks the entry named
+in the notice, else the selected one, else asks. The wording comes from fan guides and has not
+been seen on a real capture; counters with an unknown label are logged ("unknown counter").
+Covered: flamingos, magazines, underwater, street art, watches, tattoo magazines, WAiNK landmarks,
+curiosities and sculptures, stunts, unique weapons, card sets, the Noche wreck.
+Off switch: 100% tab.
+
 ## Data and progress
 
 `scripts/companion/build_leonida.py` builds `leonida.json` (entries) and

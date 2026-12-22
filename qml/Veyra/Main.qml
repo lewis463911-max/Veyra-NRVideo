@@ -1058,6 +1058,7 @@ Window {
     }
     Connections {
         target: root.companionModel
+        function onNotice(text) { toast.show(text, false) }
         // Ticked with the key while the panel is closed: say what was ticked.
         function onCollected(title, kind) {
             if (!root.companionModel.open) toast.show(qsTr("已收集") + " · " + title, false)

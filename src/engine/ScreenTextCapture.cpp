@@ -335,7 +335,7 @@ void ScreenTextCapture::State::run(){
     bool opened=false;
     int64_t retryAt=0,summaryAt=nowMs();
     uint64_t summaryReads=0;double summaryMs=0;
-    bool readFailureLogged=false;
+    bool readFailureLogged=false,lowPriority=false;
     int64_t debugImageAt=0;uint32_t debugImages=0;
     std::filesystem::path debugDir;
     if(debugEnabled()){
@@ -399,6 +399,45 @@ void ScreenTextCapture::State::run(){
         busy.store(true);
         const bool english=primaryTag(o.language)==L"en";
         const auto begin=std::chrono::steady_clock::now();
+        if(o.wordsOnly!=lowPriority){
+            lowPriority=o.wordsOnly;
+            SetThreadPriority(GetCurrentThread(),lowPriority?THREAD_PRIORITY_BELOW_NORMAL:THREAD_PRIORITY_NORMAL);
+        }
+        // Timing only, never the text read from the picture.
+        auto counted=[&](double ms){
+            ++summaryReads;summaryMs+=ms;
+            if(nowMs()-summaryAt<60000)return;
+            log::info("screen-text",std::format("reads={} avgMs={:.1f} crop={}x{} factor={}{}",summaryReads,
+                summaryMs/double(summaryReads),crop.w,crop.h,factor,o.wordsOnly?" words":""));
+            summaryAt=nowMs();summaryReads=0;summaryMs=0;
+        };
+        if(o.wordsOnly){
+            auto passes=std::make_shared<std::vector<std::vector<screentext::Word>>>();
+            try{
+                for(const auto mode:{screentext::Prep::Brightest,screentext::Prep::WhiteOrColour})
+                    passes->push_back(screentext::recognizeWith(crop,mode,
+                        [&](const uint8_t* bgra,uint32_t w,uint32_t h){return reader.read(bgra,w,h);},reader.maxDim()));
+            }catch(const winrt::hresult_error& e){
+                if(!readFailureLogged){readFailureLogged=true;log::warn("screen-text",std::format("OCR read hr=0x{:08X}",uint32_t(e.code())));}
+                passes->clear();
+            }catch(const std::exception& e){
+                if(!readFailureLogged){readFailureLogged=true;log::warn("screen-text",std::string("OCR read ")+e.what());}
+                passes->clear();
+            }
+            const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+            if(!debugDir.empty()&&debugImages<40&&nowMs()-debugImageAt>=2000){
+                debugImageAt=nowMs();
+                saveBmp(crop,debugDir/std::format("words-{:02}.bmp",debugImages++));
+            }
+            {
+                std::lock_guard lock(mutex);
+                ++published.reads;published.readMs=ms;
+                if(epoch.load()==generation){published.passes=std::move(passes);++published.sequence;}
+            }
+            busy.store(false);
+            counted(ms);
+            continue;
+        }
         screentext::Reading reading;
         try{
             reading=screentext::recognize(crop,[&](const uint8_t* bgra,uint32_t w,uint32_t h){return reader.read(bgra,w,h);},
@@ -437,13 +476,7 @@ void ScreenTextCapture::State::run(){
             if(changed&&epoch.load()==generation){published.text=tracker.shown();++published.sequence;}
         }
         busy.store(false);
-        ++summaryReads;summaryMs+=ms;
-        if(nowMs()-summaryAt>=60000){
-            // Diagnostics carry timing only, never the text read from the picture.
-            log::info("screen-text",std::format("reads={} avgMs={:.1f} crop={}x{} factor={}",summaryReads,
-                summaryReads?summaryMs/double(summaryReads):0.0,crop.w,crop.h,factor));
-            summaryAt=nowMs();summaryReads=0;summaryMs=0;
-        }
+        counted(ms);
     }
     reader.close();
     SetEvent(done);

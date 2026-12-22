@@ -790,6 +790,10 @@ void EngineController::setScreenText(bool enabled,const ScreenTextOptions& optio
     if(enabled)screenText_->start(options);else screenText_->stop();
 }
 ScreenTextStatus EngineController::screenTextSnapshot()const{return screenText_->status();}
+void EngineController::setPickupText(bool enabled,const ScreenTextOptions& options){
+    if(enabled)pickupText_->start(options);else pickupText_->stop();
+}
+ScreenTextStatus EngineController::pickupTextSnapshot()const{return pickupText_->status();}
 bool EngineController::setReplay(bool enabled,const RecordingSettings& options,std::wstring& error){
     error.clear();
     if(!enabled){replay_->stop();return true;}
@@ -1028,7 +1032,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     if(recorder_->active())recorder_->sessionEnded(L"已切换播放内容，录制已保存");
     replay_->sessionEnded({});
     virtualCamera_->sessionEnded();
-    screenText_->sessionEnded();
+    screenText_->sessionEnded();pickupText_->sessionEnded();
     auto extension=std::filesystem::path(path).extension().wstring();for(auto& c:extension)c=towlower(c);
     const bool ordinaryFile=!remoteRequest&&!moonlightRequest&&!xboxRequest&&
         !path.starts_with(L"capture:")&&!path.starts_with(L"capture2:")&&!path.starts_with(L"screen:")&&
@@ -2387,7 +2391,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             OnExit resetExit{[&]{finishReset(stop_?diagnostics::ResetOutcome::Cancelled:diagnostics::ResetOutcome::Failed);
                 // The recording ends with the session; its file is finished in the background.
                 recorder_->sessionEnded(stop_?L"播放已停止，录制已保存":L"播放已结束，录制已保存");
-                replay_->sessionEnded({});virtualCamera_->sessionEnded();screenText_->sessionEnded();}};
+                replay_->sessionEnded({});virtualCamera_->sessionEnded();screenText_->sessionEnded();pickupText_->sessionEnded();}};
             auto collectTimings=[&]{
                 auto record=[&](const diagnostics::GpuFrameTiming& sample){
                     const auto& fgCost=sample.gpu[size_t(diagnostics::GpuStage::FgBatch)];

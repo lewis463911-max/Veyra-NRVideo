@@ -1,5 +1,7 @@
 #pragma once
 
+#include "veyra/ui/CompanionPickup.h"
+
 #include <QAbstractListModel>
 #include <QColor>
 #include <QHash>
@@ -34,6 +36,11 @@ class CompanionModel final : public QAbstractListModel {
     Q_PROPERTY(bool everything READ everything WRITE setEverything NOTIFY legendChanged)
     Q_PROPERTY(QVariantList legend READ legend NOTIFY legendChanged)
     Q_PROPERTY(bool wide READ wide WRITE setWide NOTIFY wideChanged)
+    // Ticking from the game's pickup counters in the picture (CompanionPickup.h).
+    Q_PROPERTY(bool autoTick READ autoTick WRITE setAutoTick NOTIFY autoTickChanged)
+    // The last pickup: {} or {state: "ticked", title, kind, count} or
+    // {state: "ask", kind, count, choices: [{id, title, area}]}.
+    Q_PROPERTY(QVariantMap pickup READ pickup NOTIFY pickupChanged)
 public:
     enum Role { HeaderRole = Qt::UserRole + 1, IdRole, TitleRole, DoneRole, CurrentRole, LeftRole };
 
@@ -64,6 +71,17 @@ public:
     QVariantList legend() const;
     bool wide() const { return wide_; }
     void setWide(bool wide);
+
+    bool autoTick() const { return autoTick_; }
+    void setAutoTick(bool on);
+    QVariantMap pickup() const;
+    // One reading of the corner of the picture where pickups appear.
+    void readScreen(const std::vector<CompanionPickup::Words>& passes, qint64 nowMs);
+    void screenLost() { reader_.reset(); }
+    // It was another one: takes the tick back and asks which.
+    Q_INVOKABLE void undoPickup();
+    Q_INVOKABLE void choosePickup(const QString& id);
+    Q_INVOKABLE void dismissPickup();
 
     // For the map drawing.
     struct Pin { int item; double x, y; int type; bool done; };
@@ -103,6 +121,10 @@ signals:
     void pinsChanged();
     void legendChanged();
     void wideChanged();
+    void autoTickChanged();
+    void pickupChanged();
+    // Something to say while the panel is closed.
+    void notice(const QString& text);
     // A tick made with the keyboard key, to confirm it while the panel is closed.
     void collected(const QString& title, const QString& kind);
 
@@ -121,6 +143,13 @@ private:
     int ticked(const QString& category) const;
     qint64 goalValue(int goal) const;
     void touched();
+    struct Pickup { const CompanionPickup::Rule* rule = nullptr; int count = 0; int item = -1; std::vector<int> choices; };
+    void pickedUp(const CompanionPickup::Event& event, qint64 nowMs);
+    std::vector<int> leftOf(const CompanionPickup::Rule& rule) const;
+    void orderByDistance(std::vector<int>& items) const;
+    void takeGameCount(const CompanionPickup::Rule& rule);
+    void manualTick(int item);
+    void show(Pickup pickup);
 
     QString progressFile_;
     std::vector<Item> items_;
@@ -139,6 +168,13 @@ private:
     QSet<QString> hidden_;             // types left out of the everything map
     quint64 revision_ = 1;
     bool dirty_ = false;
+    CompanionPickup reader_;
+    bool autoTick_ = true;
+    std::vector<Pickup> pickups_;      // the first one is shown; the others wait to be asked
+    QTimer pickupTimer_;
+    int lastPickup_ = -1;              // near here is where the player is
+    qint64 screenMs_ = 0, tickedMs_ = -1'000'000;
+    QHash<QString, qint64> byHand_;    // kind -> when it was last ticked by hand
     QTimer saveTimer_;
 };
 

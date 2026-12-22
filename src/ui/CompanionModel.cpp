@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <algorithm>
 #include <array>
@@ -18,6 +19,10 @@
 namespace veyra::ui {
 namespace {
 constexpr qint64 kMaxTyped = 999'999'999;
+constexpr qint64 kSameTickMs = 20'000;   // ticked by hand, then its counter appears: one pickup
+constexpr qint64 kKeyGuardMs = 6'000;    // the key right after an automatic tick
+constexpr int kShownMs = 15'000;
+constexpr size_t kChoices = 6;
 
 struct Goal {
     const char* id;
@@ -78,6 +83,9 @@ CompanionModel::CompanionModel(const QString& dataFile, QString progressFile, QO
     saveTimer_.setSingleShot(true);
     saveTimer_.setInterval(400);
     connect(&saveTimer_, &QTimer::timeout, this, &CompanionModel::save);
+    pickupTimer_.setSingleShot(true);
+    pickupTimer_.setInterval(kShownMs);
+    connect(&pickupTimer_, &QTimer::timeout, this, &CompanionModel::dismissPickup);
     if (!loadData(dataFile)) return;
     category_ = categories_.front().id;
     loadProgress();
@@ -160,6 +168,9 @@ void CompanionModel::loadProgress() {
             if (!before_.contains(list)) before_.insert(list, typed_.value(id));
             typed_.remove(id);
         }
+    autoTick_ = root["autoTick"].toBool(true);
+    const auto counts = root["counts"].toObject();
+    for (auto it = counts.begin(); it != counts.end(); ++it) reader_.counts().insert(it.key(), it.value().toInt());
     const auto view = root["view"].toObject();
     everything_ = view["everything"].toBool();
     wide_ = view["wide"].toBool();
@@ -183,10 +194,13 @@ bool CompanionModel::save() {
     for (auto it = done_.begin(); it != done_.end(); ++it) done.insert(it.key(), double(it.value()));
     for (auto it = before_.begin(); it != before_.end(); ++it) before.insert(it.key(), double(it.value()));
     for (auto it = typed_.begin(); it != typed_.end(); ++it) typed.insert(it.key(), double(it.value()));
+    QJsonObject counts;
+    for (auto it = reader_.counts().begin(); it != reader_.counts().end(); ++it) counts.insert(it.key(), it.value());
     QJsonArray hidden;
     for (const auto& type : categories_)
         if (hidden_.contains(type.id)) hidden.append(type.id);
     const QJsonObject root{{"version", 1}, {"game", "gta6"}, {"done", done}, {"before", before}, {"goals", typed},
+        {"autoTick", autoTick_}, {"counts", counts},
         {"view", QJsonObject{{"category", category_}, {"tab", tab_}, {"hideDone", hideDone_}, {"open", open_},
                              {"everything", everything_}, {"wide", wide_}, {"hidden", hidden},
                              {"current", current_ >= 0 ? items_[size_t(current_)].id : QString()}}}};
@@ -442,6 +456,7 @@ bool CompanionModel::toggle(const QString& id) {
     const int i = index_.value(id, -1);
     if (i < 0) return false;
     setDone(i, !done_.contains(id));
+    if (done_.contains(id)) manualTick(i);
     return true;
 }
 
@@ -458,11 +473,17 @@ void CompanionModel::gotIt() {
     const int i = current_;
     if (done_.contains(items_[size_t(i)].id)) { setDone(i, false); return; }
     setDone(i, true);
+    manualTick(i);
     setCurrent(nextLeft(i));
 }
 
 void CompanionModel::collectCurrent() {
     if (current_ < 0) return;
+    if (screenMs_ - tickedMs_ < kKeyGuardMs && !pickups_.empty() && pickups_.front().item >= 0
+        && items_[size_t(pickups_.front().item)].kind == items_[size_t(current_)].kind) {
+        emit notice(QStringLiteral("Already ticked: ") + items_[size_t(pickups_.front().item)].title);
+        return;
+    }
     const auto item = items_[size_t(current_)];
     if (done_.contains(item.id)) { skip(); return; }
     gotIt();
@@ -523,6 +544,210 @@ int CompanionModel::goalsDone() const {
 }
 int CompanionModel::goalsAll() const { return int(std::size(kGoals)); }
 
+// --- pickups read from the picture ---------------------------------------------------
+
+namespace {
+// How well a line of the picture names an entry, 0..1: shared words, weighed towards the
+// entry's own ones. The list adds remarks in brackets that the game does not show.
+double names(const QString& line, const QString& title) {
+    static const QRegularExpression remark(QStringLiteral(R"(\s*\([^)]*\))"));
+    const auto wanted = CompanionPickup::plain(QString(title).remove(remark)).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    auto have = CompanionPickup::plain(line).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (wanted.isEmpty() || have.isEmpty()) return 0;
+    const auto count = have.size();
+    int shared = 0, letters = 0;
+    for (const auto& word : wanted) {
+        const auto hit = std::find_if(have.begin(), have.end(), [&](const QString& h) {
+            return h == word || (word.size() >= 5 && CompanionPickup::similarity(h, word) >= 0.79);
+        });
+        if (hit == have.end()) continue;
+        have.erase(hit);
+        ++shared;
+        letters += int(word.size());
+    }
+    return letters < 5 ? 0 : 0.7 * shared / double(wanted.size()) + 0.3 * shared / double(count);
+}
+} // namespace
+
+void CompanionModel::setAutoTick(bool on) {
+    if (on == autoTick_) return;
+    autoTick_ = on;
+    if (!on) { reader_.reset(); pickups_.clear(); emit pickupChanged(); }
+    touched();
+    emit autoTickChanged();
+}
+
+std::vector<int> CompanionModel::leftOf(const CompanionPickup::Rule& rule) const {
+    const auto kinds = QString::fromUtf8(rule.kinds).split(QLatin1Char('|'));
+    const QString category = QString::fromLatin1(rule.category), place = QString::fromUtf8(rule.place);
+    std::vector<int> out;
+    for (int i = 0; i < int(items_.size()); ++i) {
+        const auto& item = items_[size_t(i)];
+        if (item.category == category && kinds.contains(item.kind) && !done_.contains(item.id)
+            && (place.isEmpty() || item.title.contains(place))) out.push_back(i);
+    }
+    return out;
+}
+
+void CompanionModel::orderByDistance(std::vector<int>& items) const {
+    const int from = lastPickup_ >= 0 ? lastPickup_ : current_;
+    if (from < 0) return;
+    const auto away = [&](int i) {
+        return std::hypot(items_[size_t(i)].x - items_[size_t(from)].x, items_[size_t(i)].y - items_[size_t(from)].y);
+    };
+    std::stable_sort(items.begin(), items.end(), [&](int a, int b) { return away(a) < away(b); });
+}
+
+void CompanionModel::takeGameCount(const CompanionPickup::Rule& rule) {
+    if (!rule.goal[0]) return;
+    if (const int count = reader_.counts().value(QString::fromUtf8(rule.label)); count > 0)
+        setGoal(QString::fromLatin1(rule.goal), count);
+}
+
+// Ticked by hand: the counter of the same pickup must not tick another one, and a
+// question about this kind is answered.
+void CompanionModel::manualTick(int i) {
+    const auto& item = items_[size_t(i)];
+    lastPickup_ = i;
+    if (!pickups_.empty() && pickups_.front().item < 0) {
+        const auto& asked = pickups_.front();
+        if (QString::fromUtf8(asked.rule->kinds).split(QLatin1Char('|')).contains(item.kind)) {
+            takeGameCount(*asked.rule);
+            dismissPickup();
+            return;
+        }
+    }
+    byHand_.insert(item.kind, screenMs_);
+}
+
+void CompanionModel::readScreen(const std::vector<CompanionPickup::Words>& passes, qint64 now) {
+    if (!autoTick_ || !ready()) return;
+    screenMs_ = now;
+    const auto events = reader_.feed(passes, now);
+    for (const auto& event : events) pickedUp(event, now);
+    if (!events.empty()) touched();
+}
+
+void CompanionModel::pickedUp(const CompanionPickup::Event& event, qint64 now) {
+    const auto& rule = *event.rule;
+    const auto done = [&](const char* how, int item) {
+        log::info("companion", std::format("pickup \"{}\" {}/{} {} {}", rule.label, event.count, rule.total, how,
+            item >= 0 ? items_[size_t(item)].id.toStdString() : std::string("-")));
+    };
+    if (!event.pickup) {
+        // The Progress menu: take over the number, never downwards.
+        const QString category = QString::fromLatin1(rule.category);
+        if (rule.goal[0] && event.count > before_.value(category) + ticked(category)) takeGameCount(rule);
+        done("number only", -1);
+        return;
+    }
+    const auto kinds = QString::fromUtf8(rule.kinds).split(QLatin1Char('|'));
+    for (const auto& kind : kinds) {
+        const auto hand = byHand_.constFind(kind);
+        if (hand == byHand_.constEnd() || now - *hand > kSameTickMs) continue;
+        byHand_.erase(hand);
+        takeGameCount(rule);
+        done("ticked by hand", -1);
+        return;
+    }
+    auto left = leftOf(rule);
+    if (left.empty()) { takeGameCount(rule); done("nothing left", -1); return; }
+
+    // The item's own name in the notice decides; then the entry that is selected.
+    std::vector<std::pair<double, int>> named;
+    for (const int i : left) {
+        double best = 0;
+        for (const auto& line : event.names) best = std::max(best, names(line, items_[size_t(i)].title));
+        if (best >= 0.6) named.emplace_back(best, i);
+    }
+    if (!named.empty()) {
+        const double best = std::max_element(named.begin(), named.end())->first;
+        std::erase_if(named, [&](const auto& n) { return n.first < best - 0.05; });
+        left.clear();
+        for (const auto& n : named) left.push_back(n.second);
+    }
+    Pickup pickup{&rule, event.count};
+    if (left.size() == 1) pickup.item = left.front();
+    else if (std::find(left.begin(), left.end(), current_) != left.end()) pickup.item = current_;
+    if (pickup.item >= 0) {
+        const int i = pickup.item;
+        setDone(i, true);
+        if (i == current_) setCurrent(nextLeft(i));
+        lastPickup_ = i;
+        tickedMs_ = now;
+        takeGameCount(rule);
+        done("ticked", i);
+        if (!open_) emit notice(QStringLiteral("Ticked: ") + items_[size_t(i)].title);
+    } else {
+        orderByDistance(left);
+        if (left.size() > kChoices) left.resize(kChoices);
+        pickup.choices = std::move(left);
+        takeGameCount(rule);
+        done("asks which", -1);
+        if (!open_) emit notice(items_[size_t(pickup.choices.front())].kind + QStringLiteral(" found. Open the companion to pick which one."));
+    }
+    show(std::move(pickup));
+}
+
+void CompanionModel::show(Pickup pickup) {
+    // A question stays until it is answered; a tick makes room for whatever comes next.
+    if (!pickups_.empty() && pickups_.front().item >= 0) pickups_.erase(pickups_.begin());
+    if (pickup.item >= 0) pickups_.insert(pickups_.begin(), std::move(pickup));
+    else if (pickups_.size() < 20) pickups_.push_back(std::move(pickup));
+    if (pickups_.front().item >= 0) pickupTimer_.start();
+    else pickupTimer_.stop();
+    emit pickupChanged();
+}
+
+QVariantMap CompanionModel::pickup() const {
+    if (pickups_.empty()) return {};
+    const auto& p = pickups_.front();
+    if (p.item >= 0) {
+        const auto& item = items_[size_t(p.item)];
+        return {{"state", "ticked"}, {"title", item.title}, {"kind", item.kind}, {"count", p.count}};
+    }
+    QVariantList choices;
+    for (const int i : p.choices)
+        if (const auto& item = items_[size_t(i)]; !done_.contains(item.id))
+            choices.push_back(QVariantMap{{"id", item.id}, {"title", item.title}, {"area", item.area}});
+    return {{"state", "ask"}, {"kind", items_[size_t(p.choices.front())].kind}, {"count", p.count}, {"choices", choices}};
+}
+
+void CompanionModel::undoPickup() {
+    if (pickups_.empty() || pickups_.front().item < 0) return;
+    auto pickup = pickups_.front();
+    const int wrong = std::exchange(pickup.item, -1);
+    pickups_.erase(pickups_.begin());
+    setDone(wrong, false);
+    takeGameCount(*pickup.rule);
+    pickup.choices = leftOf(*pickup.rule);
+    std::erase(pickup.choices, wrong);
+    orderByDistance(pickup.choices);
+    if (pickup.choices.size() > kChoices) pickup.choices.resize(kChoices);
+    tickedMs_ = -1'000'000;
+    pickupTimer_.stop();
+    if (!pickup.choices.empty()) pickups_.insert(pickups_.begin(), std::move(pickup));
+    emit pickupChanged();
+}
+
+void CompanionModel::choosePickup(const QString& id) {
+    const int i = index_.value(id, -1);
+    if (i < 0 || pickups_.empty() || pickups_.front().item >= 0) return;
+    const auto* rule = pickups_.front().rule;
+    setDone(i, true);
+    if (i == current_) setCurrent(nextLeft(i));
+    lastPickup_ = i;
+    takeGameCount(*rule);
+    dismissPickup();
+}
+
+void CompanionModel::dismissPickup() {
+    pickupTimer_.stop();
+    if (pickups_.empty()) return;
+    pickups_.erase(pickups_.begin());
+    emit pickupChanged();
+}
+
 // --- phone page --------------------------------------------------------------------
 
 QJsonObject CompanionModel::state() const {
@@ -544,6 +769,7 @@ bool CompanionModel::apply(const QJsonObject& change) {
         if (i < 0 || !change["done"].isBool()) return false;
         const bool done = change["done"].toBool(), wasCurrent = i == current_;
         setDone(i, done);
+        if (done) manualTick(i);
         if (done && wasCurrent) setCurrent(nextLeft(i));
         return true;
     }

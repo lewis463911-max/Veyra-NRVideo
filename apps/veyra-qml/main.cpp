@@ -1147,6 +1147,33 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     ui::CompanionMapItem::setGroundFile(QCoreApplication::applicationDirPath() + QStringLiteral("/qml/Veyra/companion/leonida-map.json"));
     qmlRegisterType<ui::CompanionMapItem>("VeyraNative", 1, 0, "CompanionMapItem");
 
+    // Its pickup counters: the top right of a capture card's picture, read only then.
+    QTimer companionPickups;
+    companionPickups.setInterval(200);
+    QObject::connect(&companionPickups, &QTimer::timeout, &companion,
+                     [&bridge, &controller, &companion, reading = false, last = uint64_t(0)]() mutable {
+        const bool wanted = companion.autoTick() && companion.ready() && bridge.isCapture();
+        if (wanted != reading) {
+            engine::ScreenTextOptions options;
+            options.x = 0.60f; options.y = 0.0f; options.w = 0.40f; options.h = 0.50f;
+            options.centeredOnly = false;
+            options.wordsOnly = true;
+            options.intervalMs = 600;
+            controller.setPickupText(wanted, options);
+            companion.screenLost();
+            reading = wanted;
+            last = controller.pickupTextSnapshot().sequence;
+            return;
+        }
+        if (!reading) return;
+        const auto read = controller.pickupTextSnapshot();
+        if (read.sequence == last || !read.passes) return;
+        last = read.sequence;
+        companion.readScreen(*read.passes, std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    });
+    if (!updateProbe) companionPickups.start();
+
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("companion"), &companion);
     engine.rootContext()->setContextProperty(QStringLiteral("companionPhone"), &companionPhone);

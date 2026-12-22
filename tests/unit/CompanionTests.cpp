@@ -18,6 +18,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
 
@@ -111,6 +112,111 @@ void modelTests() {
     missing.gotIt();
     missing.setOpen(true);
     check(!missing.ready() && !missing.isOpen(), "no list, no panel, no crash");
+}
+
+// Words as the OCR reports them: '|' starts a new row, each word gets its own box.
+ui::CompanionPickup::Words words(const QString& text) {
+    ui::CompanionPickup::Words out;
+    uint32_t line = 0;
+    for (const auto& row : text.split('|')) {
+        uint32_t x = 900;
+        for (const auto& w : row.split(' ', Qt::SkipEmptyParts)) {
+            out.push_back({w.toStdWString(), {x, 200 + line * 50 + uint32_t(w.size()) % 3, uint32_t(w.size()) * 18, 36}, line});
+            x += uint32_t(w.size()) * 18 + 12;
+        }
+        ++line;
+    }
+    return out;
+}
+
+void pickupTests() {
+    using ui::CompanionPickup;
+    QTemporaryDir dir;
+    qint64 now = 1'000'000;
+    {
+        CompanionPickup reader;
+        const auto once = [&](const QString& text) { return reader.feed({words(text), {}}, now += 600); };
+        const auto both = [&](const QString& text) { return reader.feed({words(text), words(text)}, now += 600); };
+        check(once("Cocaine Flamingos 71 / 125").empty(), "one reading is not enough");
+        auto events = once("palm Coca1ne Flamlngos 71/125");
+        check(events.size() == 1 && events[0].pickup && events[0].count == 71 && !strcmp(events[0].rule->category, "f"),
+              "a second one is, through scenery and misread letters");
+        check(both("Cocaine Flamingos 71 / 125").empty(), "the same notice is not a second pickup");
+        check(both("Cocaine Flamingos 7l / l25").empty(), "nor when a digit reads as a letter");
+        check(both("Cocaine Flamingos 72 / 125").size() == 1, "the next number is");
+        check(both("Cocaine Flamingos 73 / 100").empty() && both("Vatra 30 / 130").empty() && both("30 / 120").empty(),
+              "another total, an ammo count and a bare count are not");
+        check(both("Magazine Tattoos 1 of 17").size() == 1, "\"of\" counts like a slash");
+        check(both("Luxury Watches|1 / 34").size() == 1, "a count under its label");
+        events = both("Luxury Watches 5 / 34|Magazine Tattoos 6 / 17|Magazines, Books & Comics 9 / 27");
+        check(events.size() == 3 && !events[0].pickup && !events[1].pickup && !events[2].pickup, "the Progress menu is not a pickup");
+        events = both("LANDMARKS SCANNED 3 / 31|WAiNK Curiosities Scanned 4 / 35");
+        check(events.size() == 2 && !events[0].pickup && !events[1].pickup, "nor are its own headings");
+        check(both("LANDMARKS SCANNED 4 / 31").size() == 1 && both("lamingos 80 / 125").size() == 1, "the end of a label is enough with its total");
+        check(both("Dancers 3 / 24").empty(), "unless it could be several");
+        both("Under the Bridge complete");
+        check(both("Under the Bridge complete").size() == 1, "a message without a count");
+        check(both("Under the Bridge complete|Under the Bridge complete").empty()
+              && both("Under the Bridge complete|Under the Bridge complete").size() == 1, "a second one below it");
+        for (int i = 0; i < 6; ++i) once("nothing here");
+        both("Under the Bridge complete");
+        check(both("Under the Bridge complete").size() == 1, "and a later one is new");
+    }
+    const QString file = dir.filePath("auto.json");
+    const auto see = [&](CompanionModel& model, const QString& text) {
+        for (int i = 0; i < 2; ++i) model.readScreen({words(text), words(text)}, now += 600);
+    };
+    const auto state = [](const CompanionModel& model) { return model.pickup()["state"].toString(); };
+    {
+        CompanionModel model(kData, file);
+        const QString first = model.current()["id"].toString();
+        see(model, "Cocaine Flamingos 71 / 125");
+        check(state(model) == "ticked" && model.current()["id"] != first && have(model, "f") == 71,
+              "the selected flamingo is ticked and the game's number taken over");
+        const QString second = model.current()["id"].toString();
+        model.collectCurrent();
+        check(model.current()["id"] == second, "the key right after it does not tick another");
+        model.undoPickup();
+        check(state(model) == "ask" && have(model, "f") == 71 && model.pickup()["choices"].toList().size() == 6, "wrong one: asks which");
+        const auto choice = model.pickup()["choices"].toList()[2].toMap()["id"].toString();
+        model.choosePickup(choice);
+        check(state(model).isEmpty() && have(model, "f") == 71 && model.state()["done"].toArray() == QJsonArray{choice}, "the chosen one is ticked");
+        now += 60'000;
+        see(model, "clouds");
+        model.gotIt();
+        const int ticks = int(model.state()["done"].toArray().size());
+        see(model, "Cocaine Flamingos 72 / 125");
+        check(int(model.state()["done"].toArray().size()) == ticks && have(model, "f") == 72, "ticked by hand and seen: one pickup");
+
+        see(model, "Vice City Narcos 1 / 24|KYLE LEWICKI");
+        check(state(model) == "ask" && model.pickup()["choices"].toList().size() == 2, "a card that lies in two places: asks");
+        model.dismissPickup();
+        see(model, "Vice City Narcos 2 / 24|CARL KASEY");
+        check(state(model) == "ticked" && model.pickup()["title"] == "Carl Kasey", "a card by its name");
+        see(model, "Ahol Street Art 1 / 112|FRIDGE 25 - OCEAN BEACH");
+        check(state(model) == "ticked" && model.pickup()["title"] == "Fridge 25", "street art by its name");
+        see(model, "Luxury Watches 1 / 34|+ Crowex Octane 'Orca'");
+        check(state(model) == "ticked" && model.pickup()["title"] == "Crowex Octane 'Orca'", "a watch by its name");
+        see(model, "N.S. de la Noche 4 / 7|Dragon Pipe");
+        check(state(model) == "ticked" && model.pickup()["title"].toString().startsWith("Dragon Pipe"), "a treasure by its name");
+        see(model, "Luxury Watches 2 / 34|+ Crowex Ambassador");
+        check(state(model) == "ask" && model.pickup()["choices"].toList().size() == 4, "a watch found in four places: asks");
+        see(model, "Underwater Discoveries 3 / 33");
+        model.dismissPickup();
+        check(state(model) == "ask" && model.pickup()["kind"] == "Underwater discovery", "questions wait their turn");
+        model.select(model.pickup()["choices"].toList()[4].toMap()["id"].toString());
+        model.gotIt();
+        check(state(model).isEmpty() && have(model, "u") == 3, "ticking it in the list answers the question");
+        model.setAutoTick(false);
+        see(model, "Cocaine Flamingos 80 / 125");
+        check(have(model, "f") == 72, "off reads nothing");
+        model.setAutoTick(true);
+    }
+    {
+        CompanionModel model(kData, file);
+        see(model, "Cocaine Flamingos 72 / 125");
+        check(state(model).isEmpty() && model.autoTick(), "a number known from last time is not a pickup");
+    }
 }
 
 void settle(int ms = 120) { QTest::qWait(ms); }
@@ -282,6 +388,24 @@ void viewTests() {
         model.setOpen(true);
         settle(300);
         check(mailbox.serial() != 0, "and it opens again");
+        window->resize(1700, 1440);
+        settle(300);
+        qint64 now = 5'000'000;
+        const auto see = [&](const QString& text) {
+            for (int i = 0; i < 2; ++i) model.readScreen({words(text), words(text)}, now += 600);
+            settle(200);
+        };
+        const int start = int(model.state()["done"].toArray().size());
+        const auto ticks = [&] { return int(model.state()["done"].toArray().size()) - start; };
+        model.setCategory("f");
+        see("Cocaine Flamingos 71 / 125");
+        shot("pickup-ticked");
+        check(ticks() == 1, "the panel shows a pickup");
+        click("companion-pickup-undo");
+        shot("pickup-ask");
+        check(ticks() == 0, "wrong one takes it back");
+        click("companion-pickup-choice-1");
+        check(ticks() == 1 && model.pickup().isEmpty(), "and a click picks the right one");
     }
     check(mailbox.serial() == 0, "nothing is left after the window");
     ui::CompanionView::setMailbox(nullptr);
@@ -350,6 +474,7 @@ int main(int argc, char** argv) {
     qmlRegisterType<veyra::ui::CompanionMapItem>("VeyraNative", 1, 0, "CompanionMapItem");
     try {
         modelTests();
+        pickupTests();
         phoneTests();
         viewTests();
     } catch (const std::exception& e) {

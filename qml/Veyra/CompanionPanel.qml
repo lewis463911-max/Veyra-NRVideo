@@ -591,6 +591,22 @@ Rectangle {
                 }
             }
             PanelButton {
+                objectName: "companion-auto-tick"
+                width: parent.width
+                color: Theme.card2
+                label: "Tick automatically: " + (panel.model.autoTick ? "on" : "off")
+                onClicked: panel.model.autoTick = !panel.model.autoTick
+            }
+            PanelText {
+                x: 12
+                width: parent.width - 24
+                wrapMode: Text.Wrap
+                bottomPadding: 6
+                text: "Reads the game's pickup counter, top right in the picture. In the game, keep Progress Notifications on."
+                color: Theme.t2
+                font.pixelSize: 14
+            }
+            PanelButton {
                 visible: !!panel.phone
                 objectName: "companion-phone"
                 width: parent.width
@@ -606,6 +622,87 @@ Rectangle {
             size: goalView.visibleArea.heightRatio
             position: goalView.visibleArea.yPosition
             onPositionChanged: if (pressed) goalView.contentY = position * goalView.contentHeight
+        }
+    }
+
+    // --- a pickup read from the picture -------------------------------------------------------
+    Rectangle {
+        id: pickup
+        objectName: "companion-pickup"
+        readonly property var info: panel.model.pickup
+        readonly property bool ask: info.state === "ask"
+        visible: !!info.state
+        x: 8
+        width: panel.width - 16
+        y: panel.height - height - 8
+        height: pickupColumn.height + 28
+        radius: 14
+        color: Theme.popover
+        border.width: 2
+        border.color: Theme.accent
+        MouseArea { anchors.fill: parent; onWheel: wheel => wheel.accepted = true }
+        Column {
+            id: pickupColumn
+            x: 14; y: 14
+            width: parent.width - 28
+            spacing: 8
+            PanelText {
+                objectName: "companion-pickup-title"
+                width: parent.width
+                elide: Text.ElideRight
+                font.weight: Font.DemiBold
+                text: pickup.ask ? "Which one was it?" : "\u2713 " + (pickup.info.title || "")
+            }
+            PanelText {
+                width: parent.width
+                elide: Text.ElideRight
+                color: Theme.t2
+                font.pixelSize: 14
+                text: (pickup.info.kind || "") + (pickup.info.count ? ", number " + pickup.info.count + " in the game" : "")
+            }
+            Repeater {
+                model: pickup.ask ? pickup.info.choices : []
+                delegate: PanelButton {
+                    id: choice
+                    required property var modelData
+                    required property int index
+                    objectName: "companion-pickup-choice-" + index
+                    visible: index < (panel.compact ? 3 : 6)
+                    width: pickupColumn.width
+                    height: 44
+                    fontSize: 15
+                    label: modelData.title + " \u00b7 " + modelData.area
+                    onClicked: panel.model.choosePickup(modelData.id)
+                }
+            }
+            PanelText {
+                visible: pickup.ask
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: Theme.t2
+                font.pixelSize: 14
+                text: "Not here? Tick it in the list or on the map."
+            }
+            Row {
+                width: parent.width
+                spacing: 8
+                PanelButton {
+                    objectName: "companion-pickup-undo"
+                    visible: !pickup.ask
+                    width: (parent.width - 8) / 2
+                    height: 44
+                    label: "Wrong one"
+                    onClicked: panel.model.undoPickup()
+                }
+                PanelButton {
+                    objectName: "companion-pickup-close"
+                    width: pickup.ask ? parent.width : (parent.width - 8) / 2
+                    height: 44
+                    label: pickup.ask ? "Not now" : "OK"
+                    color: Theme.card2
+                    onClicked: panel.model.dismissPickup()
+                }
+            }
         }
     }
 
