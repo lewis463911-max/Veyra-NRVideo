@@ -2823,6 +2823,40 @@ VPage {
                                     onToggled: v => { veyra.fgMedianHeadroom = v }
                                 }
                             }
+                            // Low-lag switches. Default off.
+                            VRow {
+                                objectName: "list-lag-ignore-drops"
+                                visible: veyra.fgEnabled
+                                enabled: veyra.fgBackendName !== "xess"
+                                opacity: enabled ? 1 : 0.45
+                                label: qsTr("低延迟：忽略游戏丢帧")
+                                hint: qsTr("默认关闭。仅采集卡补帧时生效：游戏偶尔丢一帧时，不再让其他所有画面一起变慢。掉帧越多，延迟降得越多；代价是丢帧那一刻的动作可能稍不均匀。XeSS 补帧不适用。")
+                                VSwitch {
+                                    objectName: "list-lag-ignore-drops-switch"
+                                    checked: veyra.lagIgnoreDrops === true
+                                    onToggled: v => { veyra.lagIgnoreDrops = v }
+                                }
+                            }
+                            VRow {
+                                objectName: "list-lag-overlap-cleanup"
+                                label: qsTr("低延迟：并行画质清理")
+                                hint: qsTr("默认关闭。使用画质清理节点和 NVIDIA 光流时生效：显卡计算光流的同时执行画质清理和调色，而不是先后执行。画面不变。")
+                                VSwitch {
+                                    objectName: "list-lag-overlap-cleanup-switch"
+                                    checked: veyra.lagOverlapCleanup === true
+                                    onToggled: v => { veyra.lagOverlapCleanup = v }
+                                }
+                            }
+                            VRow {
+                                objectName: "list-lag-skip-copy"
+                                label: qsTr("低延迟：省去多余复制")
+                                hint: qsTr("默认关闭。使用画质清理节点且未开启超分时生效：省去一次整幅画面的复制。画面不变；切换时画面会短暂重新加载。")
+                                VSwitch {
+                                    objectName: "list-lag-skip-copy-switch"
+                                    checked: veyra.lagSkipCopy === true
+                                    onToggled: v => { veyra.lagSkipCopy = v }
+                                }
+                            }
                             VRow {
                                 visible: veyra.fgEnabled
                                 enabled: veyra.fgBackendName !== "xess"

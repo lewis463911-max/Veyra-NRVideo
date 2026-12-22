@@ -598,6 +598,10 @@ class QmlPlayerBridge : public QObject {
     // 保持补帧倍数: EnhancementSettings::fgMedianHeadroom (from CodyKoInABox/Veyra-CodyKoInABox
     // 4fed5707), read by the engine loop each pair; a shell preference, not part of presets.
     Q_PROPERTY(bool fgMedianHeadroom READ fgMedianHeadroom WRITE setFgMedianHeadroom NOTIFY settingsChanged)
+    // Low-lag switches (EnhancementSettings): shell preferences, not part of presets.
+    Q_PROPERTY(bool lagIgnoreDrops READ lagIgnoreDrops WRITE setLagIgnoreDrops NOTIFY settingsChanged)
+    Q_PROPERTY(bool lagOverlapCleanup READ lagOverlapCleanup WRITE setLagOverlapCleanup NOTIFY settingsChanged)
+    Q_PROPERTY(bool lagSkipCopy READ lagSkipCopy WRITE setLagSkipCopy NOTIFY settingsChanged)
     Q_PROPERTY(bool hudAllEffects READ hudAllEffects WRITE setHudAllEffects NOTIFY settingsChanged)
     Q_PROPERTY(bool hudLock READ hudLock WRITE setHudLock NOTIFY settingsChanged)
     Q_PROPERTY(int hudProtect READ hudProtect WRITE setHudProtect NOTIFY settingsChanged)
@@ -1470,6 +1474,12 @@ public:
     void setFgTightGrace(bool value);
     bool fgMedianHeadroom() const;
     void setFgMedianHeadroom(bool value);
+    bool lagIgnoreDrops() const;
+    void setLagIgnoreDrops(bool value);
+    bool lagOverlapCleanup() const;
+    void setLagOverlapCleanup(bool value);
+    bool lagSkipCopy() const;
+    void setLagSkipCopy(bool value);
     bool hudAllEffects() const;
     void setHudAllEffects(bool value);
     bool hudLock() const;

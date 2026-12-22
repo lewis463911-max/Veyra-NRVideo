@@ -898,6 +898,7 @@ bool requiresGraphRebuild(const EnhancementSettings& savedPrevious, const Enhanc
     if (previous.fgHighlightClamp != next.fgHighlightClamp) return true;
     if (previous.fgDetailMatch != next.fgDetailMatch) return true;
     if (previous.sourceDeflicker != next.sourceDeflicker) return true;
+    if (previous.lagSkipCopy != next.lagSkipCopy) return true;
     if (previous.dlssgLite != next.dlssgLite) return true;
     if (previous.vfgAutoRegulate != next.vfgAutoRegulate) return true;
     if (previous.fgSmooth != next.fgSmooth) return true;

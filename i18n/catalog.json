@@ -13568,20 +13568,6 @@
   },
   {
    "zh": "低延迟",
-   "src": "include/veyra/source/CaptureFormatRank.h",
-   "zh-TW": "低延遲",
-   "en": "low latency",
-   "ja": "低遅延",
-   "ko": "저지연",
-   "es": "baja latencia",
-   "fr": "faible latence",
-   "de": "niedrige Latenz",
-   "pt-BR": "baixa latência",
-   "ru": "низкая задержка",
-   "tr": "düşük gecikme"
-  },
-  {
-   "zh": "低延迟",
    "src": "qml/CaptureAutoAdaptPanel.qml",
    "zh-TW": "低延遲",
    "en": "low latency",
@@ -13719,6 +13705,48 @@
    "pt-BR": "Latência da fila baixa: ligado",
    "ru": "Низкая задержка в очереди: на",
    "tr": "Düşük kuyruk gecikmesi: açık"
+  },
+  {
+   "zh": "低延迟：并行画质清理",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "低延遲：並行畫質清理",
+   "en": "Low Lag: Overlap Clean-up",
+   "ja": "低遅延：クリーンアップを並行実行",
+   "ko": "저지연: 화질 정리 병렬 실행",
+   "es": "Baja latencia: limpieza en paralelo",
+   "fr": "Faible latence : nettoyage en parallèle",
+   "de": "Geringe Latenz: Bereinigung parallel ausführen",
+   "pt-BR": "Baixa latência: limpeza em paralelo",
+   "ru": "Низкая задержка: параллельная очистка",
+   "tr": "Düşük gecikme: temizliği paralel çalıştır"
+  },
+  {
+   "zh": "低延迟：忽略游戏丢帧",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "低延遲：忽略遊戲掉幀",
+   "en": "Low Lag: Ignore Dropped Game Frames",
+   "ja": "低遅延：ゲームのコマ落ちを無視",
+   "ko": "저지연: 게임 프레임 드롭 무시",
+   "es": "Baja latencia: ignorar fotogramas perdidos del juego",
+   "fr": "Faible latence : ignorer les images perdues du jeu",
+   "de": "Geringe Latenz: ausgelassene Spielbilder ignorieren",
+   "pt-BR": "Baixa latência: ignorar quadros perdidos do jogo",
+   "ru": "Низкая задержка: игнорировать пропуски кадров игры",
+   "tr": "Düşük gecikme: oyunun düşen karelerini yok say"
+  },
+  {
+   "zh": "低延迟：省去多余复制",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "低延遲：省去多餘複製",
+   "en": "Low Lag: Skip Extra Copy",
+   "ja": "低遅延：余分なコピーを省略",
+   "ko": "저지연: 불필요한 복사 생략",
+   "es": "Baja latencia: omitir la copia adicional",
+   "fr": "Faible latence : éviter la copie superflue",
+   "de": "Geringe Latenz: zusätzliche Kopie überspringen",
+   "pt-BR": "Baixa latência: pular a cópia extra",
+   "ru": "Низкая задержка: без лишнего копирования",
+   "tr": "Düşük gecikme: fazladan kopyayı atla"
   },
   {
    "zh": "低成本残差层",
@@ -18552,34 +18580,6 @@
    "tr": "Karartma Güvenlik Üst Sınırı (EV)"
   },
   {
-   "zh": "去除暗角",
-   "src": "qml/VideoDenoiseEditor.qml",
-   "zh-TW": "去除暗角",
-   "en": "Remove vignette",
-   "ja": "周辺減光の除去",
-   "ko": "비네트 제거",
-   "es": "Quitar viñeta",
-   "fr": "Supprimer le vignettage",
-   "de": "Vignette entfernen",
-   "pt-BR": "Remover vinheta",
-   "ru": "Убрать виньетку",
-   "tr": "Vinyet kaldır"
-  },
-  {
-   "zh": "自动识别游戏在画面上下边缘叠加的暗角并提亮回去，不改动左右两侧；数值为去除比例",
-   "src": "qml/VideoDenoiseEditor.qml",
-   "zh-TW": "自動辨識遊戲在畫面上下邊緣疊加的暗角並提亮回去，不更動左右兩側；數值為去除比例",
-   "en": "Finds the dark bands a game puts over the top and bottom of the picture and brightens them back; the sides are never changed. The value is how much is removed",
-   "ja": "ゲームが画面の上下に重ねる暗い帯を検出して明るく戻します。左右は変更しません。値は除去する割合です",
-   "ko": "게임이 화면 위아래에 덧씌우는 어두운 띠를 찾아 다시 밝힙니다. 좌우는 바꾸지 않으며 값은 제거 비율입니다",
-   "es": "Detecta las bandas oscuras que el juego añade arriba y abajo y las vuelve a aclarar; los lados no cambian. El valor es cuánto se quita",
-   "fr": "Détecte les bandes sombres que le jeu ajoute en haut et en bas et les ré-éclaircit ; les côtés ne changent jamais. La valeur indique la part retirée",
-   "de": "Erkennt die dunklen Streifen, die ein Spiel oben und unten über das Bild legt, und hellt sie wieder auf; die Seiten bleiben unverändert. Der Wert gibt an, wie viel entfernt wird",
-   "pt-BR": "Detecta as faixas escuras que o jogo coloca em cima e embaixo da imagem e as clareia de volta; as laterais nunca mudam. O valor é quanto é removido",
-   "ru": "Находит тёмные полосы, которые игра накладывает сверху и снизу, и осветляет их; боковые края не меняются. Значение — доля удаляемого",
-   "tr": "Oyunun görüntünün üstüne ve altına koyduğu koyu bantları bulur ve geri aydınlatır; yanlar hiç değişmez. Değer ne kadarının kaldırılacağıdır"
-  },
-  {
    "zh": "原分辨率对比度自适应锐化，细节越弱补得越多",
    "src": "qml/VideoDenoiseEditor.qml",
    "zh-TW": "原解析度對比度自適應銳化，細節越弱補得越多",
@@ -19096,6 +19096,20 @@
    "pt-BR": "Duplicados: detectar a taxa automaticamente",
    "ru": "Повторы: автоопределение частоты кадров",
    "tr": "Yinelenenler: kare hızını otomatik algıla"
+  },
+  {
+   "zh": "去除暗角",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "去除暗角",
+   "en": "Remove vignette",
+   "ja": "周辺減光の除去",
+   "ko": "비네트 제거",
+   "es": "Quitar viñeta",
+   "fr": "Supprimer le vignettage",
+   "de": "Vignette entfernen",
+   "pt-BR": "Remover vinheta",
+   "ru": "Убрать виньетку",
+   "tr": "Vinyet kaldır"
   },
   {
    "zh": "去除重复帧",
@@ -22263,7 +22277,7 @@
   },
   {
    "zh": "均衡铺满",
-   "src": "qml/ProDisplayPanel.qml",
+   "src": "qml/Main.qml",
    "zh-TW": "均衡鋪滿",
    "en": "Even fill",
    "ja": "均等フィル",
@@ -26967,7 +26981,7 @@
   },
   {
    "zh": "已关闭当前硬件或包不支持的效果，参数仍保留：",
-   "src": "src/ui/bridge/Preferences.cpp",
+   "src": "src/ui/QmlPlayerBridge.cpp",
    "zh-TW": "已關閉目前硬體或套件不支援的效果，參數仍保留：",
    "en": "Unavailable effects have been disabled; their parameters are preserved: ",
    "ja": "非対応の効果を無効にしました。設定値は保持されています：",
@@ -29430,20 +29444,6 @@
    "tr": "Uygula"
   },
   {
-   "zh": "应用",
-   "src": "qml/CaptureAutoAdaptPanel.qml",
-   "zh-TW": "套用",
-   "en": "Apply",
-   "ja": "適用",
-   "ko": "적용",
-   "es": "Aplicar",
-   "fr": "Appliquer",
-   "de": "Übernehmen",
-   "pt-BR": "Aplicar",
-   "ru": "Применить",
-   "tr": "Uygula"
-  },
-  {
    "zh": "应用推荐",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "套用推薦",
@@ -30296,6 +30296,20 @@
    "pt-BR": "O motor não aceitou VFG regulação automática; a configuração anterior é mantida",
    "ru": "Двигатель не принял VFG автоматического регулирования; предыдущая настройка сохранена",
    "tr": "Motor VFG otomatik ayarlamayı kabul etmedi; önceki ayar korundu"
+  },
+  {
+   "zh": "引擎未接受低延迟设置，原设置保留",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "引擎未接受低延遲設定，原設定保留",
+   "en": "The engine did not accept the low lag setting; the previous setting is kept",
+   "ja": "エンジンが低遅延設定を受け付けなかったため、元の設定のままです",
+   "ko": "엔진이 저지연 설정을 받아들이지 않아 이전 설정을 유지합니다",
+   "es": "El motor no aceptó el ajuste de baja latencia; se mantiene el anterior",
+   "fr": "Le moteur n'a pas accepté le réglage de faible latence ; le réglage précédent est conservé",
+   "de": "Die Engine hat die Latenzeinstellung nicht übernommen; die vorherige Einstellung bleibt",
+   "pt-BR": "O mecanismo não aceitou o ajuste de baixa latência; a configuração anterior foi mantida",
+   "ru": "Движок не принял настройку низкой задержки; прежняя настройка сохранена",
+   "tr": "Motor düşük gecikme ayarını kabul etmedi; önceki ayar korundu"
   },
   {
    "zh": "引擎未接受保持补帧倍数，原设置保留",
@@ -36082,7 +36096,7 @@
   },
   {
    "zh": "播客:",
-   "src": "src/ui/bridge/Preferences.cpp",
+   "src": "src/ui/QmlPlayerBridge.cpp",
    "zh-TW": "播客:",
    "en": "Podcast:",
    "ja": "ポッドキャスト:",
@@ -38238,7 +38252,7 @@
   },
   {
    "zh": "无法启动 Windows 解压工具",
-   "src": "src/ui/bridge/VirtualCaptureAudioSetup.cpp",
+   "src": "src/ui/TranslationAssets.cpp",
    "zh-TW": "無法啟動 Windows 解壓工具",
    "en": "Could not start the Windows archive tool",
    "ja": "Windows の展開ツールを起動できません",
@@ -48010,7 +48024,7 @@
   },
   {
    "zh": "环境光边缘",
-   "src": "qml/ProDisplayPanel.qml",
+   "src": "qml/Main.qml",
    "zh-TW": "環境光邊緣",
    "en": "Ambient edges",
    "ja": "アンビエントエッジ",
@@ -48360,7 +48374,7 @@
   },
   {
    "zh": "电台:",
-   "src": "src/ui/bridge/Preferences.cpp",
+   "src": "src/ui/QmlPlayerBridge.cpp",
    "zh-TW": "電台:",
    "en": "Radio:",
    "ja": "ラジオ:",
@@ -48962,7 +48976,7 @@
   },
   {
    "zh": "画面比例",
-   "src": "qml/ProDisplayPanel.qml",
+   "src": "qml/Main.qml",
    "zh-TW": "畫面比例",
    "en": "Aspect ratio",
    "ja": "アスペクト比",
@@ -52335,20 +52349,6 @@
    "tr": "Klasik"
   },
   {
-   "zh": "经典",
-   "src": "qml/SettingsPage.qml",
-   "zh-TW": "經典",
-   "en": "Classic",
-   "ja": "クラシック",
-   "ko": "클래식",
-   "es": "Clásico",
-   "fr": "Classique",
-   "de": "Klassisch",
-   "pt-BR": "Clássico",
-   "ru": "Классика",
-   "tr": "Klasik"
-  },
-  {
    "zh": "经典：整个宽度平滑渐变拉伸",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "經典：整個寬度平滑漸變拉伸",
@@ -54055,6 +54055,20 @@
    "pt-BR": "Detectar FPS automaticamente",
    "ru": "Автоопределение FPS",
    "tr": "Kare Hızını Otomatik Algıla"
+  },
+  {
+   "zh": "自动识别游戏在画面上下边缘叠加的暗角并提亮回去，不改动左右两侧；数值为去除比例",
+   "src": "qml/VideoDenoiseEditor.qml",
+   "zh-TW": "自動辨識遊戲在畫面上下邊緣疊加的暗角並提亮回去，不更動左右兩側；數值為去除比例",
+   "en": "Finds the dark bands a game puts over the top and bottom of the picture and brightens them back; the sides are never changed. The value is how much is removed",
+   "ja": "ゲームが画面の上下に重ねる暗い帯を検出して明るく戻します。左右は変更しません。値は除去する割合です",
+   "ko": "게임이 화면 위아래에 덧씌우는 어두운 띠를 찾아 다시 밝힙니다. 좌우는 바꾸지 않으며 값은 제거 비율입니다",
+   "es": "Detecta las bandas oscuras que el juego añade arriba y abajo y las vuelve a aclarar; los lados no cambian. El valor es cuánto se quita",
+   "fr": "Détecte les bandes sombres que le jeu ajoute en haut et en bas et les ré-éclaircit ; les côtés ne changent jamais. La valeur indique la part retirée",
+   "de": "Erkennt die dunklen Streifen, die ein Spiel oben und unten über das Bild legt, und hellt sie wieder auf; die Seiten bleiben unverändert. Der Wert gibt an, wie viel entfernt wird",
+   "pt-BR": "Detecta as faixas escuras que o jogo coloca em cima e embaixo da imagem e as clareia de volta; as laterais nunca mudam. O valor é quanto é removido",
+   "ru": "Находит тёмные полосы, которые игра накладывает сверху и снизу, и осветляет их; боковые края не меняются. Значение — доля удаляемого",
+   "tr": "Oyunun görüntünün üstüne ve altına koyduğu koyu bantları bulur ve geri aydınlatır; yanlar hiç değişmez. Değer ne kadarının kaldırılacağıdır"
   },
   {
    "zh": "自动识别画面中持续静止的文字和边缘。",
@@ -63298,7 +63312,7 @@
   },
   {
    "zh": "适应",
-   "src": "qml/ProDisplayPanel.qml",
+   "src": "qml/Main.qml",
    "zh-TW": "適應",
    "en": "Fit",
    "ja": "フィット",
@@ -69945,6 +69959,48 @@
    "pt-BR": "Desativado por padrão. Só se aplica à remoção de duplicados da placa de captura com \"Detectar FPS automaticamente\"; \"60→30\" não é afetado: um quadro gerado atrasado espera no máximo mais 10 ms, sem prazo extra pelo atraso do retorno de captura, para que a fila de exibição não fique para trás e aumente a latência; em troca, às vezes um quadro gerado atrasado a mais é descartado. Não se aplica ao XeSS FG.",
    "ru": "По умолчанию выкл. Действует только при удалении повторов с карты захвата в режиме «Автоопределение FPS»; «60→30» не затрагивается: опоздавший сгенерированный кадр ждёт не более 10 мс сверх срока, без продления на опоздание обратного вызова захвата, чтобы очередь показа не отставала надолго и задержка не росла; цена — иногда отбрасывается на один опоздавший сгенерированный кадр больше. Не применяется к XeSS FG.",
    "tr": "Varsayılan olarak kapalı. Yalnızca yakalama kartında \"Kare Hızını Otomatik Algıla\" ile yineleme kaldırmada geçerlidir; \"60→30\" etkilenmez: geciken üretilmiş kare en fazla 10 ms daha bekler, yakalama geri çağrısının gecikmesi kadar ek süre verilmez; böylece gösterim kuyruğu uzun süre geride kalıp gecikmeyi artırmaz. Bedeli, ara sıra geciken bir üretilmiş karenin daha atılmasıdır. XeSS FG için geçerli değildir."
+  },
+  {
+   "zh": "默认关闭。仅采集卡补帧时生效：游戏偶尔丢一帧时，不再让其他所有画面一起变慢。掉帧越多，延迟降得越多；代价是丢帧那一刻的动作可能稍不均匀。XeSS 补帧不适用。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。僅擷取卡補幀時生效：遊戲偶爾掉一幀時，不再讓其他所有畫面一起變慢。掉幀越多，延遲降得越多；代價是掉幀那一刻的動作可能稍不均勻。XeSS 補幀不適用。",
+   "en": "Off by default. Capture card with frame generation only: a frame the game drops no longer delays every other frame. The more frames the game drops, the more lag this saves; motion may look slightly uneven at the moment of the drop. Not for XeSS frame generation.",
+   "ja": "既定はオフ。キャプチャカードのフレーム補間時のみ有効：ゲームがコマ落ちしても、ほかの全フレームを遅らせません。コマ落ちが多いほど遅延が減りますが、その瞬間の動きがわずかに不均一になることがあります。XeSS の補間には適用されません。",
+   "ko": "기본값은 꺼짐. 캡처 카드의 프레임 보간에만 적용: 게임이 프레임을 놓쳐도 다른 모든 프레임이 늦어지지 않습니다. 드롭이 많을수록 지연이 더 줄지만, 그 순간의 움직임이 약간 고르지 않을 수 있습니다. XeSS 보간에는 적용되지 않습니다.",
+   "es": "Desactivado de forma predeterminada. Solo con capturadora y generación de fotogramas: un fotograma perdido por el juego ya no retrasa todos los demás. Cuantos más pierda el juego, más latencia ahorra; el movimiento puede verse algo irregular en ese instante. No se aplica a XeSS.",
+   "fr": "Désactivé par défaut. Uniquement avec carte de capture et génération d'images : une image perdue par le jeu ne retarde plus toutes les autres. Plus le jeu en perd, plus la latence baisse ; le mouvement peut être légèrement irrégulier à cet instant. Ne s'applique pas à XeSS.",
+   "de": "Standardmäßig aus. Nur bei Aufnahmekarte mit Frame-Generierung: Ein vom Spiel ausgelassenes Bild verzögert nicht mehr alle anderen. Je mehr Bilder das Spiel auslässt, desto mehr Latenz wird gespart; die Bewegung kann in diesem Moment leicht ungleichmäßig wirken. Nicht für XeSS.",
+   "pt-BR": "Desativado por padrão. Só com placa de captura e geração de quadros: um quadro perdido pelo jogo não atrasa mais todos os outros. Quanto mais o jogo perde, mais latência é economizada; o movimento pode ficar um pouco irregular nesse instante. Não se aplica ao XeSS.",
+   "ru": "По умолчанию выключено. Только для карты захвата с генерацией кадров: пропущенный игрой кадр больше не задерживает все остальные. Чем больше пропусков, тем больше выигрыш; в момент пропуска движение может быть слегка неровным. Не для XeSS.",
+   "tr": "Varsayılan olarak kapalı. Yalnızca yakalama kartı ve kare üretimiyle: oyunun düşürdüğü bir kare artık diğer tüm kareleri geciktirmez. Oyun ne kadar çok kare düşürürse kazanç o kadar artar; o anda hareket biraz düzensiz görünebilir. XeSS için geçerli değildir."
+  },
+  {
+   "zh": "默认关闭。使用画质清理节点且未开启超分时生效：省去一次整幅画面的复制。画面不变；切换时画面会短暂重新加载。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。使用畫質清理節點且未開啟超解析時生效：省去一次整幅畫面的複製。畫面不變；切換時畫面會短暫重新載入。",
+   "en": "Off by default. Works with the clean-up node when upscaling is off: skips one full-size copy of the picture. The picture is unchanged; it reloads briefly when you switch this.",
+   "ja": "既定はオフ。クリーンアップノード使用時、超解像がオフの場合に有効：画面全体のコピーを 1 回省きます。画質は変わりません。切り替え時に短く再読み込みします。",
+   "ko": "기본값은 꺼짐. 화질 정리 노드를 쓰고 업스케일이 꺼져 있을 때 적용: 전체 화면 복사를 한 번 생략합니다. 화면은 그대로이며, 전환할 때 잠시 다시 불러옵니다.",
+   "es": "Desactivado de forma predeterminada. Funciona con el nodo de limpieza y sin escalado: omite una copia completa de la imagen. La imagen no cambia; se recarga brevemente al cambiarlo.",
+   "fr": "Désactivé par défaut. Fonctionne avec le nœud de nettoyage, sans mise à l'échelle : évite une copie complète de l'image. L'image ne change pas ; elle se recharge brièvement au changement.",
+   "de": "Standardmäßig aus. Wirkt mit dem Bereinigungsknoten ohne Hochskalierung: spart eine vollständige Bildkopie. Das Bild bleibt unverändert; beim Umschalten lädt es kurz neu.",
+   "pt-BR": "Desativado por padrão. Funciona com o nó de limpeza e sem upscaling: evita uma cópia completa da imagem. A imagem não muda; ela recarrega brevemente ao alternar.",
+   "ru": "По умолчанию выключено. Работает с узлом очистки при выключенном апскейлинге: убирает одно полное копирование кадра. Изображение не меняется; при переключении оно ненадолго перезагружается.",
+   "tr": "Varsayılan olarak kapalı. Temizlik düğümüyle ve ölçek yükseltme kapalıyken çalışır: görüntünün bir tam kopyasını atlar. Görüntü değişmez; değiştirildiğinde kısa süre yeniden yüklenir."
+  },
+  {
+   "zh": "默认关闭。使用画质清理节点和 NVIDIA 光流时生效：显卡计算光流的同时执行画质清理和调色，而不是先后执行。画面不变。",
+   "src": "qml/NodePage.qml",
+   "zh-TW": "預設關閉。使用畫質清理節點和 NVIDIA 光流時生效：顯示卡計算光流的同時執行畫質清理和調色，而不是先後執行。畫面不變。",
+   "en": "Off by default. Works with the clean-up node and NVIDIA optical flow: clean-up and colour run while the graphics card tracks motion, instead of before it. The picture is unchanged.",
+   "ja": "既定はオフ。クリーンアップノードと NVIDIA オプティカルフロー使用時に有効：動き解析の前ではなく、解析と同時にクリーンアップと色調整を実行します。画質は変わりません。",
+   "ko": "기본값은 꺼짐. 화질 정리 노드와 NVIDIA 광학 흐름을 쓸 때 적용: 움직임 분석 전이 아니라 분석과 동시에 화질 정리와 색 보정을 실행합니다. 화면은 그대로입니다.",
+   "es": "Desactivado de forma predeterminada. Funciona con el nodo de limpieza y el flujo óptico de NVIDIA: la limpieza y el color se ejecutan mientras la GPU analiza el movimiento, no antes. La imagen no cambia.",
+   "fr": "Désactivé par défaut. Fonctionne avec le nœud de nettoyage et le flux optique NVIDIA : le nettoyage et la couleur s'exécutent pendant l'analyse du mouvement, et non avant. L'image ne change pas.",
+   "de": "Standardmäßig aus. Wirkt mit dem Bereinigungsknoten und NVIDIA Optical Flow: Bereinigung und Farbe laufen während der Bewegungsanalyse statt davor. Das Bild bleibt unverändert.",
+   "pt-BR": "Desativado por padrão. Funciona com o nó de limpeza e o fluxo óptico da NVIDIA: a limpeza e a cor rodam enquanto a GPU analisa o movimento, e não antes. A imagem não muda.",
+   "ru": "По умолчанию выключено. Работает с узлом очистки и оптическим потоком NVIDIA: очистка и цветокоррекция идут одновременно с анализом движения, а не до него. Изображение не меняется.",
+   "tr": "Varsayılan olarak kapalı. Temizlik düğümü ve NVIDIA optik akışıyla çalışır: temizlik ve renk, hareket analizinden önce değil, onunla aynı anda yürütülür. Görüntü değişmez."
   },
   {
    "zh": "默认关闭。偶尔一次卡顿不再让补帧降档或跳过：只要最近补帧耗时的中位数不超过源帧间隔的 85% 且赶得上本帧对的时限，就保持所选倍数（2X/3X/4X）；持续过载仍会照常降档。不影响「补帧丝滑」的临时 3X。XeSS 补帧不适用。",
