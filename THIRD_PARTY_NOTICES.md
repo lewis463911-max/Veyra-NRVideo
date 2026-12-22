@@ -1575,3 +1575,17 @@ helper `DirectMLX.h` from [microsoft/DirectML](https://github.com/microsoft/Dire
 at commit `8700779fe7a09ea7a007cf3d7ab4293c78e41017`, MIT License. The upstream
 header and license are copied unmodified into `third_party/directmlx/` with
 provenance metadata in `third_party/directmlx/UPSTREAM.json`.
+
+## Open GTA 6 Map (`qml/Veyra/companion/leonida.json`)
+
+The collectible locations of the GTA 6 companion come from
+[Open GTA 6 Map](https://github.com/fbritoferreira/gta6) by fbritoferreira and
+contributors, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: only the kinds
+that count towards 100% are kept, repeated reports of one spot are merged, names and
+descriptions are shortened or reworded, and missing areas are filled in from the
+nearest town (`scripts/companion/build_leonida.py`). The coastline is generated from
+the pin positions; no game map art, screenshot or logo is included.
+
+This companion is not affiliated with or endorsed by Rockstar Games or Take-Two
+Interactive. Grand Theft Auto is their trademark.

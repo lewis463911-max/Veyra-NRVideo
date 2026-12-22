@@ -74,6 +74,9 @@
 #include "veyra/ui/PlaybackServer.h"   // Custom: local HTTP endpoint for the browser extension
 #include "veyra/ui/QmlPlayerBridge.h"
 #include "veyra/ui/CaptureProbe.h"
+#include "veyra/ui/CompanionModel.h"
+#include "veyra/ui/CompanionServer.h"
+#include "veyra/ui/CompanionView.h"
 #include "veyra/ui/PerfDiagnostics.h"
 #include "../../src/ui/WinCaptionReader.h"
 #include "../../src/ui/AsrWorker.h"
@@ -1132,7 +1135,18 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
             outcome.toStdString(), cache.digest.isEmpty() ? "none" : cache.digest.toStdString(), cache.files, cache.bytes, ms));
     }
 
+    // GTA 6 collectibles companion. Declared before the QML engine: the panel uses both.
+    ui::CompanionModel companion(QCoreApplication::applicationDirPath() + QStringLiteral("/qml/Veyra/companion/leonida.json"),
+        QString::fromStdWString((dataDirectory / L"gta6-companion.v1.json").wstring()));
+    ui::CompanionServer companionPhone(companion, QCoreApplication::applicationDirPath() + QStringLiteral("/qml/Veyra/companion"),
+        QString::fromStdWString((dataDirectory / L"gta6-companion-phone.v1.json").wstring()));
+    if (!updateProbe) companionPhone.restore();
+    ui::CompanionView::setMailbox(&controller.displayOverlays().companion);
+    qmlRegisterType<ui::CompanionView>("VeyraNative", 1, 0, "CompanionView");
+
     QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("companion"), &companion);
+    engine.rootContext()->setContextProperty(QStringLiteral("companionPhone"), &companionPhone);
     engine.rootContext()->setContextProperty(QStringLiteral("vySoftwareUi"), softwareUi);
     auto* thumbnails = new ui::ThumbnailProvider;
     engine.addImageProvider(QStringLiteral("veyra-thumb"), thumbnails);

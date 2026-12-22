@@ -1,0 +1,42 @@
+# GTA 6 collectibles companion (2026-12-22)
+
+A panel on the left of the picture with three tabs, and the same thing as a phone page.
+
+- **Collect**: eight categories, 1,548 entries, grouped by area. "Got it" ticks the
+  current entry and moves to the closest one left in the area.
+- **Map**: own-drawn coastline with the pins of the category. Wheel or +/- zooms, dragging moves.
+- **100%**: the 35 goals. Numbers can be typed from the game's Progress menu; for a goal
+  with a list, ticks are added to the typed number.
+
+Keys (rebindable): C panel, G got it, N skip.
+
+## How it is shown
+
+A window over fullscreen video, or a hole in it, ends its direct flip. `CompanionView`
+therefore renders the panel offscreen, only when it changes, and publishes the pixels to
+`OverlayStack::companion`; `GpuOverlayCompositor` draws them inside the swapchain with the
+subtitles. The item itself lies under the video window (which is transparent to the
+pointer) and passes mouse, wheel and number keys on. The layer is display only: it is not in
+recordings, instant replay or the virtual camera. Cost while nothing changes: one small quad
+per frame (plus a background copy of its rectangle in HDR10).
+
+With no picture the same QML is an ordinary item.
+
+## Data and progress
+
+`scripts/companion/build_leonida.py` builds `qml/Veyra/companion/leonida.json` from Open GTA 6
+Map (CC BY 4.0, see THIRD_PARTY_NOTICES). Progress is in `gta6-companion.v1.json` in the data
+directory; a damaged file is kept aside, never overwritten.
+
+## Phone page
+
+Off until turned on under 100%. It listens on port 18780 (or a free one), answers private
+addresses only, and only below a random key from the QR code. It can read the list and
+progress and change ticks and numbers, nothing else. Plain HTTP inside the home network.
+
+## Checked
+
+`veyra_companion_tests` (model, real QML offscreen with software rendering, input, phone
+server) passes on Linux with Qt 6.8.3; the phone page was driven in Chromium with touch
+emulation; QR codes were decoded with OpenCV. Not yet measured: delay and G-SYNC with the
+panel open in fullscreen on Windows.

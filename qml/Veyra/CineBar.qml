@@ -676,6 +676,16 @@ Rectangle {
 
                 // Overflow menu aggregating secondary tools cleanly (eliminates bar clutter)
                 BarIconBtn {
+                    objectName: "cine-companion"
+                    readonly property var model: typeof companion !== "undefined" ? companion : null
+                    visible: !!model && model.ready && !bar.narrowWorkspace
+                    glyph: "pin"
+                    tip: qsTr("GTA 6 收集助手面板") + (veyra.shortcuts.companion ? " · " + veyra.shortcuts.companion : "")
+                    active: !!model && model.open
+                    onTapped: model.open = !model.open
+                }
+
+                BarIconBtn {
                     id: moreBtn
                     objectName: "cine-more"
                     glyph: "more"

@@ -1,0 +1,333 @@
+{
+ "hidden-package-042": {
+  "title": "Between two trees",
+  "how": "Lying on the ground in the corner, just left of the fire hydrant."
+ },
+ "hidden-package-036": {
+  "title": "The oddly decorated house",
+  "how": "A one-off house covered in strange decorations. The flamingo is outside with them."
+ },
+ "hidden-package-111": {
+  "title": "Hiding among real flamingos",
+  "how": "It stands in with the live birds. Use Focus to make it light up."
+ },
+ "hidden-package-044": {
+  "title": "On the garbage mountain",
+  "how": "Climb to the top of the pile and look under the fridge."
+ },
+ "hidden-package-069": {
+  "title": "Up on the roof",
+  "how": "On the roof. Check for the white and black beak."
+ },
+ "hidden-package-074": {
+  "title": "House by the highway",
+  "how": "Right side of the house, near the sprinkler and the green gnomes."
+ },
+ "hidden-package-068": {
+  "title": "Behind the grill",
+  "how": "Tucked behind the barbecue. Look for the white and black beak."
+ },
+ "hidden-package-073": {
+  "title": "Halloween House front yard",
+  "how": "In the middle of the flock in the front yard."
+ },
+ "hidden-package-062": {
+  "title": "In the store lockup",
+  "how": "Inside the lockup of the store."
+ },
+ "hidden-package-081": {
+  "title": "The house with the hearts",
+  "how": "In front of the brick and white house decorated with hearts."
+ },
+ "hidden-package-100": {
+  "title": "Down the alley",
+  "how": "Hidden part way along the alley."
+ },
+ "hidden-package-114": {
+  "title": "Palm tree out front",
+  "how": "Beside the palm tree in front of the house."
+ },
+ "collectible-card-032": {
+  "title": "Daisy",
+  "how": "In the back room of the Xero Food Mart in La Perle.",
+  "kind": "Delights card"
+ },
+ "collectible-card-047": {
+  "title": "Jemila, deep red",
+  "how": "On the roof of the building.",
+  "kind": "Jack of Hearts card"
+ },
+ "collectible-card-046": {
+  "title": "Lenora, pink",
+  "how": "Apartment 21, on the third floor.",
+  "kind": "Nine1Nine card"
+ },
+ "collectible-card-060": {
+  "title": "Crystal",
+  "how": "Through an office door, up to the second floor and out onto the balcony.",
+  "kind": "Delights card"
+ },
+ "collectible-card-018": {
+  "title": "Kelly, deep red",
+  "how": "Inside the caravan, in a bedroom drawer.",
+  "kind": "Jack of Hearts card"
+ },
+ "collectible-card-021": {
+  "title": "Chrissie, pink",
+  "how": "Inside the abandoned caravan, on a chair.",
+  "kind": "Nine1Nine card"
+ },
+ "collectible-card-026": {
+  "title": "Julia, bronze",
+  "how": "In the shed at the base of the tower.",
+  "kind": "Nine1Nine card"
+ },
+ "collectible-card-053": {
+  "title": "Julia, gold",
+  "how": "Climb the ladder in the alley to the roof, then drop to the balcony.",
+  "kind": "Nine1Nine card"
+ },
+ "collectible-card-054": {
+  "title": "Pricilla Pace, gold",
+  "how": "On top of the water tower behind the building.",
+  "kind": "Jack of Hearts card"
+ },
+ "collectible-card-061": {
+  "title": "Brianna Blue, purple",
+  "how": "In the gas station's break room.",
+  "kind": "Jack of Hearts card"
+ },
+ "waink-landmark-013": {
+  "title": "Wild Hog Point Radar Base",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-014": {
+  "title": "Gellhorn Fun Fair",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-010": {
+  "title": "Farmer Scrumpy's Apple Orchard",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-011": {
+  "title": "Old Goliath",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-017": {
+  "title": "Fleeca Field",
+  "how": "Scan the \"Let's Go Manatees\" sign at the main entrance, not the stadium itself.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-018": {
+  "title": "Sahara Arena",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-019": {
+  "title": "Dock Ring",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-021": {
+  "title": "Downtown Periscope",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-007": {
+  "title": "St. Lucia Lighthouse",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "waink-landmark-005": {
+  "title": "Kalaga Lookout",
+  "how": "Get close on foot, then scan it with the WAiNK app.",
+  "need": "WAiNK app"
+ },
+ "underwater-004": {
+  "title": "Nuestra Señora del Ocio",
+  "how": "One of Kenton's wrecks, east of Key Lento and northeast of his shop.",
+  "need": "scuba gear"
+ },
+ "underwater-011": {
+  "title": "Nuestra Señora de la Noche",
+  "how": "One of Kenton's wrecks, southeast of Key Lento's southern tip.",
+  "need": "scuba gear"
+ },
+ "underwater-008": {
+  "title": "Urca de Santa Sierra",
+  "how": "One of Kenton's wrecks, out past Cinco Torres and Lujuriosa.",
+  "need": "scuba gear"
+ },
+ "easter-egg-021": {
+  "title": "BURG Facility 5",
+  "how": "Deep water east of Key Lento. Look for the yellow buoy.",
+  "need": "scuba gear"
+ },
+ "easter-egg-022": {
+  "title": "BURG Facility 1",
+  "how": "West of the air station, under a yellow buoy.",
+  "need": "scuba gear"
+ },
+ "easter-egg-023": {
+  "title": "BURG Facility 4",
+  "how": "North of the air station, under a yellow buoy.",
+  "need": "scuba gear"
+ },
+ "underwater-019": {
+  "title": "Selfie Circle",
+  "how": "Off Port Gellhorn, south of Wild Hog Point.",
+  "need": "scuba gear"
+ },
+ "easter-egg-024": {
+  "title": "BURG Facility 3",
+  "how": "West of Wild Hog Point, under a yellow buoy.",
+  "need": "scuba gear"
+ },
+ "easter-egg-015": {
+  "title": "BURG Facility 2",
+  "how": "East of Little Hardin Island, under a yellow buoy.",
+  "need": "scuba gear"
+ },
+ "underwater-012": {
+  "title": "Kraken Sculpture",
+  "how": "Far offshore, south of Gloriana Key.",
+  "need": "scuba gear"
+ },
+ "magazine-005": {
+  "title": "Off the Hook 3",
+  "how": "In the living room."
+ },
+ "magazine-004": {
+  "title": "Drive Shaft 1",
+  "how": "Behind something you need to cut through.",
+  "need": "cutting tool"
+ },
+ "magazine-003": {
+  "title": "Manly Gaze",
+  "how": "Marked spot on the map."
+ },
+ "magazine-010": {
+  "title": "Body Copy 3",
+  "how": "Second floor, on the side railing beside the fuel stop bar."
+ },
+ "magazine-009": {
+  "title": "Endowed 3",
+  "how": "Marked spot on the map."
+ },
+ "magazine-011": {
+  "title": "¡Bombazo! 3",
+  "how": "Marked spot on the map."
+ },
+ "magazine-014": {
+  "title": "High Rollerz 3",
+  "how": "Marked spot on the map."
+ },
+ "magazine-007": {
+  "title": "Endowed 2",
+  "how": "Marked spot on the map."
+ },
+ "luxury-watch-006": {
+  "title": "Crowex Octane 'Orca'",
+  "how": "In one of the back rooms of the bowling alley.",
+  "kind": "Luxury watch"
+ },
+ "style-magazine-003": {
+  "title": "Smokey Blue make-up",
+  "how": "On the floor by the pool.",
+  "kind": "Lucia style"
+ },
+ "luxury-watch-009": {
+  "title": "Novak Laurent Argonaut",
+  "how": "On the bed in the master bedroom.",
+  "kind": "Luxury watch"
+ },
+ "luxury-watch-014": {
+  "title": "B&G Ark Royal Quantum",
+  "how": "In the safe at the VR gamer's house.",
+  "kind": "Luxury watch"
+ },
+ "magazine-074": {
+  "title": "Buzz Cut",
+  "how": "On the coffee table.",
+  "kind": "Lucia style"
+ },
+ "magazine-051": {
+  "title": "Backyard Wrestling tattoos",
+  "how": "On the sofa by the B.A.M. flag.",
+  "kind": "Tattoo magazine"
+ },
+ "style-magazine-004": {
+  "title": "Pixie Cut",
+  "how": "From the rooftop, drop to the terrace beside the small pool.",
+  "kind": "Lucia style"
+ },
+ "luxury-watch-003": {
+  "title": "B&G Ark Royal Ashore",
+  "how": "In the bedroom, on the dresser across from the bed.",
+  "kind": "Luxury watch"
+ },
+ "meditation-003": {
+  "title": "Smooth Sand",
+  "how": "On a small sandbar off the west coast, north of Belpoint."
+ },
+ "meditation-001": {
+  "title": "Swamp dock",
+  "how": "On the wooden dock by the lookout tower in the middle of the swamp."
+ },
+ "meditation-004": {
+  "title": "Worn Stone",
+  "how": "At the water's edge of the Emerald River, at Camp Moonflower."
+ },
+ "meditation-005": {
+  "title": "Red Rocks",
+  "how": "Near where the railway crosses the highway."
+ },
+ "meditation-006": {
+  "title": "Water Wheel",
+  "how": "By the old wheel next to the ruined paper mill."
+ },
+ "stunt-jump-036": {
+  "title": "Drive-In Theatre",
+  "how": "Optional challenge: land the jump using a quad bike.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-037": {
+  "title": "Center of Praise & Purpose",
+  "how": "Optional challenge: land a backflip over the building.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-042": {
+  "title": "Roadworks East",
+  "how": "Optional challenge: land a double backflip on a Maibatsu Sanchez.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-046": {
+  "title": "Abandoned Radio Station",
+  "how": "Optional challenge: land a front flip.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-034": {
+  "title": "Thundergolf",
+  "how": "Optional challenge: land a backflip over Thundergolf.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-047": {
+  "title": "Lake Bonner East",
+  "how": "Optional challenge: land on Interstate 97.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-040": {
+  "title": "Water Treatment",
+  "how": "Optional challenge: land on the Aggro Feed & Farm Supply roof.",
+  "kind": "Stunt jump"
+ },
+ "stunt-jump-001": {
+  "title": "LTF Airfield",
+  "how": "Optional challenge: land it at over 65 mph in a personal vehicle.",
+  "kind": "Stunt jump"
+ }
+}

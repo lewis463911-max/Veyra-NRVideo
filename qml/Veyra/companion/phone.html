@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0E0E12">
+<title>Leonida collectibles</title>
+<style>
+:root { color-scheme: dark; --bg:#0E0E12; --card:#19191E; --up:#1E1E24; --key:#2C2C34; --t1:#F3F3F5; --t2:#A9A9B1; --t3:#8E8E97; --acc:#FF8A3D; --ink:#1B0E04 }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--t1); font: 16px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent }
+main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px }
+button, input { font: inherit; color: inherit }
+button { border: 0; border-radius: 10px; background: var(--key); cursor: pointer; touch-action: manipulation }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
+header { display: flex; justify-content: space-between; align-items: baseline }
+h1 { margin: 0; font-size: 22px } h2 { margin: 0; font-size: 14px; color: var(--t2) }
+.dim { color: var(--t2); font-size: 14px }
+[hidden] { display: none !important }
+#off { background: #5A2A12; border-radius: 10px; padding: 10px 14px }
+nav { display: flex; gap: 4px; padding: 4px; background: var(--card); border-radius: 10px }
+nav button { flex: 1; min-height: 44px; background: none; color: var(--t2); border-radius: 7px }
+nav button[aria-pressed=true] { background: #34343D; color: var(--t1) }
+#cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+#cats button { min-height: 58px; padding: 6px 2px; background: var(--card); border: 2px solid var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center }
+#cats button[aria-pressed=true] { border-color: var(--acc) }
+#cats b { font-size: clamp(11px, 3.4vw, 14px) } #cats span { font-size: 13px; color: var(--t2) }
+#card { background: var(--up); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px }
+#card .top { display: flex; justify-content: space-between; gap: 12px }
+#title { font-size: 22px; line-height: 1.25; font-weight: 600 } #how { color: #C6C6CD } #need { color: #F5C84B; font-size: 14px }
+.act { display: flex; gap: 8px } .act button { min-height: 52px }
+#got { flex: 1; font-size: 17px; font-weight: 600; background: var(--acc); color: var(--ink) } #got.done { background: var(--key); color: var(--t1) }
+#skip { padding: 0 22px }
+#mapbox { position: relative; background: #10141B; border-radius: 12px; overflow: hidden; height: min(62vh, 560px); touch-action: none; user-select: none; -webkit-user-select: none }
+#mapbox svg { width: 100%; height: 100%; display: block }
+#mapbox .zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px } #mapbox .zoom button { width: 44px; height: 44px; font-size: 20px; border: 1px solid #454A58 }
+#mapbox p { position: absolute; right: 10px; bottom: 6px; margin: 0; font-size: 11px; line-height: 15px; text-align: right; color: var(--t2); pointer-events: none }
+.area { display: flex; justify-content: space-between; padding: 12px 8px 4px }
+.row { display: flex; align-items: center; border-radius: 10px } .row.cur { background: #26262E }
+.row button { background: none; min-height: 48px }
+.tick { flex: none; width: 48px; display: grid; place-items: center }
+.tick i { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #7C808C; display: grid; place-items: center; font-style: normal; font-weight: 700; color: transparent }
+.done .tick i { background: var(--acc); border-color: var(--acc); color: var(--ink) }
+.name { flex: 1; min-width: 0; text-align: left; padding: 6px 10px 6px 2px } .done .name { color: var(--t3); text-decoration: line-through }
+#hide { min-height: 48px; background: var(--card); width: 100% }
+.goal { position: relative; display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 8px }
+.goal > span:first-child { flex: 1; min-width: 0 } .goal input { width: 84px; height: 36px; padding: 0 8px; border: 0; border-radius: 7px; background: #24242B; text-align: right }
+.goal .of { width: 66px } .goal .bar { position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 2px; background: var(--key) } .goal .bar i { display: block; height: 3px; border-radius: 2px; background: var(--acc) }
+.goal.full { color: var(--t2) } .goal.full .bar i { background: #7C808C }
+section.g { padding-bottom: 14px } section.g h2 { padding: 8px }
+</style>
+<main>
+  <header><h1>Leonida</h1><span class="dim" id="sum"></span></header>
+  <div id="off" role="status" hidden>Not connected. Is Veyra open on your PC?</div>
+  <nav><button data-tab="list">Collect</button><button data-tab="map">Map</button><button data-tab="goals">100%</button></nav>
+  <div id="cats"></div>
+  <div id="mapbox" hidden><svg role="img" aria-label="Map of Leonida"></svg>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
+    <p>Map data: Open GTA 6 Map<br>CC BY 4.0</p></div>
+  <section id="card" aria-label="Next up"><div class="top dim"><span id="kind"></span><span id="area"></span></div>
+    <div id="title"></div><div id="how"></div><div id="need"></div>
+    <div class="act"><button id="got"></button><button id="skip">Skip</button></div></section>
+  <div id="list"></div>
+  <button id="hide"></button>
+  <div id="goals" hidden></div>
+</main>
+<script>
+'use strict'
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg'
+let data, byId, state = null, done = new Set(), tab = 'list', hide = false, cat = null, cur = null, busy = 0
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
+const inCat = () => data.items.filter(i => i.c === cat)
+
+async function call(path, body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000)
+  try {
+    const r = await fetch(path, { signal: stop.signal, cache: 'no-store', ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) })
+    if (r.status === 204) return null
+    if (!r.ok) throw new Error(r.status)
+    return await r.json()
+  } finally { clearTimeout(timer) }
+}
+function online(yes) { $('off').hidden = yes }
+function take(s) {
+  const first = !state, moved = state && (s.current !== state.current || s.category !== state.category)
+  state = s; done = new Set(s.done)
+  // The phone follows the panel's pick, so both show the same "next".
+  if (first || moved) { cat = s.category; cur = s.current }
+  render()
+}
+async function poll() {
+  if (!document.hidden && !busy) {
+    try { const s = await call('state?r=' + (state ? state.revision : 0)); online(true); if (s && !busy) take(s) } catch { online(false) }
+  }
+  setTimeout(poll, 1500)
+}
+async function change(body) {
+  busy++
+  try { const s = await call('change', body); online(true); if (busy === 1) take(s) } catch { online(false) } finally { busy-- }
+}
+function pick(id) { cur = id; render(); change({ action: 'select', id }) }
+function tick(id, on) { on ? done.add(id) : done.delete(id); render(); change({ action: 'tick', id, done: on }) }
+function next(from) { const l = inCat(), k = l.findIndex(i => i.id === from); for (let s = 1; s <= l.length; s++) { const i = l[(k + s) % l.length]; if (!done.has(i.id)) return i.id } return from }
+
+function render() {
+  const focus = document.activeElement
+  $('sum').textContent = state.goalsDone + ' of ' + state.goalsAll + ' goals done'
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab))
+  const goals = tab === 'goals'
+  $('cats').hidden = $('card').hidden = goals; $('mapbox').hidden = tab !== 'map'
+  $('list').hidden = $('hide').hidden = tab !== 'list'; $('goals').hidden = !goals
+  if (goals) { if (!(focus && focus.closest && focus.closest('#goals') && focus.tagName === 'INPUT')) renderGoals(); return }
+  $('cats').replaceChildren(...state.categories.map(c => {
+    const b = make('button'); b.setAttribute('aria-pressed', c.id === cat)
+    b.append(make('b', '', c.name), make('span', '', c.have + ' / ' + c.need))
+    b.onclick = () => { cat = c.id; const l = inCat(); pick((l.find(i => !done.has(i.id)) || l[0]).id) }
+    return b
+  }))
+  const i = byId.get(cur); if (!i) return
+  $('kind').textContent = i.k; $('area').textContent = i.a; $('title').textContent = i.t; $('how').textContent = i.h
+  $('need').textContent = i.n ? 'You need: ' + i.n : ''; $('need').hidden = !i.n
+  const isDone = done.has(i.id)
+  $('got').textContent = isDone ? 'Collected. Undo?' : 'Got it'; $('got').classList.toggle('done', isDone)
+  $('got').onclick = () => { if (isDone) return tick(i.id, false); done.add(i.id); cur = next(i.id); render(); change({ action: 'tick', id: i.id, done: true }) }
+  $('skip').onclick = () => pick(next(i.id))
+  if (tab === 'map') return renderMap()
+  $('hide').textContent = hide ? 'Show collected' : 'Hide collected'
+  const out = []; let area = null, left
+  const items = inCat()
+  for (const it of items) {
+    if (hide && done.has(it.id)) continue
+    if (it.a !== area) {
+      area = it.a; left = items.filter(o => o.a === area && !done.has(o.id)).length
+      const h = make('div', 'area'); h.append(make('h2', '', area), make('span', 'dim', left ? left + ' left' : 'All done')); out.push(h)
+    }
+    const d = done.has(it.id), row = make('div', 'row' + (d ? ' done' : '') + (it.id === cur ? ' cur' : ''))
+    const t = make('button', 'tick'); t.setAttribute('aria-label', (d ? 'Untick ' : 'Tick off ') + it.t); t.append(make('i', '', '\u2713')); t.onclick = () => tick(it.id, !d)
+    const n = make('button', 'name', it.t); n.onclick = () => { pick(it.id); $('card').scrollIntoView({ block: 'nearest' }) }
+    row.append(t, n); out.push(row)
+  }
+  $('list').replaceChildren(...out)
+}
+function renderGoals() {
+  $('goals').replaceChildren(make('p', 'dim', "Already started? Type the numbers from the game's Progress menu."), ...state.goals.map(g => {
+    const s = make('section', 'g'); s.append(make('h2', '', g.name))
+    for (const r of g.rows) {
+      const full = r.have >= r.need, l = make('label', 'goal' + (full ? ' full' : '')), f = make('input')
+      f.inputMode = 'numeric'; f.maxLength = 9; f.value = r.have
+      f.onfocus = () => f.select(); f.onkeydown = e => { if (e.key === 'Enter') f.blur() }
+      f.onblur = () => { const v = f.value.replace(/\D/g, ''); if (v !== '' && Number(v) !== r.have) change({ action: 'goal', id: r.id, value: Number(v) }); else f.value = r.have }
+      const bar = make('span', 'bar'), fill = make('i'); fill.style.width = Math.min(100, 100 * r.have / r.need) + '%'; bar.append(fill)
+      l.append(make('span', '', r.name), f, make('span', 'of dim', '/ ' + (r.unit === '$' ? '$' + r.need / 1000 + 'k' : r.need + r.unit)), bar); s.append(l)
+    }
+    return s
+  }))
+}
+// --- map: the viewBox is the visible part, in map units
+let view = null
+function box() { const b = $('mapbox'); return { w: b.clientWidth, h: b.clientHeight } }
+function fitView(z, cx, cy) {
+  const b = box(), base = Math.max(data.width / b.w, data.height / b.h)
+  z = Math.max(1, Math.min(10, z)); const w = b.w * base / z, h = b.h * base / z
+  const lim = (c, half, all) => half * 2 >= all ? all / 2 : Math.max(half, Math.min(all - half, c))
+  view = { z, w, h, cx: lim(cx, w / 2, data.width), cy: lim(cy, h / 2, data.height) }
+}
+function el(tag, at) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e }
+let landPath
+function renderMap() {
+  if (!view) fitView(1, data.width / 2, data.height / 2)
+  const c = byId.get(cur), svg = $('mapbox').firstElementChild
+  if (Math.abs(c.x - view.cx) > view.w / 2 || Math.abs(c.y - view.cy) > view.h / 2) fitView(view.z, c.x, c.y)
+  const u = view.w / box().w, r = Math.min(7, 3.5 + view.z * .6) * u
+  svg.setAttribute('viewBox', [view.cx - view.w / 2, view.cy - view.h / 2, view.w, view.h].join(' '))
+  landPath = landPath || data.land.map(p => 'M' + p.join(' ') + 'Z').join('')
+  const pins = inCat().filter(i => i.id !== cur).sort((a, b) => done.has(b.id) - done.has(a.id)).map(i => done.has(i.id)
+    ? el('circle', { cx: i.x, cy: i.y, r: r * .8, fill: '#10141B', stroke: '#7C808C', 'stroke-width': 1.5 * u })
+    : el('circle', { cx: i.x, cy: i.y, r, fill: '#FF8A3D', stroke: '#10141B', 'stroke-width': u }))
+  const names = data.towns.filter(t => view.z >= 2 || ['Vice City', 'Port Gellhorn', 'Key Lento', 'Capri', 'Ambrosia', 'Hamlet', 'Millport'].includes(t.n)).map(t => {
+    const e = el('text', { x: t.x, y: t.y, 'font-size': 12 * u, 'font-weight': 600, 'text-anchor': 'middle', fill: '#D3D5DC', stroke: '#10141B', 'stroke-width': 3 * u, 'paint-order': 'stroke' }); e.textContent = t.n; return e })
+  svg.replaceChildren(el('path', { d: landPath, fill: '#2A2E38', stroke: '#454A58', 'stroke-width': u, 'fill-rule': 'evenodd' }), ...pins,
+    el('circle', { cx: c.x, cy: c.y, r: 11 * u, fill: '#F3F3F5' }), el('circle', { cx: c.x, cy: c.y, r: 8 * u, fill: done.has(cur) ? '#10141B' : '#FF8A3D' }), ...names)
+}
+{
+  const m = $('mapbox'), touch = new Map(); let moved, from
+  const mid = () => { const p = [...touch.values()]; return { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 } }
+  const at = e => { const b = m.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top } }
+  const mark = () => { from = { ...mid(), view: { ...view } } }
+  const drag = (p, z) => { const v = from.view, u = v.w / box().w, nu = u * v.z / z, mx = v.cx + (from.x - box().w / 2) * u, my = v.cy + (from.y - box().h / 2) * u; fitView(z, mx - (p.x - box().w / 2) * nu, my - (p.y - box().h / 2) * nu) }
+  m.onpointerdown = e => { if (e.target.closest('button')) return; m.setPointerCapture(e.pointerId); if (!touch.size) moved = false; touch.set(e.pointerId, at(e)); mark() }
+  m.onpointermove = e => { if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, at(e)); const p = mid(); if (!moved && !p.d && Math.hypot(p.x - from.x, p.y - from.y) < 8) return; moved = true; drag(p, Math.max(1, Math.min(10, from.d ? from.view.z * p.d / from.d : from.view.z))); drawView() }
+  m.onpointerup = m.onpointercancel = e => {
+    if (!touch.has(e.pointerId)) return
+    const p = at(e); touch.delete(e.pointerId); if (touch.size) return mark()
+    if (moved || e.type === 'pointercancel') return
+    const u = view.w / box().w; let best = null, near = 24
+    for (const i of inCat()) { const d = Math.hypot((i.x - view.cx) / u + box().w / 2 - p.x, (i.y - view.cy) / u + box().h / 2 - p.y); if (d < near) { near = d; best = i.id } }
+    if (best) pick(best)
+  }
+  const zoom = f => { const c = byId.get(cur), z = view.z * f; fitView(z, c.x, c.y); drawView() }
+  m.onwheel = e => { e.preventDefault(); touch.set(-1, at(e)); mark(); touch.clear(); drag(from, Math.max(1, Math.min(10, view.z * Math.pow(1.0015, -e.deltaY)))); drawView() }
+  $('zin').onclick = () => zoom(1.7); $('zout').onclick = () => zoom(1 / 1.7)
+}
+function drawView() { // while dragging the pick may leave the view
+  const c = byId.get(cur), x = c.x, y = c.y; c.x = Math.max(view.cx - view.w / 2, Math.min(view.cx + view.w / 2, x)); c.y = Math.max(view.cy - view.h / 2, Math.min(view.cy + view.h / 2, y))
+  const keep = { ...view }; renderMap(); view = keep; c.x = x; c.y = y
+  const dots = $('mapbox').firstElementChild.querySelectorAll('circle'); for (const d of [dots[dots.length - 2], dots[dots.length - 1]]) { d.setAttribute('cx', x); d.setAttribute('cy', y) }
+}
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { if (!state) return; tab = b.dataset.tab; view = null; render(); scrollTo(0, 0) } })
+$('hide').onclick = () => { hide = !hide; render() }
+addEventListener('resize', () => { if (state && tab === 'map') { view = null; render() } })
+async function start() {
+  try { data = await call('leonida.json'); byId = new Map(data.items.map(i => [i.id, i])); online(true); poll() }
+  catch { online(false); setTimeout(start, 2000) }
+}
+start()
+</script>
+</html>

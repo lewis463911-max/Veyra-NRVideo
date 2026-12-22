@@ -1,0 +1,311 @@
+// The GTA 6 collectibles companion: progress model, and the panel rendered offscreen
+// from the real QML and driven by pointer and keyboard events, without a GPU.
+#include "veyra/ui/CompanionModel.h"
+#include "veyra/ui/CompanionServer.h"
+#include "veyra/ui/CompanionView.h"
+
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTcpSocket>
+#include <QTemporaryDir>
+#include <QTest>
+#include <iostream>
+#include <stdexcept>
+
+using namespace veyra;
+using ui::CompanionModel;
+
+namespace {
+int checks = 0;
+void check(bool ok, const char* what) {
+    if (!ok) throw std::runtime_error(what);
+    ++checks;
+}
+const QString kQml = QStringLiteral(VEYRA_PROJECT_ROOT "/qml");
+const QString kData = kQml + QStringLiteral("/Veyra/companion/leonida.json");
+
+qint64 have(const CompanionModel& model, const QString& category) {
+    for (const auto& c : model.categories())
+        if (c.toMap()["id"] == category) return c.toMap()["have"].toLongLong();
+    return -1;
+}
+
+void modelTests() {
+    QTemporaryDir dir;
+    const QString file = dir.filePath("sub/companion.json");
+    QString first, second;
+    {
+        CompanionModel model(kData, file);
+        check(model.ready(), "bundled list loads");
+        check(model.goalsAll() == 35 && model.goalsDone() == 0, "35 goals, none done");
+        check(model.categories().size() == 8 && model.category() == "f", "eight categories, flamingos first");
+        check(model.data(model.index(0), CompanionModel::HeaderRole).toBool(), "an area header comes first");
+        first = model.current()["id"].toString();
+        const int left = model.data(model.index(0), CompanionModel::LeftRole).toInt();
+        model.gotIt();
+        second = model.current()["id"].toString();
+        check(second != first && have(model, "f") == 1, "got it ticks and moves on");
+        check(model.data(model.index(0), CompanionModel::LeftRole).toInt() == left - 1, "area count goes down");
+        model.select(first);
+        model.gotIt();
+        check(have(model, "f") == 0 && model.current()["id"] == first, "got it again takes the tick back");
+        model.collectCurrent();
+        model.select(first);
+        model.collectCurrent();
+        check(have(model, "f") == 1 && model.current()["id"] == second, "the key never takes a tick back");
+        const int rows = model.rowCount();
+        model.setHideDone(true);
+        check(model.rowCount() == rows - 1, "hiding removes the ticked row");
+        check(model.setGoal("flamingos", 70) && have(model, "f") == 70, "a typed total includes the ticks");
+        model.gotIt();
+        check(have(model, "f") == 71, "and later ticks add to it");
+        check(model.setGoal("story", 100) && model.goalsDone() == 1, "a typed goal completes");
+        check(!model.setGoal("nothing", 1), "unknown goal refused");
+        model.setGoal("bank", -5);
+        model.setCategory("zz");
+        check(model.category() == "f", "unknown category refused");
+        model.setOpen(true);
+        model.setTab("map");
+    }
+    {
+        CompanionModel model(kData, file);
+        check(have(model, "f") == 71 && model.goalsDone() == 1 && model.hideDone() && model.isOpen()
+              && model.tab() == "map", "progress and view survive a restart");
+        check(!model.apply({{"action", "tick"}, {"id", "nothing"}, {"done", true}}), "phone: unknown entry refused");
+        check(!model.apply({{"action", "tick"}, {"id", second}}), "phone: incomplete change refused");
+        check(model.apply({{"action", "tick"}, {"id", first}, {"done", false}}) && have(model, "f") == 70, "phone: untick");
+        check(model.apply({{"action", "goal"}, {"id", "animals"}, {"value", 100}}) && model.goalsDone() == 2, "phone: goal");
+        check(model.state()["done"].toArray().size() == 1, "phone: state lists the ticks");
+        for (int i = 0; i < 700; ++i) model.collectCurrent();
+        check(have(model, "f") >= 128 && model.current()["done"].toBool(), "the end of a category is stable");
+    }
+    {
+        QFile broken(file);
+        check(broken.open(QIODevice::WriteOnly) && broken.write("{oops") > 0, "write damage");
+        broken.close();
+        CompanionModel model(kData, file);
+        check(have(model, "f") == 0, "a damaged file starts empty");
+        check(QDir(dir.filePath("sub")).entryList({"*.damaged-*"}).size() == 1, "and is kept aside");
+    }
+    CompanionModel missing(dir.filePath("none.json"), dir.filePath("p.json"));
+    missing.gotIt();
+    missing.setOpen(true);
+    check(!missing.ready() && !missing.isOpen(), "no list, no panel, no crash");
+}
+
+void settle(int ms = 120) { QTest::qWait(ms); }
+
+QQuickItem* find(QQuickItem* from, const QString& name) {
+    if (from->objectName() == name) return from;
+    for (auto* child : from->childItems())
+        if (auto* hit = find(child, name)) return hit;
+    return nullptr;
+}
+
+void viewTests() {
+    QTemporaryDir dir;
+    CompanionModel model(kData, dir.filePath("p.json"));
+    engine::GpuOverlayMailbox mailbox;
+    ui::CompanionView::setMailbox(&mailbox);
+    const QString shots = qEnvironmentVariable("VEYRA_COMPANION_SHOTS");
+    const auto shot = [&](const char* name) {
+        const auto image = mailbox.snapshot();
+        check(image && image->valid(), "a valid overlay image");
+        if (!shots.isEmpty())
+            QImage(image->pixels.data(), int(image->rectW), int(image->rectH), int(image->rectW) * 4,
+                   QImage::Format_RGBA8888_Premultiplied).save(shots + "/" + name + ".png");
+    };
+    {
+        QQmlApplicationEngine engine;
+        engine.addImportPath(kQml);
+        ui::CompanionServer phone(model, kQml + "/Veyra/companion", dir.filePath("phone.json"));
+        engine.rootContext()->setContextProperty("companion", &model);
+        engine.rootContext()->setContextProperty("companionPhone", &phone);
+        engine.loadData(R"(
+            import QtQuick
+            import Veyra
+            import VeyraNative
+            Window {
+                width: 1700; height: 1440; visible: true
+                property int stray: 0
+                Shortcut { sequence: "5"; onActivated: stray++ }
+                Item { id: host; anchors.fill: parent }
+                CompanionView {
+                    objectName: "view"
+                    x: 40; width: 427; height: parent.height
+                    canvas: host
+                    active: companion.open
+                    content: Component { CompanionPanel { onCloseRequested: companion.open = false } }
+                }
+            }
+        )");
+        check(!engine.rootObjects().isEmpty(), "host window loads");
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().front());
+        auto* view = window->findChild<ui::CompanionView*>("view");
+        window->requestActivate();
+        settle();
+        check(mailbox.serial() == 0, "closed: nothing is drawn");
+        model.setOpen(true);
+        settle(300);
+        auto image = mailbox.snapshot();
+        check(image && image->rectW == 427 && image->rectX == 40 && image->rectH == 1440 && image->canvasWidth == 1700, "panel in its place");
+        shot("collect");
+        settle(900);
+        const int idle = view->framesPublished();
+        settle(400);
+check(view->framesPublished() == idle, "an idle panel is never drawn again");
+
+        const auto click = [&](const QString& name, QPointF offset = {}) {
+            auto* item = find(view->contentRoot(), name);
+            check(item && item->isVisible(), qPrintable("found " + name));
+            const QPointF at = view->mapToScene(item->mapToItem(nullptr, QPointF(item->width() / 2, item->height() / 2) + offset));
+            QTest::mouseClick(window, Qt::LeftButton, {}, at.toPoint());
+            settle();
+        };
+        const auto wheel = [&](QPoint at, int turns) {
+            for (int i = 0; i < std::abs(turns); ++i) {
+                QWheelEvent event(at, window->mapToGlobal(at), {}, {0, turns > 0 ? 120 : -120}, Qt::NoButton, {}, Qt::NoScrollPhase, false);
+                QCoreApplication::sendEvent(window, &event);
+            }
+            settle();
+        };
+        click("companion-got-it");
+        check(have(model, "f") == 1, "a click reaches the panel");
+        const auto before = model.current()["id"];
+        click("companion-skip");
+        check(model.current()["id"] != before && have(model, "f") == 1, "skip");
+        auto* list = find(view->contentRoot(), "companion-list");
+        const double top = list->property("contentY").toDouble();
+        wheel({200, 1000}, -5);
+        check(list->property("contentY").toDouble() > top, "the wheel scrolls the list");
+        click("companion-chip-c");
+        check(model.category() == "c", "category chip");
+        shot("cards");
+        click("companion-tab-map");
+        shot("map");
+        click("companion-zoom-in");
+        click("companion-zoom-in");
+        shot("map-zoomed");
+        wheel({200, 500}, 3);
+        const auto pinned = model.current()["id"];
+        QTest::mousePress(window, Qt::LeftButton, {}, {200, 500});
+        QTest::mouseMove(window, {260, 560});
+        QTest::mouseMove(window, {300, 600});
+        QTest::mouseRelease(window, Qt::LeftButton, {}, {300, 600});
+        settle();
+        check(model.current()["id"] == pinned, "dragging the map picks nothing");
+        click("companion-tab-goals");
+        shot("goals");
+        click("companion-goal-gang");
+        check(view->hasActiveFocus(), "a number field takes the keyboard");
+        QTest::keyClick(window, Qt::Key_1);
+        QTest::keyClick(window, Qt::Key_5);
+        QTest::keyClick(window, Qt::Key_Return);
+        settle();
+        check(window->property("stray").toInt() == 0, "typed digits are not shortcuts");
+        check(!view->hasActiveFocus(), "Enter gives the keyboard back");
+        check(model.goalGroups()[0].toMap()["rows"].toList()[2].toMap()["have"].toInt() == 15, "the typed number counts");
+        QTest::keyClick(window, Qt::Key_5);
+        check(window->property("stray").toInt() == 1, "shortcuts work again");
+        click("companion-goal-bank");
+        QTest::keyClick(window, Qt::Key_9);
+        QTest::mouseClick(window, Qt::LeftButton, {}, {200, 28});
+        settle();
+        check(model.goalGroups()[0].toMap()["rows"].toList()[3].toMap()["have"].toInt() == 9, "a click elsewhere commits too");
+        shot("goals-typed");
+        const double end = find(view->contentRoot(), "companion-goals")->property("contentHeight").toDouble() - find(view->contentRoot(), "companion-goals")->height();
+        find(view->contentRoot(), "companion-goals")->setProperty("contentY", end);
+        click("companion-phone");
+        shot("phone-sheet");
+        click("companion-phone-done");
+        window->resize(1000, 620);
+        model.setTab("list");
+        settle(300);
+        shot("small-window");
+        click("companion-close");
+        check(!model.isOpen() && mailbox.serial() == 0, "closing clears the overlay");
+        model.setOpen(true);
+        settle(300);
+        check(mailbox.serial() != 0, "and it opens again");
+    }
+    check(mailbox.serial() == 0, "nothing is left after the window");
+    ui::CompanionView::setMailbox(nullptr);
+}
+QByteArray ask(quint16 port, const QByteArray& request) {
+    QTcpSocket socket;
+    socket.connectToHost(QHostAddress::LocalHost, port);
+    if (!QTest::qWaitFor([&] { return socket.state() == QAbstractSocket::ConnectedState; }, 2000)) return "no connection";
+    socket.write(request);
+    QTest::qWaitFor([&] { return socket.state() == QAbstractSocket::UnconnectedState; }, 3000);
+    return socket.readAll();
+}
+
+void phoneTests() {
+    QTemporaryDir dir;
+    CompanionModel model(kData, dir.filePath("p.json"));
+    const QString settings = dir.filePath("phone.json");
+    QString key;
+    {
+        ui::CompanionServer server(model, kQml + "/Veyra/companion", settings);
+        server.restore();
+        check(!server.isOn() && server.address().isEmpty(), "the phone page is off until asked for");
+        server.setOn(true);
+        check(server.isOn(), "the phone page starts");
+        key = server.key();
+        check(key.size() == 10 && server.address().contains(key) && server.qrImage().startsWith("data:image/png"), "address and QR code");
+        const QByteArray base = "/" + key.toLatin1() + "/";
+        const auto get = [&](const QByteArray& path) { return ask(server.port(), "GET " + path + " HTTP/1.1\r\nHost: x\r\n\r\n"); };
+        const auto post = [&](const QByteArray& path, const QByteArray& body) {
+            return ask(server.port(), "POST " + path + " HTTP/1.1\r\nHost: x\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+        };
+        check(get("/").startsWith("HTTP/1.1 404") && get("/aaaaaaaaaa/").startsWith("HTTP/1.1 404")
+              && get("/aaaaaaaaaa/state").startsWith("HTTP/1.1 404"), "nothing without the key");
+        check(!server.phoneSeen(), "a wrong key is not a phone");
+        check(get(base).contains("<title>Leonida"), "the page");
+        check(get(base + "leonida.json").contains("CC BY 4.0"), "the list");
+        check(get(base + "../../Main.qml").startsWith("HTTP/1.1 404"), "no other file");
+        check(get(base + "state").contains("\"goalsAll\":35") && server.phoneSeen(), "the progress");
+        check(get(base + "state?r=" + QByteArray::number(model.revision())).startsWith("HTTP/1.1 204"), "nothing new, nothing sent");
+        const auto id = model.current()["id"].toString();
+        const auto reply = post(base + "change", QJsonDocument(QJsonObject{{"action", "tick"}, {"id", id}, {"done", true}}).toJson());
+        check(reply.startsWith("HTTP/1.1 200") && reply.contains(id.toUtf8()) && have(model, "f") == 1, "a tick on the phone counts");
+        check(model.current()["id"] != id, "and the panel moves on too");
+        check(post(base + "change", "nonsense").startsWith("HTTP/1.1 400"), "nonsense refused");
+        check(post("/aaaaaaaaaa/change", "{}").startsWith("HTTP/1.1 404"), "no change without the key");
+        check(post(base + "change", QByteArray(5000, 'x')).startsWith("HTTP/1.1 413"), "too large refused");
+    }
+    ui::CompanionServer again(model, kQml + "/Veyra/companion", settings);
+    again.restore();
+    check(again.isOn() && again.key() == key, "still on after a restart, same address");
+    again.newKey();
+    check(again.key() != key, "a new key locks old phones out");
+    again.setOn(false);
+    check(!again.isOn(), "and off");
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    qputenv("VEYRA_TEST_COMPANION_HOST", "127.0.0.1");
+    qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+    QGuiApplication app(argc, argv);
+    qmlRegisterType<ui::CompanionView>("VeyraNative", 1, 0, "CompanionView");
+    try {
+        modelTests();
+        phoneTests();
+        viewTests();
+    } catch (const std::exception& e) {
+        std::cerr << "FAILED: " << e.what() << " (after " << checks << " checks)\n";
+        return 1;
+    }
+    std::cout << "companion: " << checks << " checks passed\n";
+}

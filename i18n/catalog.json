@@ -4145,6 +4145,20 @@
    "tr": "GPU aşamaları · 1 sn ortalama"
   },
   {
+   "zh": "GTA 6 收集助手面板",
+   "src": "qml/CineBar.qml",
+   "zh-TW": "GTA 6 收集助手面板",
+   "en": "GTA 6 collectibles panel",
+   "ja": "GTA 6 収集パネル",
+   "ko": "GTA 6 수집품 패널",
+   "es": "Panel de coleccionables de GTA 6",
+   "fr": "Panneau des objets à collectionner GTA 6",
+   "de": "GTA 6 Sammelobjekte-Leiste",
+   "pt-BR": "Painel de colecionáveis do GTA 6",
+   "ru": "Панель коллекционных предметов GTA 6",
+   "tr": "GTA 6 koleksiyon paneli"
+  },
+  {
    "zh": "GTA6 HUD 自动锁定",
    "src": "qml/HudProtectControl.qml",
    "zh-TW": "GTA6 HUD 自動鎖定",
@@ -22108,6 +22122,20 @@
    "tr": "Canlı çeviriyi videoda göster"
   },
   {
+   "zh": "在画面左侧显示收集清单、地图和 100% 进度",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "在畫面左側顯示收集清單、地圖和 100% 進度",
+   "en": "Shows the collectibles list, map and 100% progress on the left of the picture",
+   "ja": "画面の左側に収集リスト、マップ、100% の進行状況を表示します",
+   "ko": "화면 왼쪽에 수집 목록, 지도, 100% 진행 상황을 표시합니다",
+   "es": "Muestra la lista, el mapa y el progreso del 100 % a la izquierda de la imagen",
+   "fr": "Affiche la liste, la carte et la progression vers 100 % à gauche de l’image",
+   "de": "Zeigt Sammelliste, Karte und 100-%-Fortschritt links im Bild",
+   "pt-BR": "Mostra a lista, o mapa e o progresso de 100% à esquerda da imagem",
+   "ru": "Показывает список, карту и прогресс 100 % слева от изображения",
+   "tr": "Görüntünün solunda koleksiyon listesini, haritayı ve yüzde 100 ilerlemesini gösterir"
+  },
+  {
    "zh": "在直播软件的视频采集设备中选择 Veyra Virtual Camera；输出处理后的完整画面，不需要全屏",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "在直播軟體的視訊擷取裝置中選擇 Veyra Virtual Camera；輸出處理後的完整畫面，無需全螢幕",
@@ -28168,6 +28196,20 @@
    "pt-BR": "Recolhido",
    "ru": "Свёрнуто",
    "tr": "Daraltıldı"
+  },
+  {
+   "zh": "已收集",
+   "src": "qml/Main.qml",
+   "zh-TW": "已收集",
+   "en": "Collected",
+   "ja": "収集済み",
+   "ko": "수집 완료",
+   "es": "Conseguido",
+   "fr": "Trouvé",
+   "de": "Gesammelt",
+   "pt-BR": "Coletado",
+   "ru": "Собрано",
+   "tr": "Toplandı"
   },
   {
    "zh": "已是当前文件夹最后一集",
@@ -36625,6 +36667,48 @@
    "pt-BR": "Recolher emparelhamento",
    "ru": "Свернуть сопряжение",
    "tr": "Eşleştirmeyi gizle"
+  },
+  {
+   "zh": "收集助手面板无法显示",
+   "src": "qml/Main.qml",
+   "zh-TW": "收集助手面板無法顯示",
+   "en": "The collectibles panel can't be shown",
+   "ja": "収集パネルを表示できません",
+   "ko": "수집품 패널을 표시할 수 없습니다",
+   "es": "No se puede mostrar el panel de coleccionables",
+   "fr": "Impossible d’afficher le panneau des objets à collectionner",
+   "de": "Die Sammelobjekte-Leiste kann nicht angezeigt werden",
+   "pt-BR": "Não foi possível mostrar o painel de colecionáveis",
+   "ru": "Не удалось показать панель коллекции",
+   "tr": "Koleksiyon paneli gösterilemiyor"
+  },
+  {
+   "zh": "收集助手：标记当前目标为已收集",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "收集助手：標記目前目標為已收集",
+   "en": "Collectibles: tick off the current one",
+   "ja": "収集パネル：現在の項目を収集済みにする",
+   "ko": "수집품: 현재 항목을 수집 완료로 표시",
+   "es": "Coleccionables: marcar el actual como conseguido",
+   "fr": "Objets : marquer l’objet actuel comme trouvé",
+   "de": "Sammelobjekte: aktuelles abhaken",
+   "pt-BR": "Colecionáveis: marcar o atual como coletado",
+   "ru": "Коллекция: отметить текущий предмет собранным",
+   "tr": "Koleksiyon: geçerli öğeyi toplandı olarak işaretle"
+  },
+  {
+   "zh": "收集助手：跳到下一个目标",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "收集助手：跳到下一個目標",
+   "en": "Collectibles: skip to the next one",
+   "ja": "収集パネル：次の項目へ進む",
+   "ko": "수집품: 다음 항목으로 건너뛰기",
+   "es": "Coleccionables: saltar al siguiente",
+   "fr": "Objets : passer au suivant",
+   "de": "Sammelobjekte: zum nächsten springen",
+   "pt-BR": "Colecionáveis: pular para o próximo",
+   "ru": "Коллекция: перейти к следующему предмету",
+   "tr": "Koleksiyon: sonraki öğeye geç"
   },
   {
    "zh": "改动会实时显示在这里。",

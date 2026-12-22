@@ -164,6 +164,7 @@ void testMailboxLifecycle() {
     OverlayStack stack;
     check(stack.subtitles.serial() == 0 && !stack.subtitles.snapshot(), "initial subtitle mailbox empty");
     check(stack.gameSubHud.serial() == 0 && !stack.gameSubHud.snapshot(), "initial hud mailbox empty");
+    check(stack.companion.serial() == 0 && !stack.companion.snapshot(), "initial companion mailbox empty");
 
     const uint64_t packed = GpuOverlayMailbox::pack(3840, 2160);
     check(uint32_t(packed >> 32) == 3840u && uint32_t(packed & 0xFFFFFFFFull) == 2160u, "extent pack");
