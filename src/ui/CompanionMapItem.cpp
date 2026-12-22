@@ -217,12 +217,12 @@ void CompanionMapItem::currentMoved() {
 
 int CompanionMapItem::pinAt(qreal x, qreal y) const {
     int best = -1;
-    double near = kReach;
+    double nearest = kReach;
     for (int i = 0; i < int(pins_.size()); ++i) {
         const QPointF p = place(pins_[size_t(i)].x, pins_[size_t(i)].y) - QPointF(x, y);
         // Of two pins on one spot the one that is left wins.
         const double d = std::hypot(p.x(), p.y()) + (pins_[size_t(i)].done ? 4 : 0);
-        if (d < near) { near = d; best = i; }
+        if (d < nearest) { nearest = d; best = i; }
     }
     return best;
 }
@@ -449,7 +449,7 @@ void CompanionMapItem::paint(QPainter* painter) {
         buildSprites(dpr);
     const int current = model_->currentItem();
     const auto& types = model_->types();
-    std::vector<const CompanionModel::Pin*> near;
+    std::vector<const CompanionModel::Pin*> visible;
     // Collected ones lie lowest, the eight lists on top.
     for (int pass = 0; pass < 4; ++pass)
         for (const auto& pin : pins_) {
@@ -459,7 +459,7 @@ void CompanionMapItem::paint(QPainter* painter) {
             if (!view.adjusted(-10, -10, 10, 10).contains(at)) continue;
             const auto& image = sprites_[size_t(pin.type)][pin.done ? 1 : 0];
             painter->drawImage(at - QPointF(image.width(), image.height()) / image.devicePixelRatio() / 2, image);
-            if (view.contains(at)) near.push_back(&pin);
+            if (view.contains(at)) visible.push_back(&pin);
         }
     draw(sheet_.names);
     painter->setRenderHint(QPainter::Antialiasing);
@@ -467,11 +467,11 @@ void CompanionMapItem::paint(QPainter* painter) {
     const auto now = model_->current();
     const QPointF at = place(now["x"].toDouble(), now["y"].toDouble());
     // Close up, with few pins in view, each one has its name.
-    if (s >= 6 && near.size() <= 30) {
+    if (s >= 6 && visible.size() <= 30) {
         painter->setFont(font(12, QFont::DemiBold));
         const QFontMetricsF m(painter->font());
         std::vector<QRectF> taken{QRectF(at.x() - 16, at.y() - 42, 32, 46)};
-        for (const auto* pin : near) {
+        for (const auto* pin : visible) {
             const QString text = m.elidedText(model_->entry(pin->item)["title"].toString(), Qt::ElideRight, 190);
             const QPointF p = place(pin->x, pin->y);
             QRectF box(p + QPointF(spriteRadius_ + 5, -m.height() / 2), QSizeF(m.horizontalAdvance(text), m.height()));
